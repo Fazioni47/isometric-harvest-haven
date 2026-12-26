@@ -1,0 +1,633 @@
+import { RotateCw, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import {
+  BOOST_CASH_COST,
+  CROPS,
+  PLOW_COST,
+  STRUCTURES,
+  formatTime,
+  type CropId,
+  type StructureId,
+} from "@/game/data";
+import { setMuted, sfx } from "@/game/audio";
+import {
+  SAFETY_GIFT,
+  STAGE_LABELS,
+  boost,
+  claimMission,
+  collect,
+  createInitialState,
+  cropProgress,
+  harvest,
+  move,
+  place,
+  plant,
+  plow,
+  produceProgress,
+  refundOf,
+  remove,
+  rotate,
+  safetyNet,
+  sizeOf,
+  stageOf,
+  type FarmObject,
+  type GameState,
+  type Result,
+} from "@/game/logic";
+import { clearGame, loadGame, saveGame } from "@/game/storage";
+import { Floaters, type Fx } from "./Floaters";
+import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
+import { MissionsPanel } from "./MissionsPanel";
+import { SettingsDialog } from "./SettingsDialog";
+import { ShopDialog, type ShopTab } from "./ShopDialog";
+import { ToolBar, type Tool } from "./ToolBar";
+import { TopBar } from "./TopBar";
+import { CashIcon } from "./icons";
+
+interface Popup {
+  id: string;
+  mode: "info" | "sell";
+}
+
+function Bubble({
+  title,
+  sub,
+  progress,
+  children,
+}: {
+  title: string;
+  sub?: string;
+  progress?: number;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="animate-pop min-w-40 max-w-56 rounded-2xl border-2 border-wood-dark bg-card px-3 py-2 text-center shadow-lg">
+      <div className="font-display text-base font-extrabold leading-tight">{title}</div>
+      {sub && <div className="text-xs font-bold text-muted-foreground">{sub}</div>}
+      {progress !== undefined && (
+        <div
+          role="progressbar"
+          aria-label={`Progresso de ${title}`}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(progress * 100)}
+          className="mt-1.5 h-2.5 overflow-hidden rounded-full border border-border bg-muted"
+        >
+          <div className="h-full rounded-full bg-primary" style={{ width: `${progress * 100}%` }} />
+        </div>
+      )}
+      {children}
+    </div>
+  );
+}
+
+const center = (id: string) => {
+  const r = document.getElementById(id)?.getBoundingClientRect();
+  return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 0, y: 0 };
+};
+
+export function FarmGame() {
+  const [state, setState] = useState<GameState | null>(null);
+  const stateRef = useRef<GameState | null>(null);
+  const [now, setNow] = useState(0);
+  const [tool, setTool] = useState<Tool>("select");
+  const [activeSeed, setActiveSeed] = useState<CropId | null>(null);
+  const [placing, setPlacing] = useState<StructureId | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
+  const [popup, setPopup] = useState<Popup | null>(null);
+  const [shopOpen, setShopOpen] = useState(false);
+  const [shopTab, setShopTab] = useState<ShopTab>("sementes");
+  const [plantTarget, setPlantTarget] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [levelUp, setLevelUp] = useState<number | null>(null);
+  const [fx, setFx] = useState<Fx[]>([]);
+  const fxId = useRef(0);
+
+  // Carrega o progresso salvo (só no navegador) e liga o relógio do jogo.
+  useEffect(() => {
+    const loaded = loadGame();
+    stateRef.current = loaded;
+    setState(loaded);
+    setMuted(loaded.muted);
+    setNow(Date.now());
+    const timer = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (state) saveGame(state);
+  }, [state]);
+
+  useEffect(() => {
+    if (levelUp === null) return;
+    const t = window.setTimeout(() => setLevelUp(null), 4500);
+    return () => window.clearTimeout(t);
+  }, [levelUp]);
+
+  const apply = useCallback((fn: (s: GameState) => Result): Result => {
+    const cur = stateRef.current;
+    if (!cur) return { ok: false, reason: "" };
+    const res = fn(cur);
+    if (!res.ok) {
+      sfx.error();
+      toast.error(res.reason, { id: "aviso" });
+      return res;
+    }
+    const net = safetyNet(res.state);
+    if (net.gifted) {
+      toast.success(`Um vizinho deixou ${SAFETY_GIFT} moedas na sua porteira!`, { id: "presente" });
+    }
+    stateRef.current = net.state;
+    setState(net.state);
+    if (res.leveledTo !== null) {
+      setLevelUp(res.leveledTo);
+      window.setTimeout(() => sfx.levelUp(), 450);
+    }
+    return { ...res, state: net.state };
+  }, []);
+
+  const spawnGain = useCallback((x: number, y: number, coins: number, xp: number) => {
+    const items: Fx[] = [];
+    const add = (
+      kind: Fx["kind"],
+      tone: Fx["tone"],
+      delay: number,
+      text: string,
+      dx: number,
+      dy: number,
+    ) => {
+      const targetId = tone === "coin" ? "hud-coins" : "hud-xp";
+      const target = center(targetId);
+      fxId.current += 1;
+      items.push({
+        id: fxId.current,
+        kind,
+        tone,
+        delay,
+        text,
+        x: x + dx,
+        y: y + dy,
+        tx: target.x,
+        ty: target.y,
+        targetId,
+      });
+    };
+    if (coins > 0) {
+      const n = Math.min(6, 2 + Math.round(coins / 60));
+      for (let i = 0; i < n; i++) {
+        add("coin", "coin", i * 70, "", (Math.random() - 0.5) * 50, (Math.random() - 0.5) * 24 - 10);
+      }
+      add("text", "coin", 0, `+${coins}`, -24, -30);
+    }
+    if (xp > 0) {
+      for (let i = 0; i < 2; i++) {
+        add("xp", "xp", 180 + i * 110, "", (Math.random() - 0.5) * 50, (Math.random() - 0.5) * 24 - 10);
+      }
+      add("text", "xp", 160, `+${xp} XP`, 30, -52);
+    }
+    setFx((list) => [...list, ...items]);
+  }, []);
+
+  const removeFx = useCallback((id: number) => {
+    setFx((list) => list.filter((f) => f.id !== id));
+  }, []);
+
+  const cancelModes = useCallback(() => {
+    setPlacing(null);
+    setMovingId(null);
+    setPopup(null);
+    setActiveSeed(null);
+  }, []);
+
+  const chooseTool = useCallback(
+    (t: Tool) => {
+      sfx.click();
+      cancelModes();
+      setTool(t);
+    },
+    [cancelModes],
+  );
+
+  const openShop = useCallback((tab: ShopTab, target: string | null) => {
+    setPlantTarget(target);
+    setShopTab(tab);
+    setShopOpen(true);
+  }, []);
+
+  const rotateMoving = useCallback(() => {
+    if (!movingId) return;
+    if (apply((s) => rotate(s, movingId)).ok) sfx.move();
+  }, [apply, movingId]);
+
+  const handleTile = useCallback(
+    (info: TileClick) => {
+      const { col, row, obj, clientX, clientY } = info;
+      const t = Date.now();
+      const wasOpen = popup?.id;
+      setPopup(null);
+
+      if (placing) {
+        if (!info.inBounds) return;
+        const res = apply((s) => place(s, placing, col, row, t));
+        if (res.ok) {
+          sfx.place();
+          if (res.state.coins < STRUCTURES[placing].cost) setPlacing(null);
+        }
+        return;
+      }
+
+      if (tool === "move") {
+        if (movingId) {
+          if (obj?.id === movingId) return rotateMoving();
+          if (obj) {
+            sfx.click();
+            return setMovingId(obj.id);
+          }
+          if (!info.inBounds) return setMovingId(null);
+          if (apply((s) => move(s, movingId, col, row)).ok) {
+            sfx.place();
+            setMovingId(null);
+          }
+          return;
+        }
+        if (obj) {
+          sfx.click();
+          setMovingId(obj.id);
+        }
+        return;
+      }
+
+      if (!info.inBounds && !obj) return;
+
+      if (tool === "hoe") {
+        if (apply((s) => plow(s, col, row)).ok) sfx.plow();
+        return;
+      }
+
+      if (!obj) return;
+
+      if (tool === "shovel") {
+        if (obj.kind === "plot" && !obj.crop) {
+          if (apply((s) => remove(s, obj.id)).ok) sfx.remove();
+        } else {
+          setPopup({ id: obj.id, mode: "sell" });
+        }
+        return;
+      }
+
+      // Ferramenta Seta
+      if (obj.kind === "plot") {
+        if (!obj.crop) {
+          if (activeSeed) {
+            if (apply((s) => plant(s, obj.id, activeSeed, t)).ok) sfx.plant();
+          } else {
+            sfx.click();
+            openShop("sementes", obj.id);
+          }
+          return;
+        }
+        if (cropProgress(obj, t) >= 1) {
+          const res = apply((s) => harvest(s, obj.id, t));
+          if (res.ok) {
+            sfx.harvest();
+            spawnGain(clientX, clientY, res.coins, res.xp);
+          }
+          return;
+        }
+      } else if (STRUCTURES[obj.kind].produce && produceProgress(obj, t) >= 1) {
+        const res = apply((s) => collect(s, obj.id, t));
+        if (res.ok) {
+          sfx.harvest();
+          spawnGain(clientX, clientY, res.coins, res.xp);
+        }
+        return;
+      }
+      if (wasOpen !== obj.id) {
+        sfx.click();
+        setPopup({ id: obj.id, mode: "info" });
+      }
+    },
+    [activeSeed, apply, movingId, openShop, placing, popup, rotateMoving, spawnGain, tool],
+  );
+
+  const pickSeed = (id: CropId) => {
+    const target = plantTarget;
+    setShopOpen(false);
+    setPlantTarget(null);
+    setPlacing(null);
+    setMovingId(null);
+    setTool("select");
+    setActiveSeed(id);
+    if (target) {
+      if (apply((s) => plant(s, target, id, Date.now())).ok) sfx.plant();
+    } else {
+      sfx.buy();
+      toast(`Clique nos canteiros arados para plantar ${CROPS[id].name}.`, { id: "aviso" });
+    }
+  };
+
+  const pickStructure = (id: StructureId) => {
+    sfx.buy();
+    setShopOpen(false);
+    setPlantTarget(null);
+    cancelModes();
+    setTool("select");
+    setPlacing(id);
+  };
+
+  const toggleSound = () => {
+    const cur = stateRef.current;
+    if (!cur) return;
+    const next = { ...cur, muted: !cur.muted };
+    stateRef.current = next;
+    setState(next);
+    setMuted(next.muted);
+    if (!next.muted) sfx.click();
+  };
+
+  const reset = () => {
+    clearGame();
+    const fresh = createInitialState();
+    fresh.muted = stateRef.current?.muted ?? false;
+    stateRef.current = fresh;
+    setState(fresh);
+    cancelModes();
+    setTool("select");
+    setSettingsOpen(false);
+    toast("Fazenda reiniciada. Bom recomeço!", { id: "aviso" });
+  };
+
+  const claim = (missionId: string, x: number, y: number) => {
+    const res = apply((s) => claimMission(s, missionId));
+    if (res.ok) {
+      sfx.mission();
+      spawnGain(x, y, res.coins, res.xp);
+    }
+  };
+
+  // Atalhos de teclado
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
+      if (shopOpen || settingsOpen) return;
+      if (e.key === "Escape") cancelModes();
+      else if (e.key === "1") chooseTool("select");
+      else if (e.key === "2") chooseTool("hoe");
+      else if (e.key === "3") chooseTool("shovel");
+      else if (e.key === "4") chooseTool("move");
+      else if (e.key === "5") openShop("sementes", null);
+      else if (e.key.toLowerCase() === "r") rotateMoving();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [cancelModes, chooseTool, openShop, rotateMoving, settingsOpen, shopOpen]);
+
+  const movingObj = useMemo(
+    () => (movingId && state ? (state.objects.find((o) => o.id === movingId) ?? null) : null),
+    [movingId, state],
+  );
+
+  const ghost = useMemo<Ghost | null>(() => {
+    if (placing) {
+      const def = STRUCTURES[placing];
+      return { w: def.w, h: def.h, ignoreId: null, assetKey: def.asset };
+    }
+    if (tool === "move" && movingObj) {
+      return { ...sizeOf(movingObj.kind), ignoreId: movingObj.id, assetKey: null };
+    }
+    if (tool === "hoe") return { w: 1, h: 1, ignoreId: null, assetKey: null };
+    return null;
+  }, [movingObj, placing, tool]);
+
+  if (!state) {
+    return (
+      <main className="sky-bg flex h-dvh items-center justify-center">
+        <p className="text-outline font-display text-2xl font-extrabold text-bar-foreground">
+          Preparando a fazenda…
+        </p>
+      </main>
+    );
+  }
+
+  const smallBtn =
+    "glossy rounded-lg border-2 border-ink/40 px-2.5 py-1 font-display text-xs font-extrabold";
+
+  const renderBubble = (obj: FarmObject, pinned: boolean): ReactNode => {
+    if (pinned && popup?.mode === "sell") {
+      const isPlot = obj.kind === "plot";
+      return (
+        <Bubble
+          title={isPlot ? "Remover plantação?" : `Vender ${STRUCTURES[obj.kind as StructureId].name}?`}
+          sub={isPlot ? "A planta será perdida." : `Você recebe ${refundOf(obj)} moedas.`}
+        >
+          <div className="mt-2 flex justify-center gap-2">
+            <button
+              type="button"
+              className={`${smallBtn} bg-destructive text-destructive-foreground`}
+              onClick={() => {
+                if (apply((s) => remove(s, obj.id)).ok) sfx.remove();
+                setPopup(null);
+              }}
+            >
+              {isPlot ? "Remover" : "Vender"}
+            </button>
+            <button
+              type="button"
+              className={`${smallBtn} bg-secondary text-secondary-foreground`}
+              onClick={() => setPopup(null)}
+            >
+              Cancelar
+            </button>
+          </div>
+        </Bubble>
+      );
+    }
+    if (obj.kind === "plot") {
+      if (!obj.crop || obj.plantedAt === null) {
+        return <Bubble title="Canteiro arado" sub="Clique com a Seta para plantar" />;
+      }
+      const def = CROPS[obj.crop];
+      const p = cropProgress(obj, now);
+      const stage = stageOf(p);
+      if (stage === 4) return <Bubble title={def.name} sub="Pronto para colher!" progress={1} />;
+      const left = obj.plantedAt + def.growMs - now;
+      return (
+        <Bubble
+          title={def.name}
+          sub={`${STAGE_LABELS[stage]} · faltam ${formatTime(left)}`}
+          progress={p}
+        >
+          {pinned && (
+            <button
+              type="button"
+              disabled={state.cash < BOOST_CASH_COST}
+              className={`${smallBtn} mt-2 inline-flex items-center gap-1 bg-accent text-accent-foreground disabled:opacity-50`}
+              onClick={() => {
+                if (apply((s) => boost(s, obj.id, Date.now())).ok) {
+                  sfx.mission();
+                  setNow(Date.now());
+                  setPopup(null);
+                }
+              }}
+            >
+              Adubar agora · {BOOST_CASH_COST} <CashIcon className="h-3 w-4" />
+            </button>
+          )}
+        </Bubble>
+      );
+    }
+    const def = STRUCTURES[obj.kind];
+    if (def.produce && obj.lastCollect !== null) {
+      const p = produceProgress(obj, now);
+      const left = obj.lastCollect + def.produce.everyMs - now;
+      return (
+        <Bubble
+          title={def.name}
+          sub={
+            p >= 1
+              ? `${def.produce.label} prontos! Clique para coletar`
+              : `${def.produce.label} em ${formatTime(left)}`
+          }
+          progress={p}
+        />
+      );
+    }
+    return <Bubble title={def.name} sub={def.description} />;
+  };
+
+  let hint: ReactNode = null;
+  if (placing) {
+    hint = (
+      <>
+        Colocando: <strong>{STRUCTURES[placing].name}</strong> ({STRUCTURES[placing].cost} moedas) —
+        clique no terreno
+      </>
+    );
+  } else if (tool === "move") {
+    hint = movingObj ? (
+      <>
+        Clique em um espaço livre para mover
+        <button
+          type="button"
+          onClick={rotateMoving}
+          className={`${smallBtn} ml-1 inline-flex items-center gap-1 bg-tool-move text-tool-foreground`}
+        >
+          <RotateCw className="size-3.5" /> Girar
+        </button>
+      </>
+    ) : (
+      <>Clique em um objeto para mover ou girar</>
+    );
+  } else if (tool === "hoe") {
+    hint = <>Clique na grama para arar ({PLOW_COST} moedas por canteiro)</>;
+  } else if (tool === "shovel") {
+    hint = <>Clique em um canteiro ou objeto para remover</>;
+  } else if (activeSeed) {
+    hint = (
+      <>
+        Plantando: <strong>{CROPS[activeSeed].name}</strong> ({CROPS[activeSeed].cost} moedas) — clique
+        nos canteiros vazios
+      </>
+    );
+  }
+  const canCancel = !!placing || !!movingObj || (tool === "select" && !!activeSeed);
+
+  const unlocked =
+    levelUp === null
+      ? []
+      : [
+          ...Object.values(CROPS).filter((c) => c.level === levelUp),
+          ...Object.values(STRUCTURES).filter((s) => s.level === levelUp),
+        ].map((d) => d.name);
+
+  return (
+    <main className="sky-bg fixed inset-0 overflow-hidden">
+      <IsoMap
+        state={state}
+        now={now}
+        ghost={ghost}
+        selectedId={movingId}
+        pinnedId={popup?.id ?? null}
+        pickSprites={!placing && tool !== "hoe" && !(tool === "move" && !!movingId)}
+        onTileClick={handleTile}
+        renderBubble={renderBubble}
+      />
+
+      <TopBar state={state} onSettings={() => setSettingsOpen(true)} onToggleSound={toggleSound} />
+      <MissionsPanel state={state} onClaim={claim} />
+
+      {hint && (
+        <div className="pointer-events-none absolute inset-x-0 bottom-[92px] z-30 flex justify-center px-2 sm:bottom-[112px]">
+          <div
+            role="status"
+            className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-wood-dark bg-card px-3 py-1 text-xs font-bold shadow-lg sm:text-sm"
+          >
+            <span>{hint}</span>
+            {canCancel && (
+              <button
+                type="button"
+                aria-label="Cancelar"
+                onClick={cancelModes}
+                className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground hover:bg-destructive hover:text-destructive-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ToolBar
+        tool={tool}
+        shopOpen={shopOpen}
+        onTool={chooseTool}
+        onShop={() => {
+          sfx.click();
+          openShop(shopTab, null);
+        }}
+      />
+
+      {levelUp !== null && (
+        <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
+          <button
+            type="button"
+            onClick={() => setLevelUp(null)}
+            className="glossy animate-banner pointer-events-auto rounded-3xl border-4 border-gold-deep bg-gold px-8 py-4 text-center text-foreground"
+          >
+            <div className="font-display text-4xl font-extrabold leading-none">Nível {levelUp}!</div>
+            <div className="mt-1 flex items-center justify-center gap-1.5 text-sm font-extrabold">
+              +1 Nota Verde <CashIcon />
+            </div>
+            {unlocked.length > 0 && (
+              <div className="mt-1 text-sm font-bold">Novidades na loja: {unlocked.join(", ")}</div>
+            )}
+          </button>
+        </div>
+      )}
+
+      <ShopDialog
+        open={shopOpen}
+        onOpenChange={(o) => {
+          setShopOpen(o);
+          if (!o) setPlantTarget(null);
+        }}
+        tab={shopTab}
+        onTabChange={setShopTab}
+        state={state}
+        plantMode={!!plantTarget}
+        onPickSeed={pickSeed}
+        onPickStructure={pickStructure}
+      />
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        muted={state.muted}
+        onToggleSound={toggleSound}
+        onReset={reset}
+      />
+      <Floaters items={fx} onDone={removeFx} />
+    </main>
+  );
+}

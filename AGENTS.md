@@ -28,3 +28,10 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game architecture
+- Game rules are pure functions in `src/game/logic.ts` over a serializable `GameState`; components never mutate state directly. Why: rules stay testable (`src/test/game.test.ts`) and independent of rendering.
+- Every visual is looked up in `src/config/assetsConfig.ts` and drawn by `src/components/game/Sprite.tsx` (`imageUrl` -> `<img>`, else placeholder). Never hard-code an emoji or image for a game entity elsewhere. Why: sprites must be swappable without touching logic.
+- Persistence is `localStorage` only (`src/game/storage.ts`), read after mount; timers are stored as timestamps so growth continues while the tab is closed. Why: no backend or login by design.
+- Balance values (crops, structures, levels, missions) live only in `src/game/data.ts`.
+- Sound is synthesized in `src/game/audio.ts` with Web Audio; no audio files.

@@ -1,0 +1,93 @@
+import { describe, expect, it } from "vitest";
+import { CROPS, type CropId } from "@/game/data";
+import {
+  canOccupy,
+  createInitialState,
+  cropProgress,
+  harvest,
+  objectAt,
+  place,
+  plant,
+  plow,
+  stageOf,
+  type GameState,
+} from "@/game/logic";
+
+function must(res: ReturnType<typeof plow>): GameState {
+  if (!res.ok) throw new Error(res.reason);
+  return res.state;
+}
+
+describe("regras da fazenda", () => {
+  it("começa com 200 moedas, 5 Notas Verdes e nível 1", () => {
+    const s = createInitialState();
+    expect([s.coins, s.cash, s.level]).toEqual([200, 5, 1]);
+  });
+
+  it("arar custa 5 moedas e ocupa o quadrado", () => {
+    const s = must(plow(createInitialState(), 3, 4));
+    expect(s.coins).toBe(195);
+    expect(objectAt(s, 3, 4)?.kind).toBe("plot");
+    expect(plow(s, 3, 4).ok).toBe(false);
+  });
+
+  const table: [CropId, number, number, number, number][] = [
+    ["trigo", 15_000, 10, 25, 5],
+    ["morango", 45_000, 25, 60, 12],
+    ["milho", 120_000, 50, 120, 25],
+    ["tomate", 300_000, 100, 250, 50],
+    ["abobora", 600_000, 200, 520, 100],
+  ];
+  it.each(table)("%s: tempo, custo e rendimento", (crop, ms, cost, coins, xp) => {
+    expect(CROPS[crop].growMs).toBe(ms);
+    const base: GameState = { ...createInitialState(), coins: 1000, xp: 50_000, level: 20 };
+    const plowed = must(plow(base, 0, 0));
+    const plot = objectAt(plowed, 0, 0);
+    if (!plot) throw new Error("sem canteiro");
+    const planted = must(plant(plowed, plot.id, crop, 1_000));
+    expect(plowed.coins - planted.coins).toBe(cost);
+    expect(harvest(planted, plot.id, 1_000 + ms - 1).ok).toBe(false);
+    const res = harvest(planted, plot.id, 1_000 + ms);
+    if (!res.ok) throw new Error(res.reason);
+    expect(res.coins).toBe(coins);
+    expect(res.xp).toBe(xp);
+    expect(res.state.coins - planted.coins).toBe(coins);
+  });
+
+  it("a planta cresce pelo horário de plantio e passa por 4 estágios", () => {
+    const plowed = must(plow(createInitialState(), 0, 0));
+    const plot = objectAt(plowed, 0, 0);
+    if (!plot) throw new Error("sem canteiro");
+    const planted = objectAt(must(plant(plowed, plot.id, "trigo", 0)), 0, 0);
+    if (!planted) throw new Error("sem canteiro");
+    expect(stageOf(cropProgress(planted, 1_000))).toBe(1);
+    expect(stageOf(cropProgress(planted, 5_000))).toBe(2);
+    expect(stageOf(cropProgress(planted, 10_000))).toBe(3);
+    expect(stageOf(cropProgress(planted, 3_600_000))).toBe(4);
+  });
+
+  it("semente bloqueada por nível não pode ser plantada", () => {
+    const plowed = must(plow(createInitialState(), 0, 0));
+    const plot = objectAt(plowed, 0, 0);
+    if (!plot) throw new Error("sem canteiro");
+    expect(plant(plowed, plot.id, "abobora", 0).ok).toBe(false);
+  });
+
+  it("objeto 2x2 ocupa as 4 casas e não passa da borda", () => {
+    const rich: GameState = { ...createInitialState(), coins: 5000, xp: 50_000, level: 20 };
+    const s = must(place(rich, "galinheiro", 4, 6, 0));
+    for (const [c, r] of [
+      [4, 6],
+      [5, 6],
+      [4, 7],
+      [5, 7],
+    ] as const) {
+      expect(objectAt(s, c, r)?.kind).toBe("galinheiro");
+    }
+    expect(objectAt(s, 6, 6)).toBeNull();
+    expect(canOccupy(s, 5, 7, 1, 1)).toBe(false);
+    expect(place(s, "celeiro", 3, 5, 0).ok).toBe(false);
+    expect(place(s, "celeiro", 11, 11, 0).ok).toBe(false);
+    expect(place(s, "celeiro", 10, 10, 0).ok).toBe(true);
+  });
+});

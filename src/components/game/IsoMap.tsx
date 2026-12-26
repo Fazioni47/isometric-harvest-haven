@@ -1,0 +1,599 @@
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { LocateFixed, Minus, Plus } from "lucide-react";
+import { ASSETS, type AssetKey } from "@/config/assetsConfig";
+import { STRUCTURES } from "@/game/data";
+import {
+  GRID,
+  HH,
+  HW,
+  MAP_CENTER,
+  TILE_W,
+  WORLD_H,
+  WORLD_W,
+  diamondPoints,
+  inBounds,
+  tileTop,
+  worldToTile,
+} from "@/game/iso";
+import {
+  canOccupy,
+  cropProgress,
+  objectAt,
+  produceProgress,
+  sizeOf,
+  stageOf,
+  type FarmObject,
+  type GameState,
+  type ObjKind,
+} from "@/game/logic";
+import { Sprite } from "./Sprite";
+
+export interface TileClick {
+  col: number;
+  row: number;
+  inBounds: boolean;
+  obj: FarmObject | null;
+  clientX: number;
+  clientY: number;
+}
+
+export interface Ghost {
+  w: number;
+  h: number;
+  ignoreId: string | null;
+  assetKey: AssetKey | null;
+}
+
+interface Props {
+  state: GameState;
+  now: number;
+  ghost: Ghost | null;
+  selectedId: string | null;
+  pinnedId: string | null;
+  pickSprites: boolean;
+  onTileClick: (info: TileClick) => void;
+  renderBubble: (obj: FarmObject, pinned: boolean) => ReactNode;
+}
+
+interface View {
+  x: number;
+  y: number;
+  z: number;
+}
+
+const MIN_Z = 0.45;
+const MAX_Z = 2.2;
+const DRAG_PX = 6;
+const EARTH = 22;
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+const depthOf = (o: FarmObject) => {
+  const { w, h } = sizeOf(o.kind);
+  return o.col + w - 1 + (o.row + h - 1);
+};
+
+function liftOf(kind: ObjKind): number {
+  if (kind === "plot") return 40;
+  if (kind === "celeiro") return 125;
+  if (kind === "galinheiro") return 80;
+  if (kind === "arvore" || kind === "pinheiro") return 70;
+  return 40;
+}
+
+export function assetFor(obj: FarmObject, now: number): AssetKey | null {
+  if (obj.kind === "plot") {
+    if (!obj.crop) return null;
+    return `${obj.crop}_${stageOf(cropProgress(obj, now))}`;
+  }
+  const def = STRUCTURES[obj.kind];
+  if (def.produce && produceProgress(obj, now) >= 1) return def.produce.readyAsset;
+  return def.asset;
+}
+
+function isReady(obj: FarmObject, now: number): boolean {
+  if (obj.kind === "plot") return !!obj.crop && cropProgress(obj, now) >= 1;
+  return !!STRUCTURES[obj.kind].produce && produceProgress(obj, now) >= 1;
+}
+
+const TILES = Array.from({ length: GRID * GRID }, (_, i) => ({
+  col: i % GRID,
+  row: Math.floor(i / GRID),
+}));
+
+const Ground = memo(function Ground() {
+  const left = tileTop(0, GRID);
+  const bottom = tileTop(GRID, GRID);
+  const right = tileTop(GRID, 0);
+  const grass = ASSETS.grama;
+  return (
+    <>
+      <svg
+        width={WORLD_W}
+        height={WORLD_H}
+        className="pointer-events-none absolute left-0 top-0"
+        aria-hidden="true"
+      >
+        <ellipse
+          cx={MAP_CENTER.x}
+          cy={MAP_CENTER.y + 40}
+          rx={GRID * HW + 30}
+          ry={GRID * HH + 30}
+          fill="var(--ink)"
+          opacity="0.12"
+        />
+        <polygon
+          points={`${left.x},${left.y} ${bottom.x},${bottom.y} ${bottom.x},${bottom.y + EARTH} ${left.x},${left.y + EARTH}`}
+          fill="var(--earth-l)"
+        />
+        <polygon
+          points={`${bottom.x},${bottom.y} ${right.x},${right.y} ${right.x},${right.y + EARTH} ${bottom.x},${bottom.y + EARTH}`}
+          fill="var(--earth-r)"
+        />
+        {!grass.imageUrl &&
+          TILES.map(({ col, row }) => (
+            <polygon
+              key={`${col}-${row}`}
+              points={diamondPoints(col, row)}
+              fill={(col + row) % 2 === 0 ? "var(--grass)" : "var(--grass-alt)"}
+              stroke="var(--grass-line)"
+              strokeWidth="1"
+              strokeOpacity="0.55"
+            />
+          ))}
+      </svg>
+      {grass.imageUrl &&
+        TILES.map(({ col, row }) => {
+          const t = tileTop(col, row);
+          const width = TILE_W * grass.scale;
+          return (
+            <img
+              key={`${col}-${row}`}
+              src={grass.imageUrl ?? ""}
+              alt=""
+              draggable={false}
+              className="pointer-events-none absolute max-w-none select-none"
+              style={{ left: t.x - width / 2, top: t.y + grass.offsetY, width }}
+            />
+          );
+        })}
+    </>
+  );
+});
+
+function PlotGround({ obj, ready }: { obj: FarmObject; ready: boolean }) {
+  const soil = ASSETS.terra_arada;
+  if (soil.imageUrl) return null;
+  const t = tileTop(obj.col, obj.row);
+  const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, k: number) => ({
+    x: a.x + (b.x - a.x) * k,
+    y: a.y + (b.y - a.y) * k,
+  });
+  const top = { x: t.x, y: t.y + 5 };
+  const right = { x: t.x + HW - 10, y: t.y + HH };
+  const bottom = { x: t.x, y: t.y + HH * 2 - 5 };
+  const left = { x: t.x - HW + 10, y: t.y + HH };
+  return (
+    <g>
+      <polygon
+        points={diamondPoints(obj.col, obj.row, 1, 1, 3)}
+        fill="var(--soil)"
+        stroke="var(--soil-line)"
+        strokeWidth="2"
+        strokeLinejoin="round"
+      />
+      {[0.25, 0.5, 0.75].map((k) => {
+        const a = lerp(top, left, k);
+        const b = lerp(right, bottom, k);
+        return (
+          <line
+            key={k}
+            x1={a.x}
+            y1={a.y}
+            x2={b.x}
+            y2={b.y}
+            stroke="var(--soil-dark)"
+            strokeWidth="3"
+            strokeLinecap="round"
+          />
+        );
+      })}
+      {ready && (
+        <polygon
+          points={diamondPoints(obj.col, obj.row, 1, 1, 2)}
+          fill="none"
+          stroke="var(--gold)"
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+      )}
+    </g>
+  );
+}
+
+export function IsoMap({
+  state,
+  now,
+  ghost,
+  selectedId,
+  pinnedId,
+  pickSprites,
+  onTileClick,
+  renderBubble,
+}: Props) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const surfaceRef = useRef<HTMLDivElement>(null);
+  const [view, setViewState] = useState<View>({ x: 0, y: 0, z: 1 });
+  const viewRef = useRef(view);
+  const sizeRef = useRef({ w: 0, h: 0 });
+  const [ready, setReady] = useState(false);
+  const [hover, setHover] = useState<{ col: number; row: number } | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const gesture = useRef<{
+    startX: number;
+    startY: number;
+    panX: number;
+    panY: number;
+    moved: boolean;
+    pinch: number | null;
+  } | null>(null);
+
+  const setView = useCallback((v: View) => {
+    const { w, h } = sizeRef.current;
+    const z = clamp(v.z, MIN_Z, MAX_Z);
+    // O centro do mapa nunca sai da tela.
+    const cx = clamp(v.x + z * MAP_CENTER.x, 0, w);
+    const cy = clamp(v.y + z * MAP_CENTER.y, 0, h);
+    const next = { x: cx - z * MAP_CENTER.x, y: cy - z * MAP_CENTER.y, z };
+    viewRef.current = next;
+    setViewState(next);
+  }, []);
+
+  const fit = useCallback(() => {
+    const { w, h } = sizeRef.current;
+    const z = clamp(Math.min(w / 1280, (h - 230) / 640), MIN_Z, 1.15);
+    setView({ x: w / 2 - z * MAP_CENTER.x, y: h / 2 - z * MAP_CENTER.y + 6, z });
+  }, [setView]);
+
+  const zoomAt = useCallback(
+    (px: number, py: number, nextZ: number) => {
+      const v = viewRef.current;
+      const z = clamp(nextZ, MIN_Z, MAX_Z);
+      const k = z / v.z;
+      setView({ x: px - (px - v.x) * k, y: py - (py - v.y) * k, z });
+    },
+    [setView],
+  );
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    let first = true;
+    const ro = new ResizeObserver(() => {
+      sizeRef.current = { w: el.clientWidth, h: el.clientHeight };
+      if (sizeRef.current.w === 0) return;
+      if (first) {
+        first = false;
+        fit();
+        setReady(true);
+      } else {
+        setView(viewRef.current);
+      }
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit, setView]);
+
+  useEffect(() => {
+    const el = surfaceRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
+      const rect = el.getBoundingClientRect();
+      const intensity = e.ctrlKey ? 0.01 : 0.0015;
+      zoomAt(
+        e.clientX - rect.left,
+        e.clientY - rect.top,
+        viewRef.current.z * Math.exp(-dy * intensity),
+      );
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [zoomAt]);
+
+  const toWorld = (clientX: number, clientY: number) => {
+    const rect = surfaceRef.current?.getBoundingClientRect();
+    const v = viewRef.current;
+    return {
+      wx: (clientX - (rect?.left ?? 0) - v.x) / v.z,
+      wy: (clientY - (rect?.top ?? 0) - v.y) / v.z,
+    };
+  };
+
+  const pick = (clientX: number, clientY: number) => {
+    const { wx, wy } = toWorld(clientX, clientY);
+    const { col, row } = worldToTile(wx, wy);
+    const direct = inBounds(col, row) ? objectAt(state, col, row) : null;
+    if (direct || !pickSprites) return { col, row, obj: direct };
+    // Clique no "corpo" de um objeto alto (acima da sua base).
+    const tall = state.objects
+      .filter((o) => o.kind !== "plot")
+      .sort((a, b) => depthOf(b) - depthOf(a));
+    for (const o of tall) {
+      const { w, h } = sizeOf(o.kind);
+      const top = tileTop(o.col, o.row);
+      const center = tileTop(o.col + w / 2, o.row + h / 2);
+      if (
+        Math.abs(wx - center.x) <= w * HW * 0.6 &&
+        wy <= center.y &&
+        wy >= top.y - liftOf(o.kind)
+      ) {
+        return { col: o.col, row: o.row, obj: o };
+      }
+    }
+    return { col, row, obj: null };
+  };
+
+  const pinchInfo = () => {
+    const [a, b] = [...pointers.current.values()];
+    if (!a || !b) return null;
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+  };
+
+  const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const v = viewRef.current;
+    if (pointers.current.size === 1) {
+      gesture.current = {
+        startX: e.clientX,
+        startY: e.clientY,
+        panX: v.x,
+        panY: v.y,
+        moved: false,
+        pinch: null,
+      };
+    } else if (gesture.current) {
+      gesture.current.moved = true;
+      gesture.current.pinch = pinchInfo()?.dist ?? null;
+    }
+  };
+
+  const onPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    const g = gesture.current;
+    if (!pointers.current.has(e.pointerId) || !g) {
+      if (e.pointerType === "mouse") {
+        const { wx, wy } = toWorld(e.clientX, e.clientY);
+        const t = worldToTile(wx, wy);
+        const next = inBounds(t.col, t.row) ? t : null;
+        setHover((prev) =>
+          prev?.col === next?.col && prev?.row === next?.row ? prev : next,
+        );
+      }
+      return;
+    }
+    pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.current.size >= 2) {
+      const info = pinchInfo();
+      if (info && g.pinch) {
+        const rect = e.currentTarget.getBoundingClientRect();
+        zoomAt(info.cx - rect.left, info.cy - rect.top, viewRef.current.z * (info.dist / g.pinch));
+        g.pinch = info.dist;
+      }
+      return;
+    }
+    const dx = e.clientX - g.startX;
+    const dy = e.clientY - g.startY;
+    // Só vira "arrastar" depois de alguns pixels: assim o clique nunca move o mapa.
+    if (!g.moved && Math.hypot(dx, dy) > DRAG_PX) {
+      g.moved = true;
+      setHover(null);
+    }
+    if (g.moved) setView({ ...viewRef.current, x: g.panX + dx, y: g.panY + dy });
+  };
+
+  const endPointer = (e: React.PointerEvent<HTMLDivElement>, click: boolean) => {
+    if (!pointers.current.has(e.pointerId)) return;
+    pointers.current.delete(e.pointerId);
+    const g = gesture.current;
+    if (pointers.current.size === 0) {
+      gesture.current = null;
+      if (click && g && !g.moved) {
+        const p = pick(e.clientX, e.clientY);
+        onTileClick({
+          ...p,
+          inBounds: inBounds(p.col, p.row),
+          clientX: e.clientX,
+          clientY: e.clientY,
+        });
+      }
+      return;
+    }
+    // Sobrou um dedo depois da pinça: continua arrastando sem pular nem clicar.
+    const rest = [...pointers.current.values()][0];
+    if (rest && g) {
+      const v = viewRef.current;
+      gesture.current = {
+        startX: rest.x,
+        startY: rest.y,
+        panX: v.x,
+        panY: v.y,
+        moved: true,
+        pinch: null,
+      };
+    }
+  };
+
+  const sorted = [...state.objects].sort((a, b) => depthOf(a) - depthOf(b));
+  const ghostValid =
+    ghost && hover ? canOccupy(state, hover.col, hover.row, ghost.w, ghost.h, ghost.ignoreId) : false;
+  const ghostBottom = ghost && hover ? tileTop(hover.col + ghost.w, hover.row + ghost.h) : null;
+  const soilAsset = ASSETS.terra_arada;
+
+  const bubbleObj = pinnedId
+    ? (state.objects.find((o) => o.id === pinnedId) ?? null)
+    : !ghost && hover
+      ? objectAt(state, hover.col, hover.row)
+      : null;
+  const bubbleNode = bubbleObj ? renderBubble(bubbleObj, !!pinnedId) : null;
+  const bubblePos = bubbleObj
+    ? (() => {
+        const t = tileTop(bubbleObj.col, bubbleObj.row);
+        return { left: view.x + view.z * t.x, top: view.y + view.z * (t.y - liftOf(bubbleObj.kind)) };
+      })()
+    : null;
+
+  const zoomButton = (delta: number) => {
+    const { w, h } = sizeRef.current;
+    zoomAt(w / 2, h / 2, viewRef.current.z * delta);
+  };
+
+  return (
+    <div ref={containerRef} className="absolute inset-0 overflow-hidden">
+      <div
+        ref={surfaceRef}
+        data-testid="mapa"
+        className="absolute inset-0 cursor-pointer touch-none select-none"
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={(e) => endPointer(e, true)}
+        onPointerCancel={(e) => endPointer(e, false)}
+        onPointerLeave={() => setHover(null)}
+      >
+        <div
+          className="absolute left-0 top-0 origin-top-left will-change-transform"
+          style={{
+            width: WORLD_W,
+            height: WORLD_H,
+            transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`,
+            visibility: ready ? "visible" : "hidden",
+          }}
+        >
+          <Ground />
+
+          {/* Canteiros (chão) */}
+          <svg
+            width={WORLD_W}
+            height={WORLD_H}
+            className="pointer-events-none absolute left-0 top-0"
+            aria-hidden="true"
+          >
+            {sorted
+              .filter((o) => o.kind === "plot")
+              .map((o) => (
+                <PlotGround key={o.id} obj={o} ready={isReady(o, now)} />
+              ))}
+            {hover && !ghost && (
+              <polygon
+                points={diamondPoints(hover.col, hover.row, 1, 1, 1)}
+                fill="var(--trim)"
+                fillOpacity="0.22"
+                stroke="var(--trim)"
+                strokeWidth="2"
+              />
+            )}
+          </svg>
+          {soilAsset.imageUrl &&
+            sorted
+              .filter((o) => o.kind === "plot")
+              .map((o) => {
+                const t = tileTop(o.col, o.row);
+                const width = TILE_W * soilAsset.scale;
+                return (
+                  <img
+                    key={o.id}
+                    src={soilAsset.imageUrl ?? ""}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute max-w-none select-none"
+                    style={{ left: t.x - width / 2, top: t.y + soilAsset.offsetY, width }}
+                  />
+                );
+              })}
+
+          {/* Objetos, do fundo para a frente */}
+          {sorted.map((o) => {
+            const key = assetFor(o, now);
+            if (!key) return null;
+            const { w, h } = sizeOf(o.kind);
+            const b = tileTop(o.col + w, o.row + h);
+            const anim =
+              o.id === selectedId ? "animate-selected" : isReady(o, now) ? "animate-ready" : "";
+            return (
+              <div
+                key={o.id}
+                className="pointer-events-none absolute"
+                style={{ left: b.x, top: b.y, zIndex: 10 + depthOf(o) }}
+              >
+                <div className="absolute bottom-0 left-0 -translate-x-1/2">
+                  <div className={anim}>
+                    <Sprite assetKey={key} tiles={w} flip={o.flip} />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Pré-visualização de onde o objeto vai ficar */}
+          {ghost && hover && (
+            <svg
+              width={WORLD_W}
+              height={WORLD_H}
+              className="pointer-events-none absolute left-0 top-0"
+              style={{ zIndex: 500 }}
+              aria-hidden="true"
+            >
+              <polygon
+                points={diamondPoints(hover.col, hover.row, ghost.w, ghost.h, 1)}
+                fill={ghostValid ? "var(--valid)" : "var(--invalid)"}
+                fillOpacity="0.45"
+                stroke={ghostValid ? "var(--valid)" : "var(--invalid)"}
+                strokeWidth="3"
+                strokeLinejoin="round"
+              />
+            </svg>
+          )}
+          {ghost?.assetKey && ghostBottom && (
+            <div
+              className="pointer-events-none absolute opacity-70"
+              style={{ left: ghostBottom.x, top: ghostBottom.y, zIndex: 501 }}
+            >
+              <div className="absolute bottom-0 left-0 -translate-x-1/2">
+                <Sprite assetKey={ghost.assetKey} tiles={ghost.w} />
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {bubbleNode && bubblePos && (
+        <div
+          className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full pb-2"
+          style={bubblePos}
+        >
+          <div className={pinnedId ? "pointer-events-auto" : ""}>{bubbleNode}</div>
+        </div>
+      )}
+
+      <div className="absolute bottom-32 right-2 z-20 flex flex-col gap-1.5 sm:right-4">
+        {[
+          { label: "Aproximar", icon: <Plus className="size-5" />, run: () => zoomButton(1.25) },
+          { label: "Afastar", icon: <Minus className="size-5" />, run: () => zoomButton(0.8) },
+          { label: "Centralizar mapa", icon: <LocateFixed className="size-5" />, run: fit },
+        ].map((b) => (
+          <button
+            key={b.label}
+            type="button"
+            aria-label={b.label}
+            title={b.label}
+            onClick={b.run}
+            className="glossy flex size-10 items-center justify-center rounded-xl border-2 border-bar-deep bg-bar text-bar-foreground transition-transform hover:scale-105 active:scale-95"
+          >
+            {b.icon}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
