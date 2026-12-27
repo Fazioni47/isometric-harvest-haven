@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { FarmEntrance } from "@/components/game/FarmEntrance";
+import { CloudGate } from "@/components/account/CloudGate";
 
 const TITLE = "Sítio Pé de Vento — jogo de fazenda no navegador";
 const DESCRIPTION =
@@ -21,5 +22,9 @@ export const Route = createFileRoute("/sitio")({
 });
 
 function Sitio() {
-  return <FarmEntrance />;
+  return (
+    <CloudGate game="sitio">
+      <FarmEntrance />
+    </CloudGate>
+  );
 }

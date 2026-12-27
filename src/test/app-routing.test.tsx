@@ -20,5 +20,6 @@ describe("App routing", () => {
 
     expect(router.matchRoutes("/sitio").at(-1)?.routeId).toBe("/sitio");
     expect(router.matchRoutes("/fazioni").at(-1)?.routeId).toBe("/fazioni");
+    expect(router.matchRoutes("/jogos/fazioni").at(-1)?.routeId).toBe("/jogos/fazioni");
   });
 });

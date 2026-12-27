@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as FazioniRouteImport } from './routes/fazioni'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SitioRouteImport } from './routes/sitio'
+import { Route as JogosFazioniRouteImport } from './routes/jogos.fazioni'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const SitioRoute = SitioRouteImport.update({
   path: '/sitio',
   getParentRoute: () => rootRouteImport,
 } as any)
+const JogosFazioniRoute = JogosFazioniRouteImport.update({
+  id: '/jogos/fazioni',
+  path: '/jogos/fazioni',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/fazioni': typeof FazioniRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sitio': typeof SitioRoute
+  '/jogos/fazioni': typeof JogosFazioniRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/fazioni': typeof FazioniRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sitio': typeof SitioRoute
+  '/jogos/fazioni': typeof JogosFazioniRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,15 @@ export interface FileRoutesById {
   '/fazioni': typeof FazioniRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sitio': typeof SitioRoute
+  '/jogos/fazioni': typeof JogosFazioniRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/fazioni' | '/sitemap.xml' | '/sitio'
+  fullPaths: '/' | '/fazioni' | '/sitemap.xml' | '/sitio' | '/jogos/fazioni'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/fazioni' | '/sitemap.xml' | '/sitio'
-  id: '__root__' | '/' | '/fazioni' | '/sitemap.xml' | '/sitio'
+  to: '/' | '/fazioni' | '/sitemap.xml' | '/sitio' | '/jogos/fazioni'
+  id:
+    '__root__' | '/' | '/fazioni' | '/sitemap.xml' | '/sitio' | '/jogos/fazioni'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +77,7 @@ export interface RootRouteChildren {
   FazioniRoute: typeof FazioniRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SitioRoute: typeof SitioRoute
+  JogosFazioniRoute: typeof JogosFazioniRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +110,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitioRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/jogos/fazioni': {
+      id: '/jogos/fazioni'
+      path: '/jogos/fazioni'
+      fullPath: '/jogos/fazioni'
+      preLoaderRoute: typeof JogosFazioniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +125,7 @@ const rootRouteChildren: RootRouteChildren = {
   FazioniRoute: FazioniRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SitioRoute: SitioRoute,
+  JogosFazioniRoute: JogosFazioniRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

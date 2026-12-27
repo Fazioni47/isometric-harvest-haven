@@ -2,14 +2,15 @@ import { createFileRoute } from "@tanstack/react-router";
 
 // "Fazioni: Mercado e Assadão" is a finished single-file game (HTML, CSS and JS in one
 // page, saves in its own localStorage key). It is served from the server so it runs
-// like the standalone file. To update it, replace src/games/fazioni.html.
+// like the standalone file, inside the /fazioni page (which handles the account save).
+// To update it, replace src/games/fazioni.html.
 import fazioniHtml from "../games/fazioni.html?raw";
 import { prepareFazioniHtml } from "@/lib/fazioni";
 
 const page = prepareFazioniHtml(fazioniHtml);
 
-export const Route = createFileRoute("/fazioni")({
-  staticData: { sitemap: true },
+export const Route = createFileRoute("/jogos/fazioni")({
+  staticData: { sitemap: false },
   server: {
     handlers: {
       GET: async () =>

@@ -1,8 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { AccountPanel } from "@/components/account/AccountPanel";
 
 const TITLE = "Jogos de navegador — Sítio Pé de Vento e Fazioni: Mercado e Assadão";
 const DESCRIPTION =
-  "Escolha seu jogo: cuide da fazenda no Sítio Pé de Vento ou toque o dia no Fazioni: Mercado e Assadão. Grátis, sem cadastro, com o progresso salvo no seu navegador.";
+  "Escolha seu jogo: cuide da fazenda no Sítio Pé de Vento ou toque o dia no Fazioni: Mercado e Assadão. Grátis, com o progresso salvo na sua conta.";
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
@@ -30,7 +31,7 @@ function GamePicker() {
           Escolha seu jogo
         </h1>
         <p className="mt-2 font-body text-base font-bold text-sky-900/80">
-          Grátis e sem cadastro. Cada jogo guarda o seu progresso neste aparelho.
+          Grátis. Entre com seu e-mail para guardar o progresso na sua conta.
         </p>
       </header>
 
@@ -71,6 +72,8 @@ function GamePicker() {
           </span>
         </a>
       </nav>
+
+      <AccountPanel />
     </main>
   );
 }
