@@ -269,14 +269,16 @@ obj({id:'vacou',k:'counter',x:13,y:27,w:1,h:3,ht:26,ctr:'acougue'});
 // frios, iogurtes, biscoitos, leite e café, chocolates, adega
 obj({id:'vfrios',k:'counter',x:13,y:21,w:3,h:1,ht:26,ctr:'frios'});
 obj({id:'slicer',k:'slicer',x:13,y:20,w:1,h:1,ht:26,st:'slicer'});
-obj({id:'lat',k:'fridge',x:14,y:23,w:4,h:1,ht:52,sh:'laticinios'});
-obj({id:'g_bis',k:'shelf',x:14,y:26,w:4,h:1,ht:46,sh:'biscoitos'});
-obj({id:'g_lei',k:'shelf',x:15,y:29,w:3,h:1,ht:46,sh:'leite'});
+obj({id:'lat',k:'fridge',x:15,y:25,w:3,h:1,ht:52,sh:'laticinios'});
+obj({id:'g_bis',k:'shelf',x:15,y:28,w:3,h:1,ht:46,sh:'biscoitos'});
+obj({id:'g_lei',k:'shelf',x:15,y:31,w:3,h:1,ht:46,sh:'leite'});
 obj({id:'g_doc',k:'shelf',x:19,y:25,w:1,h:4,ht:46,sh:'doces',sp:'e'});
-obj({id:'g_ade',k:'adega',x:22,y:26,w:3,h:1,ht:50,sh:'adega'});
+obj({id:'g_ade',k:'adega',x:22,y:27,w:2,h:1,ht:50,sh:'adega'});
 // hortifrúti perto da porta, gelo e café na ponta
-obj({id:'g3',k:'banca',x:17,y:31,w:3,h:1,ht:20,sh:'horti'});
-obj({id:'frutas',k:'frutas',x:20,y:32,w:1,h:1,ht:22,lab:'Mesa das frutas'});
+obj({id:'g3',k:'banca',x:18,y:32,w:3,h:1,ht:20,sh:'horti'});
+obj({id:'frutas',k:'frutas',x:21,y:33,w:1,h:1,ht:22,lab:'Mesa das frutas'});
+// colunas da estrutura (os quadradinhos da planta)
+[[22,21],[17,22],[14,25],[24,27],[18,28],[14,31]].forEach(([x,y],i)=>obj({id:'col'+i,k:'coluna',x,y,ht:74,lab:'Coluna'}));
 obj({id:'g_gel',k:'chest',x:31,y:29,w:2,h:1,ht:26,sh:'gelo'});
 obj({id:'cafe',k:'cafe',x:30,y:28,w:1,h:1,ht:40,lab:'Máquina de café'});
 const CAIXAS=[0,1,2].map(i=>{const x=23+i*3,y=31;const o=obj({id:'cx'+i,k:'caixa',x,y,ht:22,ci:i});obj({id:'op'+i,k:'none',x:x-1,y,ht:0});
@@ -529,6 +531,9 @@ function drawSeg(c,s,t){
   poly(c,[P(x+.96,y+.1,h0),P(x+.96,y+.5,h1),P(x+.96,y+.9,h0)],'#4a5056');
   {const a=P(x+.38,y+.72,(h0+h1)/2+2),b=P(x+.62,y+.72,(h0+h1)/2+2);c.strokeStyle='#8a5a2b';c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
   if(busy||burn)for(let k=0;k<3;k++){const ph=(t*.55+k*.33+x*.1)%1;const q=P(x+.5,y+.5,h1+4+ph*34);c.fillStyle=burn?`rgba(60,50,45,${.5*(1-ph)})`:`rgba(220,220,220,${.4*(1-ph)})`;c.beginPath();c.arc(q[0]+Math.sin(t+k)*5,q[1],5+ph*8,0,7);c.fill();}break;}
+ case 'coluna':{box3(c,x+.22,y+.22,.56,.56,0,ht,'#f4f1ea');box3(c,x+.2,y+.2,.6,.6,0,38,'#9fd8c6');
+  const band=(z0,z1,cs,ce)=>{poly(c,[P(x+.2,y+.8,z0),P(x+.8,y+.8,z0),P(x+.8,y+.8,z1),P(x+.2,y+.8,z1)],cs);poly(c,[P(x+.8,y+.2,z0),P(x+.8,y+.8,z0),P(x+.8,y+.8,z1),P(x+.8,y+.2,z1)],ce);};
+  for(let r=1;r<5;r++)band(r*7.6-.7,r*7.6,'#7fbfab','#6aa996');band(38,41,'#1d8a3a','#17752f');break;}
  case 'pack':{box3(c,x+.05,y+.05,.9,.9,ht-4,ht,'#cfd5d9');faceRect(c,x+.05,y+.05,.04,.12,0,ht-4,'#8f979e','y');faceRect(c,x+.05,y+.05,.78,.86,0,ht-4,'#8f979e','y');
   box3(c,x+.15,y+.2,.32,.32,ht,ht+7,'#ffffff');box3(c,x+.18,y+.23,.28,.28,ht+7,ht+14,'#f2f2f2');
   const q=P(x+.7,y+.65,ht);c.fillStyle='#fff';c.beginPath();c.roundRect(q[0]-7,q[1]-20,14,20,3);c.fill();c.fillStyle='#1d8a3a';c.fillRect(q[0]-7,q[1]-12,14,3);c.fillStyle='#f28a1a';c.fillRect(q[0]-7,q[1]-8,14,2);break;}
