@@ -6,6 +6,7 @@ const DESCRIPTION =
   "Are a terra, plante trigo, morango, milho, tomate e abóbora, colha moedas e decore sua fazenda isométrica. Sem cadastro: o progresso fica salvo no seu navegador.";
 
 export const Route = createFileRoute("/")({
+  staticData: { sitemap: true },
   head: () => ({
     meta: [
       { title: TITLE },

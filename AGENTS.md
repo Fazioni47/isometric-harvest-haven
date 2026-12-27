@@ -35,3 +35,6 @@ use the editor.
 - Persistence is `localStorage` only (`src/game/storage.ts`), read after mount; timers are stored as timestamps so growth continues while the tab is closed. Why: no backend or login by design.
 - Balance values (crops, structures, levels, missions) live only in `src/game/data.ts`.
 - Sound is synthesized in `src/game/audio.ts` with Web Audio; no audio files.
+
+## Sitemap architecture
+- Derive sitemap paths from router decisions with `src/lib/sitemap.ts`; every route must set `staticData.sitemap`. Why: public pages stay discoverable without manual URL inventories or exposing game saves.
