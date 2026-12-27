@@ -50,7 +50,6 @@ import {
   place,
   plant,
   plow,
-  popBalloon,
   produceProgress,
   refundOf,
   remove,
@@ -700,13 +699,6 @@ export function FarmGame() {
     setDailyOpen(false);
   };
 
-  const catchBalloon = (x: number, y: number) => {
-    const res = apply(popBalloon);
-    if (!res.ok) return;
-    sfx.golden();
-    spawnGain(x, y, res.coins, res.xp);
-  };
-
   // Atalhos de teclado
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -1076,7 +1068,7 @@ export function FarmGame() {
           />
         )}
       </TopBar>
-      <Ambient onBalloon={catchBalloon} />
+      <Ambient />
       {comboActive && <ComboMeter combo={state.combo} comboAt={state.comboAt} />}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[148px]">
