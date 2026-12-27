@@ -47,7 +47,7 @@ function neighborState(now: number, helped: string[]): GameState {
       watered: true,
     };
   });
-  return { ...createInitialState(), objects, witherSince: now };
+  return { ...createInitialState(), objects, witherSince: now, size: 12 };
 }
 
 export function NeighborView({ state, now, onHelp }: Props) {

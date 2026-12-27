@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   CROPS,
   CROP_ORDER,
+  EXPANSIONS,
   STRUCTURES,
   STRUCTURE_ORDER,
   MASTERY_GOALS,
@@ -20,11 +21,11 @@ import {
   type ShopSection,
   type StructureId,
 } from "@/game/data";
-import type { GameState } from "@/game/logic";
+import { nextExpansion, type GameState } from "@/game/logic";
 import { Sprite } from "./Sprite";
 import { CoinIcon, XpIcon } from "./icons";
 
-export type ShopTab = "sementes" | ShopSection;
+export type ShopTab = "sementes" | ShopSection | "expansoes";
 
 interface Props {
   open: boolean;
@@ -35,6 +36,7 @@ interface Props {
   plantMode: boolean;
   onPickSeed: (id: CropId) => void;
   onPickStructure: (id: StructureId) => void;
+  onBuyExpansion: () => void;
 }
 
 /** Estrelas de maestria da cultura e quanto falta para a próxima. */
@@ -121,7 +123,9 @@ export function ShopDialog({
   plantMode,
   onPickSeed,
   onPickStructure,
+  onBuyExpansion,
 }: Props) {
+  const next = nextExpansion(state);
   const structures = (which: ShopSection) =>
     STRUCTURE_ORDER.filter((id) => STRUCTURES[id].tab === which && !STRUCTURES[id].hidden).map((id) => {
       const def = STRUCTURES[id];
@@ -167,7 +171,7 @@ export function ShopDialog({
           </DialogDescription>
         </DialogHeader>
         <Tabs value={tab} onValueChange={(v) => onTabChange(v as ShopTab)}>
-          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-2xl bg-muted p-1 sm:grid-cols-5">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-2xl bg-muted p-1 sm:grid-cols-6">
             {(
               [
                 ["sementes", "Sementes"],
@@ -175,6 +179,7 @@ export function ShopDialog({
                 ["animais", "Animais"],
                 ["construcoes", "Construções"],
                 ["decoracoes", "Decorações"],
+                ["expansoes", "📐 Expansões"],
               ] as const
             ).map(([value, label]) => (
               <TabsTrigger
@@ -226,6 +231,62 @@ export function ShopDialog({
           ))}
           <TabsContent value="decoracoes">
             <ul className={GRID_CLASS}>{structures("decoracoes")}</ul>
+          </TabsContent>
+          <TabsContent value="expansoes">
+            <p className="mt-2 text-center text-sm font-bold text-muted-foreground">
+              Seu terreno tem {state.size}x{state.size}. As fileiras novas entram nas bordas e nada
+              sai do lugar.
+            </p>
+            <ul className={GRID_CLASS}>
+              {EXPANSIONS.map((e) => {
+                const preview = (
+                  <svg viewBox="-40 -2 80 44" className="h-16 w-24" aria-hidden="true">
+                    <polygon points="0,0 36,18 0,36 -36,18" fill="var(--grass)" stroke="var(--grass-line)" strokeWidth="1.5" />
+                    <polygon
+                      points={`0,0 ${(36 * state.size) / e.size},${(18 * state.size) / e.size} 0,${(36 * state.size) / e.size} ${(-36 * state.size) / e.size},${(18 * state.size) / e.size}`}
+                      fill="var(--grass-alt)"
+                      stroke="var(--wood-dark)"
+                      strokeWidth="1.5"
+                    />
+                  </svg>
+                );
+                if (e.size <= state.size || next?.size !== e.size) {
+                  const owned = e.size <= state.size;
+                  return (
+                    <li
+                      key={e.size}
+                      className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-border bg-secondary p-3 text-center opacity-80"
+                    >
+                      <div className="flex h-20 items-end justify-center">{preview}</div>
+                      <h3 className="font-display text-lg font-extrabold leading-tight">
+                        {e.size}x{e.size}
+                      </h3>
+                      {!owned && (
+                        <div className="flex items-center gap-1 font-display text-lg font-extrabold">
+                          <CoinIcon className="size-4" /> {e.cost}
+                        </div>
+                      )}
+                      <div className="rounded-xl bg-muted px-3 py-2 text-sm font-extrabold text-muted-foreground">
+                        {owned ? "Já é seu" : `Depois da ${next?.size}x${next?.size} · nível ${e.level}`}
+                      </div>
+                    </li>
+                  );
+                }
+                return (
+                  <ItemCard
+                    key={e.size}
+                    name={`${e.size}x${e.size}`}
+                    preview={preview}
+                    details={`Mais ${e.size * e.size - state.size * state.size} quadrados para plantar e construir.`}
+                    cost={e.cost}
+                    level={e.level}
+                    state={state}
+                    action="Expandir"
+                    onPick={onBuyExpansion}
+                  />
+                );
+              })}
+            </ul>
           </TabsContent>
         </Tabs>
       </DialogContent>

@@ -1,5 +1,8 @@
 import {
   CROPS,
+  GRID_SIZE,
+  LEGACY_SIZE,
+  START_SIZE,
   LEGACY_KIND,
   FUEL_MAX,
   HELPS_MAX,
@@ -16,6 +19,7 @@ import {
   createInitialState,
   emptyStats,
   fillOrders,
+  sizeOf,
   type FarmObject,
   type GameState,
   type ObjKind,
@@ -76,6 +80,19 @@ function parseOrder(raw: unknown): Order | null {
     xp: count(o["xp"]),
     cash: count(o["cash"]),
   };
+}
+
+/**
+ * Tamanho do terreno. Fazendas de antes das expansões tinham 12x12 e continuam assim; nunca fica
+ * menor do que o necessário para caber tudo o que já está construído.
+ */
+function parseSize(raw: unknown, objects: FarmObject[]): number {
+  let size = typeof raw === "number" && Number.isFinite(raw) ? Math.floor(raw) : LEGACY_SIZE;
+  for (const o of objects) {
+    const { w, h } = sizeOf(o.kind);
+    size = Math.max(size, o.col + w, o.row + h);
+  }
+  return Math.min(GRID_SIZE, Math.max(START_SIZE, size));
 }
 
 /** Visita ao Zé. Fazendas de antes do vizinho chegam com as 5 ajudas prontas. */
@@ -154,6 +171,7 @@ export function parseSave(text: string): GameState | null {
       fuel: Math.min(FUEL_MAX, count(raw["fuel"], FUEL_MAX)),
       fuelAt: num(raw["fuelAt"], Date.now()),
       neighbor: parseNeighbor(raw["neighbor"]),
+      size: parseSize(raw["size"], objects),
     });
   } catch {
     return null;

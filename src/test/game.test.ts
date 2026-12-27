@@ -76,7 +76,13 @@ describe("regras da fazenda", () => {
   });
 
   it("objeto 2x2 ocupa as 4 casas e não passa da borda", () => {
-    const rich: GameState = { ...createInitialState(), coins: 5000, xp: 50_000, level: 20 };
+    const rich: GameState = {
+      ...createInitialState(),
+      size: 12,
+      coins: 5000,
+      xp: 50_000,
+      level: 20,
+    };
     const s = must(place(rich, "galinheiro", 4, 6, 0));
     for (const [c, r] of [
       [4, 6],

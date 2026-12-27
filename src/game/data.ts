@@ -1,6 +1,23 @@
 import type { AssetKey } from "@/config/assetsConfig";
 
-export const GRID_SIZE = 12;
+/** Maior terreno possível; o mapa do mundo é desenhado para ele. */
+export const GRID_SIZE = 18;
+/** Terreno de quem começa agora; fazendas de antes das expansões já tinham 12x12. */
+export const START_SIZE = 10;
+export const LEGACY_SIZE = 12;
+
+export interface ExpansionDef {
+  size: number;
+  cost: number;
+  level: number;
+}
+/** Expansões de terreno: as fileiras novas entram nas bordas, sem mover nada. */
+export const EXPANSIONS: ExpansionDef[] = [
+  { size: 12, cost: 800, level: 2 },
+  { size: 14, cost: 1800, level: 4 },
+  { size: 16, cost: 3500, level: 6 },
+  { size: 18, cost: 6000, level: 8 },
+];
 export const PLOW_COST = 5;
 export const PLOW_XP = 1;
 export const START_COINS = 200;

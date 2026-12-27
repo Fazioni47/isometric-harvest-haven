@@ -43,7 +43,7 @@ describe("máquinas 2x2", () => {
   });
 
   it("não sai do mapa e não trabalha onde não há o que fazer", () => {
-    expect(machineCells(11, 11)[0]).toEqual({ col: 10, row: 10 });
+    expect(machineCells(11, 11, 12)[0]).toEqual({ col: 10, row: 10 });
     const s = farm();
     expect(runMachine(s, "colheitadeira", 0, 0, 0).ok).toBe(false);
   });

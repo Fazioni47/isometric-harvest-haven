@@ -29,6 +29,7 @@ const plot = (n: number): FarmObject => ({
 });
 const farm = (plots = 12): GameState => ({
   ...createInitialState(),
+  size: 12,
   objects: Array.from({ length: plots }, (_, i) => plot(i)),
   nextId: plots + 1,
 });

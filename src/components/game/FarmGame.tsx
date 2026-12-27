@@ -20,6 +20,7 @@ import {
   STAGE_LABELS,
   boost,
   canClaimDaily,
+  buyExpansion,
   claimDaily,
   clearWithered,
   claimMission,
@@ -385,7 +386,7 @@ export function FarmGame() {
 
       if (isMachine(tool)) {
         if (!info.inBounds) return;
-        const anchor = machineCells(col, row)[0]!;
+        const anchor = machineCells(col, row, stateRef.current?.size)[0]!;
         // No celular não há prévia passando o mouse: o primeiro toque mostra a área, o segundo usa.
         if (info.touch && (machineAt?.col !== anchor.col || machineAt?.row !== anchor.row)) {
           sfx.click();
@@ -504,6 +505,17 @@ export function FarmGame() {
       tool,
     ],
   );
+
+  const expand = () => {
+    const res = apply(buyExpansion);
+    if (!res.ok) return;
+    sfx.levelUp();
+    setShopOpen(false);
+    toast.success(
+      `🎉 Sua fazenda cresceu para ${res.state.size}x${res.state.size}! Tudo continua no mesmo lugar.`,
+      { id: "aviso" },
+    );
+  };
 
   const toggleVisit = () => {
     sfx.click();
@@ -1099,6 +1111,7 @@ export function FarmGame() {
         plantMode={!!plantTarget}
         onPickSeed={pickSeed}
         onPickStructure={pickStructure}
+        onBuyExpansion={expand}
       />
       <DailyDialog
         open={dailyOpen}

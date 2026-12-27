@@ -3,10 +3,9 @@ import { LocateFixed, Minus, Plus } from "lucide-react";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { STRUCTURES } from "@/game/data";
 import {
-  GRID,
   HH,
   HW,
-  MAP_CENTER,
+  farmCenter,
   TILE_W,
   WORLD_H,
   WORLD_W,
@@ -80,8 +79,9 @@ const MAX_Z = 2.2;
 const DRAG_PX = 6;
 const EARTH = 22;
 // Cenário pintado atrás do mapa: a clareira da imagem fica sob a grade.
-const SCENERY_W = GRID * TILE_W * 1.8 * ASSETS.fundo.scale;
-const SCENERY_H = (SCENERY_W * 941) / 1672;
+// A clareira acompanha o tamanho do terreno (desenhada para 12x12).
+const sceneryW = (size: number) => size * TILE_W * 1.8 * ASSETS.fundo.scale;
+const sceneryH = (size: number) => (sceneryW(size) * 941) / 1672;
 const SCENERY_CENTER = { x: 0.5, y: 0.53 };
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
@@ -121,6 +121,21 @@ export function assetFor(obj: FarmObject, now: number, witherSince = 0): AssetKe
   return def.asset;
 }
 
+/**
+ * Pedaços da cerca da borda. Cada um fica num "quadrado" meio fora do terreno, com o centro em
+ * cima da borda; as bordas de trás ficam atrás de tudo e as da frente, na frente.
+ */
+function fenceOf(size: number) {
+  const out: { key: string; col: number; row: number; flip: boolean; z: number }[] = [];
+  for (let i = 0; i < size; i++) {
+    out.push({ key: `cl${i}`, col: -0.5, row: i, flip: false, z: 5 });
+    out.push({ key: `rt${i}`, col: i, row: -0.5, flip: true, z: 5 });
+    out.push({ key: `rb${i}`, col: size - 0.5, row: i, flip: false, z: 11 + 2 * (size - 1 + i) });
+    out.push({ key: `lb${i}`, col: i, row: size - 0.5, flip: true, z: 11 + 2 * (size - 1 + i) });
+  }
+  return out;
+}
+
 /** Número estável (0 a 1) a partir do id, para cada animal ter o seu ritmo. */
 function seed(id: string): number {
   let h = 2166136261;
@@ -154,15 +169,20 @@ function isReady(obj: FarmObject, now: number, witherSince: number): boolean {
   return !!STRUCTURES[obj.kind].produce && produceProgress(obj, now) >= 1;
 }
 
-const TILES = Array.from({ length: GRID * GRID }, (_, i) => ({
-  col: i % GRID,
-  row: Math.floor(i / GRID),
-}));
+const tilesOf = (size: number) =>
+  Array.from({ length: size * size }, (_, i) => ({
+    col: i % size,
+    row: Math.floor(i / size),
+  }));
 
-const Ground = memo(function Ground() {
-  const left = tileTop(0, GRID);
-  const bottom = tileTop(GRID, GRID);
-  const right = tileTop(GRID, 0);
+const Ground = memo(function Ground({ size }: { size: number }) {
+  const TILES = tilesOf(size);
+  const left = tileTop(0, size);
+  const bottom = tileTop(size, size);
+  const right = tileTop(size, 0);
+  const center = farmCenter(size);
+  const SCENERY_W = sceneryW(size);
+  const SCENERY_H = sceneryH(size);
   const grass = ASSETS.grama;
   const scenery = ASSETS.fundo;
   return (
@@ -177,8 +197,8 @@ const Ground = memo(function Ground() {
           height={SCENERY_H}
           className="scenery-fade pointer-events-none absolute max-w-none select-none"
           style={{
-            left: MAP_CENTER.x - SCENERY_W * SCENERY_CENTER.x,
-            top: MAP_CENTER.y - SCENERY_H * SCENERY_CENTER.y + scenery.offsetY,
+            left: center.x - SCENERY_W * SCENERY_CENTER.x,
+            top: center.y - SCENERY_H * SCENERY_CENTER.y + scenery.offsetY,
             width: SCENERY_W,
             height: SCENERY_H,
           }}
@@ -193,10 +213,10 @@ const Ground = memo(function Ground() {
         {!scenery.imageUrl && (
           <>
         <ellipse
-          cx={MAP_CENTER.x}
-          cy={MAP_CENTER.y + 40}
-          rx={GRID * HW + 30}
-          ry={GRID * HH + 30}
+          cx={center.x}
+          cy={center.y + 40}
+          rx={size * HW + 30}
+          ry={size * HH + 30}
           fill="var(--ink)"
           opacity="0.12"
         />
@@ -319,6 +339,8 @@ export function IsoMap({
   const [view, setViewState] = useState<View>({ x: 0, y: 0, z: 1 });
   const viewRef = useRef(view);
   const sizeRef = useRef({ w: 0, h: 0 });
+  const centerRef = useRef({ ...farmCenter(state.size), size: state.size });
+  centerRef.current = { ...farmCenter(state.size), size: state.size };
   const [ready, setReady] = useState(false);
   const [hover, setHover] = useState<{ col: number; row: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
@@ -339,18 +361,30 @@ export function IsoMap({
     const { w, h } = sizeRef.current;
     const z = clamp(v.z, MIN_Z, MAX_Z);
     // O centro do mapa nunca sai da tela.
-    const cx = clamp(v.x + z * MAP_CENTER.x, 0, w);
-    const cy = clamp(v.y + z * MAP_CENTER.y, 0, h);
-    const next = { x: cx - z * MAP_CENTER.x, y: cy - z * MAP_CENTER.y, z };
+    const c = centerRef.current;
+    const cx = clamp(v.x + z * c.x, 0, w);
+    const cy = clamp(v.y + z * c.y, 0, h);
+    const next = { x: cx - z * c.x, y: cy - z * c.y, z };
     viewRef.current = next;
     setViewState(next);
   }, []);
 
   const fit = useCallback(() => {
     const { w, h } = sizeRef.current;
-    const z = clamp(Math.min(w / 1280, (h - 230) / 640), FIT_MIN_Z, 1.15);
-    setView({ x: w / 2 - z * MAP_CENTER.x, y: h / 2 - z * MAP_CENTER.y + 6, z });
+    // O enquadramento foi pensado para 12x12; terrenos maiores aparecem um pouco mais de longe.
+    const k = centerRef.current.size / 12;
+    const z = clamp(Math.min(w / (1280 * k), (h - 230) / (640 * k)), FIT_MIN_Z / k, 1.15);
+    const c = centerRef.current;
+    setView({ x: w / 2 - z * c.x, y: h / 2 - z * c.y + 6, z });
   }, [setView]);
+
+  // Ao comprar uma expansão, reenquadra o terreno maior.
+  const lastSize = useRef(state.size);
+  useEffect(() => {
+    if (lastSize.current === state.size) return;
+    lastSize.current = state.size;
+    if (sizeRef.current.w > 0) fit();
+  }, [fit, state.size]);
 
   const zoomAt = useCallback(
     (px: number, py: number, nextZ: number) => {
@@ -411,7 +445,7 @@ export function IsoMap({
   const pick = (clientX: number, clientY: number) => {
     const { wx, wy } = toWorld(clientX, clientY);
     const { col, row } = worldToTile(wx, wy);
-    const direct = inBounds(col, row) ? objectAt(state, col, row) : null;
+    const direct = inBounds(col, row, state.size) ? objectAt(state, col, row) : null;
     if (direct || !pickSprites) return { col, row, obj: direct };
     // Clique no "corpo" de um objeto alto (acima da sua base).
     const tall = state.objects
@@ -489,7 +523,7 @@ export function IsoMap({
       if (e.pointerType === "mouse") {
         const { wx, wy } = toWorld(e.clientX, e.clientY);
         const t = worldToTile(wx, wy);
-        const next = inBounds(t.col, t.row) ? t : null;
+        const next = inBounds(t.col, t.row, state.size) ? t : null;
         setHover((prev) =>
           prev?.col === next?.col && prev?.row === next?.row ? prev : next,
         );
@@ -527,7 +561,7 @@ export function IsoMap({
         const p = pick(e.clientX, e.clientY);
         onTileClick({
           ...p,
-          inBounds: inBounds(p.col, p.row),
+          inBounds: inBounds(p.col, p.row, state.size),
           clientX: e.clientX,
           clientY: e.clientY,
           touch: e.pointerType !== "mouse",
@@ -559,8 +593,8 @@ export function IsoMap({
   const spot =
     rawSpot && ghost?.check
       ? {
-          col: Math.max(0, Math.min(rawSpot.col, GRID - ghost.w)),
-          row: Math.max(0, Math.min(rawSpot.row, GRID - ghost.h)),
+          col: Math.max(0, Math.min(rawSpot.col, state.size - ghost.w)),
+          row: Math.max(0, Math.min(rawSpot.row, state.size - ghost.h)),
         }
       : rawSpot;
   const ghostValid =
@@ -623,7 +657,7 @@ export function IsoMap({
             visibility: ready ? "visible" : "hidden",
           }}
         >
-          <Ground />
+          <Ground size={state.size} />
 
           {/* Canteiros (chão) */}
           <svg
@@ -682,7 +716,7 @@ export function IsoMap({
               <div
                 key={o.id}
                 className="pointer-events-none absolute"
-                style={{ left: b.x, top: b.y, zIndex: 10 + depthOf(o) }}
+                style={{ left: b.x, top: b.y, zIndex: 10 + 2 * depthOf(o) }}
               >
                 <div className="absolute bottom-0 left-0 -translate-x-1/2">
                   <div className={anim}>
@@ -690,6 +724,22 @@ export function IsoMap({
                       <Sprite assetKey={key} tiles={w} flip={life ? life.flip : o.flip} />
                     </div>
                   </div>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Cerca de madeira contornando a borda do terreno (acompanha as expansões) */}
+          {fenceOf(state.size).map((f) => {
+            const b = tileTop(f.col + 1, f.row + 1);
+            return (
+              <div
+                key={f.key}
+                className="pointer-events-none absolute"
+                style={{ left: b.x, top: b.y, zIndex: f.z }}
+              >
+                <div className="absolute bottom-0 left-0 -translate-x-1/2">
+                  <Sprite assetKey="cerca" tiles={1} flip={f.flip} />
                 </div>
               </div>
             );

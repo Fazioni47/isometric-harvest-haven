@@ -17,7 +17,9 @@ import {
   DAILY_REWARDS,
   GOLDEN_CHANCE,
   GOLDEN_MULTIPLIER,
+  EXPANSIONS,
   GRID_SIZE,
+  START_SIZE,
   MASTERY_BONUS,
   MISSIONS,
   NEIGHBORS,
@@ -103,6 +105,8 @@ export interface GameState {
   fuelAt: number;
   /** Visita ao Fazendeiro Zé. */
   neighbor: NeighborVisit;
+  /** Lado do terreno em quadrados (cresce com as expansões até 18). */
+  size: number;
 }
 
 export interface NeighborVisit {
@@ -209,6 +213,7 @@ export function createInitialState(): GameState {
     fuel: FUEL_MAX,
     fuelAt: 0,
     neighbor: { helps: HELPS_MAX, helpsAt: 0, helpedIds: [] },
+    size: START_SIZE,
   });
 }
 
@@ -256,7 +261,7 @@ export function canOccupy(
   h: number,
   ignoreId: string | null = null,
 ): boolean {
-  if (col < 0 || row < 0 || col + w > GRID_SIZE || row + h > GRID_SIZE) return false;
+  if (col < 0 || row < 0 || col + w > state.size || row + h > state.size) return false;
   for (let c = col; c < col + w; c++) {
     for (let r = row; r < row + h; r++) {
       const o = objectAt(state, c, r);
@@ -590,9 +595,13 @@ export function fuelNextIn(state: GameState, now: number): number {
 }
 
 /** Os 4 quadrados que a máquina alcança, a partir do canto de cima (sem sair do mapa). */
-export function machineCells(col: number, row: number): { col: number; row: number }[] {
-  const c = Math.max(0, Math.min(GRID_SIZE - 2, col));
-  const r = Math.max(0, Math.min(GRID_SIZE - 2, row));
+export function machineCells(
+  col: number,
+  row: number,
+  size = GRID_SIZE,
+): { col: number; row: number }[] {
+  const c = Math.max(0, Math.min(size - 2, col));
+  const r = Math.max(0, Math.min(size - 2, row));
   return [
     { col: c, row: r },
     { col: c + 1, row: r },
@@ -609,7 +618,7 @@ export function machineTargets(
   row: number,
   now: number,
 ): { col: number; row: number }[] {
-  return machineCells(col, row).filter(({ col: c, row: r }) => {
+  return machineCells(col, row, state.size).filter(({ col: c, row: r }) => {
     const o = objectAt(state, c, r);
     if (machine === "trator") return !o;
     if (!o || o.kind !== "plot") return false;
@@ -740,6 +749,20 @@ export function helpNeighbor(state: GameState, pieceId: string, now: number): Re
     bonus ? HELP_BONUS.cash : 0,
   );
   return res.ok ? { ...res, bonus } : res;
+}
+
+/** Próxima expansão de terreno à venda (null quando já está no máximo). */
+export const nextExpansion = (state: GameState) =>
+  EXPANSIONS.find((e) => e.size > state.size) ?? null;
+
+/** Compra a próxima expansão: o terreno cresce nas bordas e nada sai do lugar. */
+export function buyExpansion(state: GameState): Result {
+  const next = nextExpansion(state);
+  if (!next) return fail("O terreno já está no tamanho máximo.");
+  if (state.level < next.level)
+    return fail(`A expansão ${next.size}x${next.size} libera no nível ${next.level}.`);
+  if (state.coins < next.cost) return fail(`Faltam ${next.cost - state.coins} moedas.`);
+  return reward({ ...state, size: next.size }, -next.cost, Math.round(next.cost / 20));
 }
 
 export const orderReady = (order: Order) => order.items.every((i) => i.have >= i.need);
