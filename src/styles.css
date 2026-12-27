@@ -320,9 +320,36 @@
   }
 }
 
+/* Animais vivos no pasto: respiram e dão um pulinho, cada um no seu tempo. */
+@utility animal-idle {
+  animation: animal-idle 3.2s ease-in-out infinite;
+  transform-origin: bottom center;
+}
+
+@keyframes animal-idle {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  30% {
+    transform: translateY(0) scale(1.02, 0.98);
+  }
+  74% {
+    transform: translateY(0) scale(1.05, 0.94);
+  }
+  84% {
+    transform: translateY(-7px) scale(0.97, 1.04);
+  }
+  93% {
+    transform: translateY(0) scale(1.03, 0.97);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-ready,
-  .animate-selected {
+  .animate-selected,
+  .animal-idle {
     animation: none;
   }
 }

@@ -121,6 +121,33 @@ export function assetFor(obj: FarmObject, now: number, witherSince = 0): AssetKe
   return def.asset;
 }
 
+/** Número estável (0 a 1) a partir do id, para cada animal ter o seu ritmo. */
+function seed(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
+  return ((h >>> 0) % 10_000) / 10_000;
+}
+
+/**
+ * Animais soltos no pasto (não galinheiro nem colmeia): respiram e pulam em tempos diferentes e
+ * viram de lado de vez em quando.
+ */
+function alive(obj: FarmObject, now: number) {
+  if (obj.kind === "plot") return null;
+  const def = STRUCTURES[obj.kind];
+  if (def.tab !== "animais" || def.w > 1 || obj.kind === "colmeia") return null;
+  const k = seed(obj.id);
+  const period = 4_000 + Math.round(k * 5_000);
+  const turned = Math.floor((now + k * 97_000) / period) % 2 === 1;
+  return {
+    flip: obj.flip !== turned,
+    style: {
+      animationDuration: `${(2.4 + k * 1.8).toFixed(2)}s`,
+      animationDelay: `${-(k * 4).toFixed(2)}s`,
+    },
+  };
+}
+
 function isReady(obj: FarmObject, now: number, witherSince: number): boolean {
   if (obj.kind === "plot")
     return !!obj.crop && cropProgress(obj, now) >= 1 && !isWithered(obj, now, witherSince);
@@ -650,6 +677,7 @@ export function IsoMap({
                 : isReady(o, now, state.witherSince)
                   ? "animate-ready"
                   : "";
+            const life = alive(o, now);
             return (
               <div
                 key={o.id}
@@ -658,7 +686,9 @@ export function IsoMap({
               >
                 <div className="absolute bottom-0 left-0 -translate-x-1/2">
                   <div className={anim}>
-                    <Sprite assetKey={key} tiles={w} flip={o.flip} />
+                    <div className={life ? "animal-idle" : undefined} style={life?.style}>
+                      <Sprite assetKey={key} tiles={w} flip={life ? life.flip : o.flip} />
+                    </div>
                   </div>
                 </div>
               </div>

@@ -6,6 +6,7 @@ import {
   COMBO_WINDOW_MS,
   CROPS,
   MACHINES,
+  NEIGHBOR_FARM,
   PLOW_COST,
   STRUCTURES,
   formatTime,
@@ -326,6 +327,7 @@ export function FarmGame() {
       if (!res.ok) return;
       if (res.golden) sfx.golden();
       else sfx.harvest(res.state.combo);
+      if (obj.kind !== "plot" && STRUCTURES[obj.kind].tab === "animais") sfx.animal(obj.kind);
       spawnGain(x, y, res.coins, res.xp, res.golden, res.state.combo === 1);
       if (res.mastery && obj.crop) {
         toast.success(
@@ -398,6 +400,7 @@ export function FarmGame() {
           runMachine(s, tool, anchor.col, anchor.row, t, { crop: activeSeed, roll: Math.random }),
         );
         if (!res.ok) return;
+        sfx.engine();
         if (tool === "trator") sfx.plow();
         else if (tool === "semeadeira") sfx.plant();
         else if (res.golden) sfx.golden();
@@ -524,7 +527,11 @@ export function FarmGame() {
           <img src={ASSETS.i_presente_aberto.imageUrl} alt="" className="size-6 object-contain" />
         ) : undefined,
       });
-    } else sfx.water();
+    } else {
+      const piece = NEIGHBOR_FARM.find((p) => p.id === pieceId);
+      if (piece && piece.kind !== "plot") sfx.animal(piece.kind);
+      else sfx.water();
+    }
     spawnGain(x, y, res.coins, res.xp, !!res.bonus);
   };
 

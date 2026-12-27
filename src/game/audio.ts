@@ -66,6 +66,12 @@ function noise(delay: number, dur: number, gain: number, cutoff: number): void {
   src.start(t);
 }
 
+/** Moeda: duas parciais agudas que somem rápido, como metal batendo. */
+function coin(freq: number, delay: number): void {
+  tone(freq, delay, 0.18, "triangle", 0.07);
+  tone(freq * 2.76, delay, 0.08, "sine", 0.025);
+}
+
 export const sfx = {
   click: () => tone(660, 0, 0.06, "triangle", 0.06),
   plow: () => {
@@ -76,12 +82,12 @@ export const sfx = {
     tone(420, 0, 0.09, "sine", 0.1, 640);
     tone(760, 0.07, 0.08, "sine", 0.07);
   },
-  /** O som sobe de tom conforme a sequência de colheitas cresce. */
+  /** Tinido metálico duplo de moeda; o som sobe de tom conforme a sequência cresce. */
   harvest: (combo = 1) => {
     const k = 2 ** (Math.min(12, combo - 1) / 12);
-    noise(0, 0.08, 0.1, 2500);
-    tone(988 * k, 0.02, 0.09, "square", 0.05);
-    tone(1319 * k, 0.1, 0.22, "square", 0.05);
+    noise(0, 0.06, 0.08, 2500);
+    coin(1976 * k, 0.02);
+    coin(2637 * k, 0.11);
     if (combo > 1) return;
     tone(1568, 0.34, 0.1, "sine", 0.07);
     tone(2093, 0.42, 0.3, "sine", 0.06);
@@ -121,8 +127,44 @@ export const sfx = {
   mission: () => {
     [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.08, 0.16, "triangle", 0.08));
   },
+  /** Fanfarra curta de 4 notas. */
   levelUp: () => {
-    [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.1, 0.22, "triangle", 0.1));
-    tone(1568, 0.55, 0.5, "sine", 0.09);
+    [523, 659, 784].forEach((f, i) => tone(f, i * 0.12, 0.16, "square", 0.06));
+    tone(1047, 0.36, 0.55, "square", 0.07);
+    tone(1047, 0.36, 0.55, "triangle", 0.08);
+  },
+  /** Motor de máquina pegando e roncando. */
+  engine: () => {
+    tone(55, 0, 0.5, "sawtooth", 0.07, 85);
+    tone(110, 0.02, 0.45, "square", 0.025, 150);
+    noise(0, 0.5, 0.12, 400);
+  },
+  /** Som do bicho ao coletar: cacarejo, mugido, ronco, balido ou relincho. */
+  animal: (kind: string) => {
+    if (/galinha|pato|peru|ganso|avestruz|galinheiro/.test(kind)) {
+      [0, 0.09, 0.17].forEach((d, i) => tone(i === 2 ? 1100 : 820, d, 0.07, "square", 0.035, 600));
+    } else if (/vaca/.test(kind)) {
+      tone(190, 0, 0.75, "sawtooth", 0.05, 130);
+      tone(380, 0, 0.75, "sine", 0.025, 260);
+    } else if (/porco/.test(kind)) {
+      tone(320, 0, 0.12, "sawtooth", 0.045, 200);
+      tone(300, 0.16, 0.14, "sawtooth", 0.045, 180);
+    } else if (/ovelha|cabra/.test(kind)) {
+      [0, 0.06, 0.12, 0.18, 0.24].forEach((d, i) =>
+        tone(i % 2 ? 470 : 520, d, 0.08, "sawtooth", 0.03),
+      );
+    } else if (/cavalo|potrinho/.test(kind)) {
+      tone(700, 0, 0.45, "sawtooth", 0.035, 1100);
+      tone(900, 0.3, 0.35, "sawtooth", 0.03, 450);
+    } else if (/cachorro/.test(kind)) {
+      tone(520, 0, 0.09, "square", 0.05, 300);
+      tone(520, 0.15, 0.09, "square", 0.05, 300);
+    } else if (/gato/.test(kind)) {
+      tone(700, 0, 0.4, "triangle", 0.05, 950);
+    } else if (/coelho/.test(kind)) {
+      tone(1400, 0, 0.05, "sine", 0.04);
+    } else if (/colmeia/.test(kind)) {
+      tone(230, 0, 0.6, "sawtooth", 0.025, 250);
+    }
   },
 };

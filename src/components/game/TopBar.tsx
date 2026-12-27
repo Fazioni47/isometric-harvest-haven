@@ -1,4 +1,4 @@
-import { Settings, Volume2, VolumeX } from "lucide-react";
+import { Settings } from "lucide-react";
 import { FUEL_MAX, titleForLevel, xpForLevel } from "@/game/data";
 import type { GameState } from "@/game/logic";
 import { CashIcon, CoinIcon, XpIcon } from "./icons";
@@ -105,9 +105,12 @@ export function TopBar({ state, fuel, fuelNextMs, onSettings, onToggleSound }: P
           type="button"
           onClick={onToggleSound}
           aria-label={state.muted ? "Ligar som" : "Desligar som"}
-          className={`${iconBtn} hidden sm:flex`}
+          title={state.muted ? "Som desligado" : "Som ligado"}
+          className={iconBtn}
         >
-          {state.muted ? <VolumeX className="size-4" /> : <Volume2 className="size-4" />}
+          <span aria-hidden="true" className="text-base leading-none">
+            {state.muted ? "🔇" : "🔊"}
+          </span>
         </button>
         <button type="button" onClick={onSettings} aria-label="Configurações" className={iconBtn}>
           <Settings className="size-4" />
