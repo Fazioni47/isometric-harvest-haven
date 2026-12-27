@@ -945,7 +945,7 @@ export function IsoMap({
         </div>
       )}
 
-      <div className="absolute right-2 top-[76px] z-20 sm:bottom-32 sm:top-auto flex flex-col gap-1.5 sm:right-4">
+      <div className="absolute bottom-[calc(104px+env(safe-area-inset-bottom))] right-2 z-20 flex flex-row gap-1.5 sm:bottom-[148px] sm:right-4">
         {[
           { label: "Aproximar", icon: <Plus className="size-5" />, run: () => zoomButton(1.25) },
           { label: "Afastar", icon: <Minus className="size-5" />, run: () => zoomButton(0.8) },

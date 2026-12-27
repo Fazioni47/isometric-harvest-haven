@@ -1,5 +1,5 @@
-import { ChevronDown, Gift, ScrollText } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ChevronDown, ScrollText } from "lucide-react";
+import { useState } from "react";
 import { ASSETS } from "@/config/assetsConfig";
 import { MISSIONS, VISIBLE_MISSIONS } from "@/game/data";
 import { orderReady, type GameState } from "@/game/logic";
@@ -11,16 +11,14 @@ interface Props {
   onClaim: (missionId: string, x: number, y: number) => void;
   onDeliver: (orderId: number, x: number, y: number) => void;
   onSwap: (orderId: number) => void;
-  giftReady: boolean;
-  onGift: () => void;
+  /** Aberto pelo botão de Missões aqui em cima ou pela medalha da grade verde. */
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }
 
-export function MissionsPanel({ state, onClaim, onDeliver, onSwap, giftReady, onGift }: Props) {
-  const [open, setOpen] = useState(false);
+export function MissionsPanel({ state, onClaim, onDeliver, onSwap, open, onOpenChange }: Props) {
+  const setOpen = (fn: (o: boolean) => boolean) => onOpenChange(fn(open));
   const [tab, setTab] = useState<"missoes" | "pedidos">("missoes");
-  useEffect(() => {
-    setOpen(window.innerWidth >= 768);
-  }, []);
 
   const active = MISSIONS.filter((m) => !state.claimed.includes(m.id)).slice(0, VISIBLE_MISSIONS);
   const ready = active.filter((m) => m.progress(state.stats) >= m.goal).length;
@@ -34,7 +32,7 @@ export function MissionsPanel({ state, onClaim, onDeliver, onSwap, giftReady, on
 
   return (
     <aside
-      className="pointer-events-none absolute left-2 top-[76px] z-20 w-56 sm:left-3 sm:w-60"
+      className="pointer-events-none absolute left-2 top-[88px] z-20 w-52 sm:left-3 sm:top-[84px] sm:w-60"
       aria-label="Missões e pedidos"
     >
       <div className="pointer-events-auto flex gap-1.5">
@@ -42,7 +40,7 @@ export function MissionsPanel({ state, onClaim, onDeliver, onSwap, giftReady, on
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-expanded={open}
-          className="glossy flex min-w-0 flex-1 items-center gap-2 rounded-2xl border-2 border-wood-dark bg-wood px-3 py-1.5 font-display text-base font-extrabold text-tool-foreground"
+          className="glossy flex items-center gap-2 rounded-2xl border-2 border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] px-3 py-1 font-display text-sm font-black text-black shadow-[0_3px_0_#4d2f10] sm:text-base"
         >
           {ASSETS.i_prancheta.imageUrl ? (
             <img
@@ -54,27 +52,9 @@ export function MissionsPanel({ state, onClaim, onDeliver, onSwap, giftReady, on
           ) : (
             <ScrollText className="size-4" />
           )}
-          <span className="text-outline flex-1 text-left">Tarefas</span>
+          <span className="flex-1 text-left">Missões</span>
           {badge(ready + deliveries)}
           <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
-        </button>
-        <button
-          type="button"
-          onClick={onGift}
-          aria-label={giftReady ? "Presente do dia disponível" : "Presente do dia"}
-          title="Presente do dia"
-          className={`glossy flex size-10 shrink-0 items-center justify-center rounded-2xl border-2 border-wood-dark bg-tool-shovel text-tool-foreground ${giftReady ? "animate-nudge" : ""}`}
-        >
-          {ASSETS.i_presente.imageUrl ? (
-            <img
-              src={ASSETS.i_presente.imageUrl}
-              alt=""
-              draggable={false}
-              className="size-7 object-contain"
-            />
-          ) : (
-            <Gift className="size-5" />
-          )}
         </button>
       </div>
       {open && (

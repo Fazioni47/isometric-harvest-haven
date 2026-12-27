@@ -5,6 +5,8 @@ import {
   BOOST_CASH_COST,
   COMBO_WINDOW_MS,
   CROPS,
+  MISSIONS,
+  VISIBLE_MISSIONS,
   fuelMax,
   EGGS,
   MACHINES,
@@ -44,6 +46,7 @@ import {
   machineTargets,
   move,
   needsWater,
+  orderReady,
   place,
   plant,
   plow,
@@ -73,13 +76,12 @@ import { DailyDialog } from "./DailyDialog";
 import { Floaters, type Fx } from "./Floaters";
 import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
 import { LevelUpBanner } from "./LevelUpBanner";
-import { MachineDock } from "./MachineDock";
 import { NeighborView } from "./NeighborView";
 import { ShelterDialog } from "./ShelterDialog";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type ShopTab } from "./ShopDialog";
-import { ToolBar, type Tool } from "./ToolBar";
+import { BottomHud, type Friend, type Tool } from "./BottomHud";
 import { TopBar } from "./TopBar";
 import { ASSETS } from "@/config/assetsConfig";
 import { CashIcon } from "./icons";
@@ -128,6 +130,14 @@ const center = (id: string) => {
 
 const isMachine = (t: Tool): t is MachineId => t in MACHINES;
 
+/** Vizinhos da barra de amigos: o Zé abre a fazenda dele; os outros ainda não recebem visitas. */
+const FRIENDS: Friend[] = [
+  { id: "ze", name: "Zé", level: 12, points: 7_850, art: "ze" },
+  { id: "cida", name: "Dona Cida", level: 8, points: 3_420, emoji: "👵" },
+  { id: "tonho", name: "Seu Tonho", level: 15, points: 11_300, emoji: "👴" },
+  { id: "lia", name: "Lia", level: 5, points: 1_260, emoji: "👧" },
+];
+
 export function FarmGame() {
   const [state, setState] = useState<GameState | null>(null);
   const stateRef = useRef<GameState | null>(null);
@@ -153,6 +163,8 @@ export function FarmGame() {
   const [visiting, setVisiting] = useState(false);
   /** Galinheiro ou Estábulo com a janela de gestão aberta. */
   const [shelterId, setShelterId] = useState<string | null>(null);
+  const [missionsOpen, setMissionsOpen] = useState(false);
+  useEffect(() => setMissionsOpen(window.innerWidth >= 768), []);
   const [saveFailed, setSaveFailed] = useState(false);
 
   // Carrega o progresso salvo (só no navegador) e liga o relógio do jogo.
@@ -1016,6 +1028,11 @@ export function FarmGame() {
     !!placing || !!movingObj || isMachine(tool) || (tool === "select" && !!activeSeed);
 
   const giftReady = canClaimDaily(state, now);
+  const missionsBadge =
+    MISSIONS.filter((m) => !state.claimed.includes(m.id))
+      .slice(0, VISIBLE_MISSIONS)
+      .filter((m) => m.progress(state.stats) >= m.goal).length +
+    state.orders.filter(orderReady).length;
   // O relógio do jogo pode estar até meio segundo atrás da última colheita.
   const comboActive = now - state.comboAt <= COMBO_WINDOW_MS;
 
@@ -1042,6 +1059,7 @@ export function FarmGame() {
 
       <TopBar
         state={state}
+        visiting={visiting}
         fuel={fuelNow(state, now).fuel}
         fuelNextMs={fuelNextIn(state, now)}
         onSettings={() => setSettingsOpen(true)}
@@ -1055,15 +1073,12 @@ export function FarmGame() {
           onClaim={claim}
           onDeliver={deliver}
           onSwap={swap}
-          giftReady={giftReady}
-          onGift={() => {
-            sfx.click();
-            setDailyOpen(true);
-          }}
+          open={missionsOpen}
+          onOpenChange={setMissionsOpen}
         />
       )}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[112px]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[148px]">
         {saveFailed && (
           <div
             role="alert"
@@ -1113,25 +1128,50 @@ export function FarmGame() {
         )}
       </div>
 
-      {!visiting && (
-        <MachineDock
-          active={isMachine(tool) ? tool : null}
-          level={state.level}
-          fuel={fuelNow(state, now).fuel}
-          fuelMax={fuelMax(state.level)}
-          onPick={chooseMachine}
-        />
-      )}
-      <ToolBar
+      <BottomHud
         tool={tool}
         shopOpen={shopOpen}
-        onTool={chooseTool}
-        attention={tutorial && !placing && tutorial.tool !== tool ? tutorial.tool : null}
         visiting={visiting}
-        onVisit={toggleVisit}
+        level={state.level}
+        fuel={fuelNow(state, now).fuel}
+        fuelMax={fuelMax(state.level)}
+        friends={[
+          { id: "voce", name: "Você", level: state.level, points: state.xp, art: "casa" },
+          ...FRIENDS,
+        ]}
+        missionsOpen={missionsOpen}
+        missionsBadge={missionsBadge}
+        giftReady={giftReady}
+        attention={tutorial && !placing && tutorial.tool !== tool ? tutorial.tool : null}
+        onTool={chooseTool}
+        onMachine={chooseMachine}
         onShop={() => {
           sfx.click();
           openShop(shopTab, null);
+        }}
+        onMissions={() => {
+          sfx.click();
+          setMissionsOpen((o) => !o);
+        }}
+        onGift={() => {
+          sfx.click();
+          setDailyOpen(true);
+        }}
+        onFriend={(id) => {
+          if (id === "voce") {
+            if (visiting) toggleVisit();
+          } else if (id === "ze") {
+            if (!visiting) toggleVisit();
+          } else {
+            sfx.click();
+            const f = FRIENDS.find((x) => x.id === id);
+            toast(
+              `A fazenda de ${f?.name ?? "um vizinho"} ainda não abre para visitas. O Zé está esperando!`,
+              {
+                id: "aviso",
+              },
+            );
+          }
         }}
       />
 

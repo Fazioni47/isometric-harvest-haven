@@ -1,0 +1,261 @@
+import { Lock } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ASSETS, type AssetKey } from "@/config/assetsConfig";
+import { MACHINES, MACHINE_ORDER, type MachineId } from "@/game/data";
+
+export type Tool = "select" | "hoe" | "water" | "shovel" | "move" | MachineId;
+
+/** Vizinhos da barra de amigos. Só a fazenda do Zé abre por enquanto; os outros são de mentirinha. */
+export interface Friend {
+  id: "voce" | "ze" | string;
+  name: string;
+  level: number;
+  points: number;
+  art?: AssetKey;
+  emoji?: string;
+}
+
+interface Props {
+  tool: Tool;
+  shopOpen: boolean;
+  visiting: boolean;
+  level: number;
+  fuel: number;
+  fuelMax: number;
+  friends: Friend[];
+  missionsOpen: boolean;
+  missionsBadge: number;
+  giftReady: boolean;
+  /** Ferramenta que os primeiros passos pedem para tocar. */
+  attention?: Tool | null;
+  onTool: (tool: Tool) => void;
+  onMachine: (machine: MachineId) => void;
+  onShop: () => void;
+  onMissions: () => void;
+  onGift: () => void;
+  onFriend: (id: string) => void;
+}
+
+const img = (key: AssetKey, className: string, style?: React.CSSProperties) => {
+  const url = ASSETS[key].imageUrl;
+  return url ? (
+    <img src={url} alt="" draggable={false} className={className} style={style} />
+  ) : null;
+};
+
+const GREEN =
+  "relative flex size-10 items-center justify-center rounded-xl border-2 border-[#dff7b8] bg-gradient-to-b from-[#7fd34f] to-[#3e8e27] shadow-[0_3px_0_#235a14] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 sm:size-14";
+
+const fmt = (n: number) => n.toLocaleString("pt-BR");
+
+/**
+ * Barra de baixo no estilo de 2009: amigos numa moldura de madeira, o botão LOJA de pergaminho e a
+ * grade verde 3x2 com as ferramentas.
+ */
+export function BottomHud(props: Props) {
+  const { tool, visiting, level, fuel, fuelMax, friends, attention } = props;
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const moreActive = tool === "move" || tool === "water" || tool in MACHINES;
+  const ring = (on: boolean, nudge = false) =>
+    on ? "-translate-y-1 ring-4 ring-accent" : nudge ? "animate-nudge" : "";
+
+  const green = (
+    id: string,
+    label: string,
+    icon: ReactNode,
+    onClick: () => void,
+    on = false,
+    nudge = false,
+    extra?: ReactNode,
+  ) => (
+    <button
+      key={id}
+      type="button"
+      title={label}
+      aria-label={label}
+      aria-pressed={on}
+      onClick={onClick}
+      className={`${GREEN} ${ring(on, nudge)}`}
+    >
+      {icon}
+      {extra}
+    </button>
+  );
+  const ICON = "size-7 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.5)] sm:size-10";
+
+  const pick = (fn: () => void) => () => {
+    setToolsOpen(false);
+    fn();
+  };
+
+  return (
+    <nav
+      aria-label="Ferramentas"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-end gap-1.5 p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:gap-3 sm:p-3"
+    >
+      {/* Amigos, numa moldura de madeira clara */}
+      <div className="pointer-events-auto min-w-0 flex-1 rounded-2xl border-[3px] border-[#7a4f22] bg-gradient-to-b from-[#e0b273] to-[#b9844a] p-1 shadow-[inset_0_2px_0_rgba(255,255,255,0.4),0_3px_0_#4d2f10] sm:p-1.5">
+        <ul className="flex gap-1 overflow-x-auto sm:gap-1.5" aria-label="Amigos">
+          {friends.map((f) => {
+            const here = f.id === "voce" ? !visiting : f.id === "ze" ? visiting : false;
+            return (
+              <li key={f.id} className="shrink-0">
+                <button
+                  type="button"
+                  onClick={() => props.onFriend(f.id)}
+                  title={f.id === "voce" ? "Minha Fazenda" : `Visitar ${f.name}`}
+                  className={`flex w-12 flex-col items-center rounded-lg border-2 bg-[#f6e7c1] px-0.5 py-0.5 text-[#3b2610] shadow-[0_2px_0_#8a6232] sm:w-20 sm:py-1 ${here ? "border-accent ring-2 ring-accent" : "border-[#b08850]"}`}
+                >
+                  <span className="flex size-8 items-center justify-center overflow-hidden rounded-md bg-[#d9e9a8] sm:size-12">
+                    {f.art ? (
+                      img(f.art, "size-full object-contain")
+                    ) : (
+                      <span className="text-lg sm:text-2xl">{f.emoji}</span>
+                    )}
+                  </span>
+                  <span className="w-full truncate text-center text-[9px] font-extrabold leading-tight sm:text-xs">
+                    {f.name}
+                  </span>
+                  <span className="text-[8px] font-bold leading-none sm:text-[10px]">
+                    Nv {f.level}
+                    <span className="hidden sm:inline"> · {fmt(f.points)}</span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      {!visiting && (
+        <>
+          {/* LOJA de pergaminho, com a cesta da colheita */}
+          <button
+            type="button"
+            title="Abrir a loja (6)"
+            onClick={props.onShop}
+            className={`pointer-events-auto flex h-[84px] w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-[3px] border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] shadow-[inset_0_0_0_2px_#f9e9c0,0_3px_0_#4d2f10] transition-transform hover:-translate-y-0.5 sm:h-[118px] sm:w-24 ${props.shopOpen ? "ring-4 ring-accent" : ""}`}
+          >
+            {img(
+              "carrinho_mao",
+              "size-11 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] sm:size-16",
+            )}
+            <span className="font-display text-sm font-black tracking-wide text-black sm:text-lg">
+              LOJA
+            </span>
+          </button>
+
+          {/* Grade verde 3x2 */}
+          <div className="pointer-events-auto relative grid shrink-0 grid-cols-3 gap-1 sm:gap-1.5">
+            {green(
+              "colher",
+              "Seta: colher, plantar e interagir (1)",
+              img("icone_seta", ICON),
+              () => props.onTool("select"),
+              tool === "select",
+              attention === "select",
+            )}
+            {green(
+              "arar",
+              "Enxada: arar a terra (2)",
+              img("icone_enxada", ICON),
+              () => props.onTool("hoe"),
+              tool === "hoe",
+              attention === "hoe",
+            )}
+            {green(
+              "vender",
+              "Pá: vender ou remover (4)",
+              img("icone_pa", ICON),
+              () => props.onTool("shovel"),
+              tool === "shovel",
+            )}
+            {green(
+              "missoes",
+              "Missões",
+              img("estrela_xp", ICON),
+              props.onMissions,
+              props.missionsOpen,
+              false,
+              props.missionsBadge > 0 && (
+                <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full border border-white bg-destructive text-[9px] font-black text-white">
+                  {props.missionsBadge}
+                </span>
+              ),
+            )}
+            {green(
+              "presente",
+              props.giftReady ? "Presente do dia disponível" : "Presente do dia",
+              img("i_presente", ICON),
+              props.onGift,
+              false,
+              props.giftReady,
+              props.giftReady && (
+                <span className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-white bg-destructive" />
+              ),
+            )}
+            {green(
+              "mais",
+              "Mover, regador e máquinas",
+              img(
+                tool in MACHINES
+                  ? (tool as AssetKey)
+                  : tool === "water"
+                    ? "i_regador"
+                    : "icone_mover",
+                ICON,
+              ),
+              () => setToolsOpen((o) => !o),
+              moreActive || toolsOpen,
+            )}
+
+            {toolsOpen && (
+              <div className="absolute bottom-full right-0 mb-2 flex gap-1 rounded-2xl border-[3px] border-[#7a4f22] bg-[#f6e7c1] p-1.5 shadow-lg sm:gap-1.5">
+                <div
+                  className="flex flex-col items-center justify-center px-1 font-display text-xs font-black text-[#3b2610]"
+                  title="Combustível das máquinas"
+                >
+                  <span aria-hidden="true">⛽</span>
+                  {fuel}/{fuelMax}
+                </div>
+                {green(
+                  "mover",
+                  "Mover e girar (5)",
+                  img("icone_mover", ICON),
+                  pick(() => props.onTool("move")),
+                  tool === "move",
+                )}
+                {green(
+                  "regar",
+                  "Regador (3)",
+                  img("i_regador", ICON),
+                  pick(() => props.onTool("water")),
+                  tool === "water",
+                )}
+                {MACHINE_ORDER.map((m) => {
+                  const locked = level < MACHINES[m].level;
+                  return green(
+                    m,
+                    locked
+                      ? `${MACHINES[m].name}: libera no nível ${MACHINES[m].level}`
+                      : `${MACHINES[m].name}: ${MACHINES[m].action} 4 canteiros (1 ⛽)`,
+                    img(m, `${ICON} ${locked ? "grayscale" : ""}`),
+                    pick(() => props.onMachine(m)),
+                    tool === m,
+                    false,
+                    locked && (
+                      <span className="absolute -right-1 -top-1 flex items-center gap-0.5 rounded-full bg-ink px-1 text-[9px] font-bold text-white">
+                        <Lock className="size-2.5" />
+                        {MACHINES[m].level}
+                      </span>
+                    ),
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </>
+      )}
+    </nav>
+  );
+}

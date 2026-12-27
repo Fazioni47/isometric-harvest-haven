@@ -241,6 +241,17 @@
     0 2px 3px color-mix(in oklab, var(--ink) 55%, transparent);
 }
 
+/* Texto do HUD flutuando sobre o cenário: branco com contorno preto forte, como em 2009. */
+@utility hud-text {
+  text-shadow:
+    -1.5px -1.5px 0 #000,
+    1.5px -1.5px 0 #000,
+    -1.5px 1.5px 0 #000,
+    1.5px 1.5px 0 #000,
+    0 2px 0 #000,
+    0 3px 4px rgba(0, 0, 0, 0.6);
+}
+
 @utility jungle-bg {
   background-image: radial-gradient(ellipse at center, var(--jungle) 0%, var(--jungle-deep) 100%);
 }

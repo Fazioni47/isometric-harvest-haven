@@ -1,126 +1,151 @@
 import { Settings } from "lucide-react";
 import { fuelMax, titleForLevel, xpForLevel } from "@/game/data";
 import type { GameState } from "@/game/logic";
-import { CashIcon, CoinIcon, XpIcon } from "./icons";
+import { CashIcon, CoinIcon } from "./icons";
 
 interface Props {
   state: GameState;
   /** Combustível de agora (já somadas as recargas) e quanto falta para o próximo. */
   fuel: number;
   fuelNextMs: number;
+  visiting: boolean;
   onSettings: () => void;
   onToggleSound: () => void;
 }
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
-/** No celular, valores grandes ficam curtos (12,3 mil) para caber na barra. */
+/** No celular, valores grandes ficam curtos (123 mil) para caber. */
 const short = (n: number) =>
   n >= 100_000 ? `${(n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mil` : fmt(n);
 
-export function TopBar({ state, fuel, fuelNextMs, onSettings, onToggleSound }: Props) {
+/** Estrela dourada com o número do nível, no fim da barra de XP. */
+function LevelStar({ level }: { level: number }) {
+  return (
+    <div className="relative -ml-3 size-11 shrink-0 sm:size-14" aria-label={`Nível ${level}`}>
+      <svg
+        viewBox="0 0 48 48"
+        className="size-full drop-shadow-[0_2px_0_rgba(0,0,0,0.8)]"
+        aria-hidden="true"
+      >
+        <path
+          d="M24 2 L30 17 L46 18 L33.5 28 L38 44 L24 35 L10 44 L14.5 28 L2 18 L18 17 Z"
+          fill="#ffd23f"
+          stroke="#7a4a00"
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+        />
+        <path d="M24 7 L28.5 18.5 L40 19 L24 12 Z" fill="#fff6c2" opacity="0.7" />
+      </svg>
+      <span
+        data-testid="hud-nivel"
+        className="hud-text absolute inset-0 flex items-center justify-center pt-1 font-display text-base font-black text-white sm:text-lg"
+      >
+        {level}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Topo no estilo dos jogos de fazenda de 2009: nada de barra, os números flutuam sobre o cenário
+ * com contorno preto. XP ciano terminando na estrela do nível; moedas, notas e combustível ao
+ * lado; embaixo, o nome da fazenda (o botão de Missões fica logo abaixo dele).
+ */
+export function TopBar({ state, fuel, fuelNextMs, visiting, onSettings, onToggleSound }: Props) {
   const max = fuelMax(state.level);
   const base = xpForLevel(state.level);
   const need = xpForLevel(state.level + 1) - base;
   const cur = state.xp - base;
   const pct = Math.min(100, Math.round((cur / need) * 100));
-  const iconBtn =
-    "glossy-soft flex size-8 shrink-0 items-center justify-center rounded-full sm:size-9 border-2 border-bar-deep bg-card text-foreground transition-transform hover:scale-105 active:scale-95";
+  const roundBtn =
+    "glossy-soft pointer-events-auto flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-ink/70 bg-card text-foreground shadow-md transition-transform hover:scale-105 active:scale-95";
+  const counter =
+    "hud-text flex items-center gap-1 font-display text-lg font-black text-white sm:text-2xl";
 
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex justify-center p-2">
-      <div className="glossy pointer-events-auto flex w-full max-w-4xl items-center gap-1.5 rounded-3xl border-2 border-bar-deep bg-bar px-2 py-2 text-bar-foreground sm:gap-3 sm:px-4">
-        <div className="hidden shrink-0 items-center gap-2 md:flex">
-          <img src="/favicon.svg" alt="" className="size-9 rounded-xl border-2 border-bar-deep" />
-          <h1 className="text-outline font-display text-xl font-extrabold leading-none">
-            Sítio Pé de Vento
-          </h1>
-        </div>
-
-        {/* No celular o XP precisa de espaço: o combustível vai para perto das máquinas. */}
-        <div className="flex min-w-[96px] flex-1 items-center gap-2.5">
-          <div
-            id="hud-xp"
-            aria-label={`Nível ${state.level}`}
-            className="glossy-soft relative flex size-10 shrink-0 items-center justify-center rounded-full border-2 border-gold-deep bg-gold font-display text-lg sm:size-11 sm:text-xl font-extrabold text-foreground"
-          >
-            <span data-testid="hud-nivel">{state.level}</span>
-            <XpIcon className="absolute -bottom-1 -right-1 size-4" />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-outline font-display text-xs font-bold leading-tight sm:text-sm">
-              <span className="block whitespace-nowrap sm:hidden">Nível {state.level}</span>
-              <span className="hidden truncate sm:block">{titleForLevel(state.level)}</span>
-            </div>
+    <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2 sm:p-3">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <div className="flex items-center" title={titleForLevel(state.level)}>
             <div
+              id="hud-xp"
               role="progressbar"
               aria-label="Progresso de XP"
               aria-valuemin={0}
               aria-valuemax={need}
               aria-valuenow={cur}
-              className="relative h-4 overflow-hidden rounded-full border-2 border-bar-deep bg-bar-deep"
+              className="relative h-5 w-28 overflow-hidden rounded-full border-2 border-[#0b3550] bg-[#0b3550]/70 shadow-[0_2px_0_rgba(0,0,0,0.5)] sm:h-6 sm:w-52"
             >
               <div
-                className="glossy-soft h-full rounded-full bg-xp transition-[width] duration-500"
+                className="h-full rounded-full bg-gradient-to-b from-[#7ff3ff] to-[#14b5d8] transition-[width] duration-500"
                 style={{ width: `${pct}%` }}
               />
               <span
                 data-testid="hud-xp-texto"
-                className="text-outline absolute inset-0 flex items-center justify-center whitespace-nowrap text-[10px] font-extrabold leading-none"
+                className="hud-text absolute inset-0 flex items-center justify-center whitespace-nowrap text-[10px] font-black text-white sm:text-xs"
               >
                 {cur}/{need}
-                <span className="ml-1 hidden sm:inline">XP</span>
               </span>
+            </div>
+            <LevelStar level={state.level} />
+          </div>
+          <div className="flex items-center gap-2.5 sm:gap-4">
+            <div
+              id="hud-coins"
+              className={counter}
+              title="Moedas de Ouro"
+              aria-label={`Moedas de Ouro: ${state.coins}`}
+            >
+              <CoinIcon className="size-6 sm:size-8" />
+              <span data-testid="hud-moedas">
+                <span className="sm:hidden">{short(state.coins)}</span>
+                <span className="hidden sm:inline">{fmt(state.coins)}</span>
+              </span>
+            </div>
+            <div
+              id="hud-cash"
+              className={counter}
+              title="Notas Verdes"
+              aria-label={`Notas Verdes: ${state.cash}`}
+            >
+              <CashIcon className="h-5 w-7 sm:h-6 sm:w-8" />
+              <span data-testid="hud-notas">{fmt(state.cash)}</span>
+            </div>
+            <div
+              id="hud-fuel"
+              className={counter}
+              aria-label={`Combustível: ${fuel} de ${max}`}
+              title={
+                fuel >= max
+                  ? `Combustível das máquinas: tanque cheio (${max})`
+                  : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${max})`
+              }
+            >
+              <span aria-hidden="true" className="text-base sm:text-xl">
+                ⛽
+              </span>
+              <span data-testid="hud-combustivel">{fuel}</span>
             </div>
           </div>
         </div>
+        <h1 className="hud-text font-display text-base font-black leading-tight text-white sm:text-xl">
+          {visiting ? "Fazenda do Zé" : "Minha Fazenda"}
+        </h1>
+      </div>
 
-        <div
-          id="hud-coins"
-          aria-label={`Moedas de Ouro: ${state.coins}`}
-          title="Moedas de Ouro"
-          className="glossy-soft flex shrink-0 items-center gap-1 rounded-full border-2 border-bar-deep bg-card px-2 py-1 font-display text-sm font-extrabold text-foreground sm:gap-1.5 sm:px-2.5 sm:text-lg"
-        >
-          <CoinIcon />
-          <span data-testid="hud-moedas">
-            <span className="sm:hidden">{short(state.coins)}</span>
-            <span className="hidden sm:inline">{fmt(state.coins)}</span>
-          </span>
-        </div>
-        <div
-          id="hud-fuel"
-          aria-label={`Combustível: ${fuel} de ${max}`}
-          title={
-            fuel >= max
-              ? `Combustível das máquinas: tanque cheio (${max})`
-              : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${max})`
-          }
-          className="glossy-soft hidden shrink-0 items-center gap-1 rounded-full border-2 border-bar-deep bg-card px-2 py-1 font-display text-base font-extrabold text-foreground sm:flex sm:text-lg"
-        >
-          <span aria-hidden="true">⛽</span>
-          <span data-testid="hud-combustivel">{fuel}</span>
-        </div>
-        <div
-          id="hud-cash"
-          aria-label={`Notas Verdes: ${state.cash}`}
-          title="Notas Verdes"
-          className="glossy-soft flex shrink-0 items-center gap-1 rounded-full border-2 border-bar-deep bg-card px-2 py-1 font-display text-sm font-extrabold text-foreground sm:gap-1.5 sm:px-2.5 sm:text-lg"
-        >
-          <CashIcon />
-          <span data-testid="hud-notas">{fmt(state.cash)}</span>
-        </div>
-
+      <div className="flex shrink-0 gap-1.5">
         <button
           type="button"
           onClick={onToggleSound}
           aria-label={state.muted ? "Ligar som" : "Desligar som"}
           title={state.muted ? "Som desligado" : "Som ligado"}
-          className={iconBtn}
+          className={roundBtn}
         >
           <span aria-hidden="true" className="text-base leading-none">
             {state.muted ? "🔇" : "🔊"}
           </span>
         </button>
-        <button type="button" onClick={onSettings} aria-label="Configurações" className={iconBtn}>
+        <button type="button" onClick={onSettings} aria-label="Configurações" className={roundBtn}>
           <Settings className="size-4" />
         </button>
       </div>
