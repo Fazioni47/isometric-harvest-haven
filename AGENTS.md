@@ -45,4 +45,4 @@ use the editor.
 
 ## Site layout
 - `/` is a picker with two games: `/sitio` (Sítio Pé de Vento, the React game) and `/fazioni` (Fazioni: Mercado e Assadão).
-- The Fazioni game is one self-contained HTML file, `src/games/fazioni.html`, served unchanged by the server route `src/routes/fazioni.ts`. Update it by replacing that file; it saves under its own localStorage key, so it never touches Sítio saves. Link to it with a plain `<a href="/fazioni">`, not `<Link>`, because it is a full page outside the React app.
+- The Fazioni game is one self-contained HTML file, `src/games/fazioni.html`, served by the server route `src/routes/fazioni.ts`, which adds `[hidden]{display:none!important}` (`src/lib/fazioni.ts`): the game hides its panels with the `hidden` attribute and its own CSS would otherwise keep them on screen. Update it by replacing that file; it saves under its own localStorage key, so it never touches Sítio saves. Link to it with a plain `<a href="/fazioni">`, not `<Link>`, because it is a full page outside the React app.
