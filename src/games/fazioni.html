@@ -87,6 +87,17 @@ h3{font-size:15px;margin:12px 0 6px;color:var(--soft);font-weight:600}
 .title{display:flex;align-items:center;gap:10px}.title img{width:56px;height:56px}
 .ok{color:var(--g)}.bad{color:#c4361f}
 @media (max-width:560px){.xp{width:46px}#money{font-size:16px}.pill{height:38px}.fbtn{height:48px;font-size:15px;padding:0 12px 0 6px}.fbtn img{width:30px;height:30px}}
+#juca{position:fixed;left:calc(6px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:2px;z-index:6;pointer-events:none;right:calc(70px + env(safe-area-inset-right))}
+#juca[hidden]{display:none}
+#jucaCv{width:84px;height:105px;flex:none;pointer-events:auto;animation:jin .35s ease-out;filter:drop-shadow(0 2px 0 rgba(255,255,255,.6))}
+@keyframes jin{from{transform:translateY(30px);opacity:0}}
+.jb{position:relative;pointer-events:auto;background:#fff;border:3px solid var(--g);border-radius:16px;padding:7px 38px 8px 12px;box-shadow:0 3px 0 rgba(60,35,10,.3);margin-bottom:44px;font-size:15px;line-height:1.3;flex:0 1 330px;animation:tin .25s ease-out}
+.jb::before{content:"";position:absolute;left:-12px;bottom:14px;border:9px solid transparent;border-right:12px solid var(--g);border-left:0}
+.jb::after{content:"";position:absolute;left:-7px;bottom:17px;border:6px solid transparent;border-right:8px solid #fff;border-left:0}
+.jb .jn{display:block;color:var(--gd);font-size:13px;font-weight:700}
+.jb .jx{position:absolute;top:2px;right:2px;width:34px;height:34px;border-radius:50%;font-size:22px;display:grid;place-items:center;color:var(--soft)}
+.jb .jok{display:block;margin:6px 0 0 auto;min-height:36px;padding:0 14px;border-radius:12px;font-weight:700;font-size:14px;color:#fff;background:linear-gradient(#ffad4d,var(--o) 55%,var(--od));border:2px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+@media (max-width:560px){.jb{font-size:14px;margin-bottom:40px}#jucaCv{width:72px;height:90px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -114,6 +125,7 @@ h3{font-size:15px;margin:12px 0 6px;color:var(--soft);font-weight:600}
     <button class="fbtn s" id="bCenter" aria-label="Centralizar">◎</button>
   </div>
 </div>
+<div id="juca" hidden><canvas id="jucaCv" width="240" height="300" aria-hidden="true"></canvas><div class="jb" role="status"><button class="jx" id="jucaX" aria-label="Fechar o balão do Juca">×</button><span class="jn">Juca</span><span id="jucaTx"></span><button class="jok" id="jucaOk">Entendi</button></div></div>
 <section id="sheet" hidden>
   <div class="sh-head"><img id="shIcon" alt=""><div><h2 id="shTitle"></h2><p id="shSub"></p></div><button id="shClose" class="x" aria-label="Fechar">×</button></div>
   <div id="shBody"></div>
@@ -792,11 +804,95 @@ function encTick(){for(const e of S.enc){if(e.st==='sep'&&S.t>=e.time){e.st='ok'
  else if(e.st==='wait'&&S.t>=e.time+30){e.st='fail';S.fama=clamp(S.fama-.12,1,5);toast(`A encomenda de ${e.who} não ficou pronta a tempo.`,'bad','enc');sfx('bad');}
  else if(e.st==='wait'&&!e.warned&&S.t>=e.time-60){e.warned=1;toast(`${e.who} busca a encomenda às ${hhmm(e.time)}.`,'','enc');}}}
 
+// ================= Juca, o fundador, como guia
+function drawJuca(c,blink){
+ const ol='#3b2a18',SK='#eeb48c',SKD='#d9946b',HA='#a7abb0',HAD='#7c8085',BE='#d8d9db',BED='#b9bbbf',GR='#1d8a3a',GRD='#12652a',OR='#f28a1a',YE='#f2c53a';
+ const st=(w=2.5)=>{c.lineWidth=w;c.strokeStyle=ol;c.lineJoin='round';c.lineCap='round';c.stroke();};
+ const E=(x,y,rx,ry,f,s=1,r=0)=>{c.beginPath();c.ellipse(x,y,rx,ry,r,0,Math.PI*2);c.fillStyle=f;c.fill();if(s)st();};
+ const R=(x,y,w,h,r,f,s=1)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=f;c.fill();if(s)st();};
+ const P=(pts,f,s=1)=>{c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.closePath();c.fillStyle=f;c.fill();if(s)st();};
+ const limb=(pts,w,f)=>{for(const [lw,col] of [[w+5,ol],[w,f]]){c.beginPath();c.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);c.lineWidth=lw;c.strokeStyle=col;c.lineCap='round';c.lineJoin='round';c.stroke();}};
+ // sombra
+ c.beginPath();c.ellipse(60,145,32,5,0,0,Math.PI*2);c.fillStyle='rgba(40,25,10,.25)';c.fill();
+ // pernas e sapatos
+ limb([49,118,48,136],10,SK);limb([71,118,72,136],10,SK);
+ E(47,140,10,5,'#5a3a22');E(73,140,10,5,'#5a3a22');
+ // bermuda amarela
+ c.beginPath();c.moveTo(37,100);c.lineTo(83,100);c.lineTo(86,123);c.lineTo(63,124);c.lineTo(60,113);c.lineTo(57,124);c.lineTo(34,123);c.closePath();c.fillStyle=YE;c.fill();st();
+ // braço esquerdo (do Juca), mão na cintura com relógio
+ limb([31,76,23,93,31,104],9,SK);
+ R(20,91,10,8,2,'#2b2b30');R(22,93,6,4,1,'#7fb7d8',0);
+ // camiseta
+ c.beginPath();c.moveTo(40,64);c.quadraticCurveTo(60,70,80,64);c.lineTo(90,72);c.lineTo(84,104);c.quadraticCurveTo(60,109,36,104);c.lineTo(30,72);c.closePath();c.fillStyle=GR;c.fill();st();
+ // mangas com friso laranja
+ P([31,70,40,65,41,83,25,84],GR);c.beginPath();c.moveTo(25,84);c.lineTo(41,83);c.lineWidth=3.5;c.strokeStyle=OR;c.stroke();
+ P([80,65,90,71,96,84,82,86],GR);c.beginPath();c.moveTo(82,86);c.lineTo(96,84);c.lineWidth=3.5;c.strokeStyle=OR;c.stroke();
+ // gola laranja
+ c.beginPath();c.moveTo(48,65);c.quadraticCurveTo(60,74,72,65);c.lineWidth=4;c.strokeStyle=OR;c.stroke();
+ // palavra Fazioni simples no peito
+ c.fillStyle='#e9f7d8';c.font='600 7px Fredoka,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Fazioni',55,88);
+ c.beginPath();c.moveTo(60,92);c.quadraticCurveTo(60,99,62,104);c.lineWidth=1.5;c.strokeStyle=GRD;c.stroke();
+ // braço direito com joinha
+ limb([90,80,101,88,103,72],9,SK);
+ R(95,60,15,14,5,SK);R(99,47,7,16,3.5,SK);
+ c.beginPath();c.moveTo(97,65);c.lineTo(108,65);c.moveTo(97,69);c.lineTo(108,69);c.lineWidth=1.5;c.strokeStyle=SKD;c.stroke();
+ // pescoço
+ R(53,56,14,12,3,SK);
+ // orelhas
+ E(36,41,5,7,SK);E(84,41,5,7,SK);
+ // cabeça
+ E(60,38,24,26,SK);
+ // cabelo grisalho penteado para trás
+ c.beginPath();c.moveTo(37,36);c.quadraticCurveTo(34,14,52,10);c.quadraticCurveTo(70,6,80,16);c.quadraticCurveTo(87,24,83,36);c.quadraticCurveTo(80,26,73,24);c.quadraticCurveTo(62,20,50,25);c.quadraticCurveTo(42,28,37,36);c.closePath();c.fillStyle=HA;c.fill();st();
+ c.beginPath();for(const [a,b,d,e] of [[46,22,62,13],[54,21,71,14],[64,21,78,19],[42,28,50,17]]){c.moveTo(a,b);c.quadraticCurveTo((a+d)/2,b-6,d,e);}c.lineWidth=1.6;c.strokeStyle=HAD;c.stroke();
+ // bochechas
+ E(44,46,5,3,'rgba(232,120,110,.45)',0);E(76,46,5,3,'rgba(232,120,110,.45)',0);
+ // barba
+ c.beginPath();c.moveTo(37,40);c.quadraticCurveTo(38,62,50,68);c.quadraticCurveTo(60,74,70,68);c.quadraticCurveTo(82,62,83,40);c.quadraticCurveTo(80,50,74,52);c.quadraticCurveTo(60,46,46,52);c.quadraticCurveTo(40,50,37,40);c.closePath();c.fillStyle=BE;c.fill();st();
+ c.beginPath();c.moveTo(42,56);c.lineTo(45,60);c.moveTo(76,56);c.lineTo(73,60);c.moveTo(52,66);c.lineTo(54,69);c.moveTo(68,66);c.lineTo(66,69);c.lineWidth=1.4;c.strokeStyle=BED;c.stroke();
+ // sorriso aberto
+ c.beginPath();c.moveTo(49,54);c.quadraticCurveTo(60,68,71,54);c.closePath();c.fillStyle='#8c2a22';c.fill();st(2);
+ c.beginPath();c.moveTo(50,55);c.quadraticCurveTo(60,59,70,55);c.lineTo(69,57.5);c.quadraticCurveTo(60,61,51,57.5);c.closePath();c.fillStyle='#fff';c.fill();
+ // bigode
+ c.beginPath();c.moveTo(46,53);c.quadraticCurveTo(53,47,60,51);c.quadraticCurveTo(67,47,74,53);c.quadraticCurveTo(67,52,60,54);c.quadraticCurveTo(53,52,46,53);c.closePath();c.fillStyle=BE;c.fill();st(2);
+ // nariz
+ c.beginPath();c.moveTo(58,38);c.quadraticCurveTo(55,47,59,48);c.quadraticCurveTo(63,49,64,46);c.lineWidth=2;c.strokeStyle=SKD;c.stroke();
+ // olhos sorrindo (ou abertos)
+ if(blink){c.beginPath();c.moveTo(46,37);c.quadraticCurveTo(50,33,54,37);c.moveTo(66,37);c.quadraticCurveTo(70,33,74,37);st(2.4);}
+ else{E(50,36,2.8,3.4,ol,0);E(70,36,2.8,3.4,ol,0);E(51,35,1,1,'#fff',0);E(71,35,1,1,'#fff',0);
+  c.beginPath();c.moveTo(45,39);c.quadraticCurveTo(50,41.5,55,39);c.moveTo(65,39);c.quadraticCurveTo(70,41.5,75,39);c.lineWidth=1.3;c.strokeStyle=SKD;c.stroke();}
+ // sobrancelhas grisalhas
+ c.beginPath();c.moveTo(45,30);c.quadraticCurveTo(50,27,55,29);c.moveTo(65,29);c.quadraticCurveTo(70,27,75,30);c.lineWidth=3;c.strokeStyle=HAD;c.lineCap='round';c.stroke();
+}
+const JUCA_SEC={2:'Acendi a churrasqueira! Asse linguiça e maminha e atenda o pessoal no balcão.',
+ 3:'Liguei as três máquinas do assadão de carne. Carne, costela e pernil saem no papel alumínio.',
+ 4:'Padaria aberta! Pão quentinho e bolo no forno, e coxinha na fritadeira.',
+ 5:'A cozinha está pronta. Faça arroz e marmita para a estufa quente e maionese para a estufa gelada.',
+ 6:'Açougue e frios abertos. Fique de olho nas encomendas, que o leitão é só por encomenda!',
+ 7:'Agora abre o mercado: mercearia, hortifrúti e os caixas grandes. A reposição vem do depósito, lá no fundo.',
+ 8:'Bebida gelada vende que é uma beleza! Cervejas, refrigerantes e congelados abertos. Não deixe faltar gelo.',
+ 9:'Último setor: limpeza, higiene e sanitários. Loja limpa é cliente que volta. Agora a loja é toda sua!'};
+const JUCA_OI='Oi, eu sou o Juca, José Fazioni, fundador do mercado. Seja bem-vindo!';
+let JQ=[],jucaOn=false,jucaT=0;const jucaEl=$('juca'),jucaCv=$('jucaCv');
+function jucaDraw(blink){const c=jucaCv.getContext('2d');if(!c)return;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,240,300);c.scale(2,2);drawJuca(c,blink);}
+function jucaSay(...ls){JQ.push(...ls);}
+function jucaNext(){if(!JQ.length){jucaOn=false;jucaEl.hidden=true;return;}const m=JQ.shift();jucaOn=true;$('jucaTx').textContent=m;$('jucaOk').textContent=JQ.length?'Continuar':'Entendi';jucaEl.hidden=false;jucaDraw(false);sfx('pop');}
+function jucaClose(){JQ=[];jucaOn=false;jucaEl.hidden=true;}
+function jucaStart(isNew){if(S.flags.juca!=null)return;S.flags.juca=S.lvl;
+ if(S.lvl<=1){S.flags.jt=1;jucaSay(JUCA_OI,'A gente começa pelo assadão de frango. Toque nas máquinas de frango, na calçada coberta, e coloque frangos para assar.');}
+ else jucaSay(JUCA_OI,'Daqui pra frente, toda vez que abrir um setor novo eu venho te mostrar.');}
+function jucaLevel(){for(let l=(S.flags.juca||1)+1;l<=S.lvl;l++)if(JUCA_SEC[l])jucaSay(JUCA_SEC[l]);S.flags.juca=S.lvl;}
+function jucaTick(dt){
+ if(S.flags.jt===1&&S.flags.cooked){S.flags.jt=2;jucaSay('Isso aí! Quando o frango dourar, toque na máquina para tirar. Ele vai para a estufa e o cliente paga no caixa do assadão, logo ao lado.','Cada venda dá experiência. Quando você subir de nível, eu abro mais um setor da loja.');}
+ const free=modal.hidden&&sheet.hidden;
+ if(!jucaOn&&JQ.length&&free)jucaNext();
+ if(jucaOn){jucaEl.style.visibility=free?'':'hidden';jucaT+=dt;if(jucaT>3.2){jucaT=0;jucaDraw(true);setTimeout(()=>{if(jucaOn)jucaDraw(false);},180);}}}
+$('jucaOk').onclick=()=>{sfx('pop');jucaNext();};$('jucaX').onclick=jucaClose;
 // ================= progresso
 function gainXp(v){S.xp+=v;while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;levelUp();}}
 function levelUp(){sfx('lvl');const news=[];{const sc=SECTORS.find(q=>q.lv===S.lvl);if(sc)news.push('Setor novo: '+sc.n);}staff=fixedStaff();setTimeout(fitCam,50);for(const st in STN)for(const r of STN[st].rec)if(r.l===S.lvl)news.push(ITEMS[r.i].n);
  for(const u of UPG)if(u.l===S.lvl)news.push(u.n);for(const d of DECOR)if(d.l===S.lvl)news.push(d.n);
- openModal('lvl',{news});}
+ openModal('lvl',{news});jucaLevel();}
 
 // ================= fim do dia
 function endDay(){
@@ -1062,7 +1158,7 @@ function step(dtReal){
 }
 function frame(now){const dtR=Math.min((now-last)/1000,.25);last=now;t+=dtR;
  step(dtR);draw();uiT+=dtR;if(uiT>.25){uiT=0;hud();hint();renderSheet();if(MD&&MD.kind==='enc'){const sg=JSON.stringify(S.enc.map(e=>e.st+e.items.every(x=>S.stock[x.i]>=x.q)));if(sg!==encSig){encSig=sg;renderModal();}}}
- saveT+=dtR;if(saveT>5){saveT=0;save();}
+ jucaTick(dtR);saveT+=dtR;if(saveT>5){saveT=0;save();}
  requestAnimationFrame(frame);}
 const KEY='fazioni-mercado-assadao-v1';
 function snap(){return JSON.parse(JSON.stringify(S));}
@@ -1077,6 +1173,7 @@ function start(d){
  buildStatic();buildWalls();staff=fixedStaff();resize();fitCam();
  window.claude?.hot?.snapshot?.(()=>snap());
  if(isNew)openModal('ajuda');
+ jucaStart(isNew);
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>buildStatic());
  requestAnimationFrame(t0=>{last=t0;frame(t0);});
 }
