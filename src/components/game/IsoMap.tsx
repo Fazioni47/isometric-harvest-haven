@@ -18,6 +18,8 @@ import {
 import {
   canOccupy,
   cropProgress,
+  isWithered,
+  needsWater,
   objectAt,
   produceProgress,
   sizeOf,
@@ -97,18 +99,23 @@ function liftOf(kind: ObjKind): number {
   return 50;
 }
 
-export function assetFor(obj: FarmObject, now: number): AssetKey | null {
+export function assetFor(obj: FarmObject, now: number, witherSince = 0): AssetKey | null {
   if (obj.kind === "plot") {
     if (!obj.crop) return null;
-    return `${obj.crop}_${stageOf(cropProgress(obj, now))}`;
+    if (isWithered(obj, now, witherSince)) return "trigo_murcho";
+    const stage = stageOf(cropProgress(obj, now));
+    // Semente sem água mostra a terra seca; depois de regada, a terra escura com as sementes.
+    if (stage === 1 && !obj.watered) return "terra_seca";
+    return `${obj.crop}_${stage}`;
   }
   const def = STRUCTURES[obj.kind];
   if (def.produce && produceProgress(obj, now) >= 1) return def.produce.readyAsset;
   return def.asset;
 }
 
-function isReady(obj: FarmObject, now: number): boolean {
-  if (obj.kind === "plot") return !!obj.crop && cropProgress(obj, now) >= 1;
+function isReady(obj: FarmObject, now: number, witherSince: number): boolean {
+  if (obj.kind === "plot")
+    return !!obj.crop && cropProgress(obj, now) >= 1 && !isWithered(obj, now, witherSince);
   return !!STRUCTURES[obj.kind].produce && produceProgress(obj, now) >= 1;
 }
 
@@ -511,7 +518,9 @@ export function IsoMap({
 
   const sorted = [...state.objects].sort((a, b) => depthOf(a) - depthOf(b));
   const ghostValid =
-    ghost && hover ? canOccupy(state, hover.col, hover.row, ghost.w, ghost.h, ghost.ignoreId) : false;
+    ghost && hover
+      ? canOccupy(state, hover.col, hover.row, ghost.w, ghost.h, ghost.ignoreId)
+      : false;
   const ghostBottom = ghost && hover ? tileTop(hover.col + ghost.w, hover.row + ghost.h) : null;
   const soilAsset = ASSETS.terra_arada;
 
@@ -524,7 +533,10 @@ export function IsoMap({
   const bubblePos = bubbleObj
     ? (() => {
         const t = tileTop(bubbleObj.col, bubbleObj.row);
-        return { left: view.x + view.z * t.x, top: view.y + view.z * (t.y - liftOf(bubbleObj.kind)) };
+        return {
+          left: view.x + view.z * t.x,
+          top: view.y + view.z * (t.y - liftOf(bubbleObj.kind)),
+        };
       })()
     : null;
 
@@ -575,7 +587,7 @@ export function IsoMap({
             {sorted
               .filter((o) => o.kind === "plot")
               .map((o) => (
-                <PlotGround key={o.id} obj={o} ready={isReady(o, now)} />
+                <PlotGround key={o.id} obj={o} ready={isReady(o, now, state.witherSince)} />
               ))}
             {hover && !ghost && (
               <polygon
@@ -607,12 +619,16 @@ export function IsoMap({
 
           {/* Objetos, do fundo para a frente */}
           {sorted.map((o) => {
-            const key = assetFor(o, now);
+            const key = assetFor(o, now, state.witherSince);
             if (!key) return null;
             const { w, h } = sizeOf(o.kind);
             const b = tileTop(o.col + w, o.row + h);
             const anim =
-              o.id === selectedId ? "animate-selected" : isReady(o, now) ? "animate-ready" : "";
+              o.id === selectedId
+                ? "animate-selected"
+                : isReady(o, now, state.witherSince)
+                  ? "animate-ready"
+                  : "";
             return (
               <div
                 key={o.id}
@@ -625,6 +641,31 @@ export function IsoMap({
                   </div>
                 </div>
               </div>
+            );
+          })}
+
+          {/* Avisos: regador nas plantas sem água, caixote nas construções com produção pronta */}
+          {sorted.map((o) => {
+            const thirsty = needsWater(o, now);
+            const crate =
+              o.kind !== "plot" &&
+              STRUCTURES[o.kind].tab === "construcoes" &&
+              isReady(o, now, state.witherSince);
+            const icon = thirsty ? ASSETS.i_regador : crate ? ASSETS.i_caixa : null;
+            if (!icon?.imageUrl) return null;
+            const { w, h } = sizeOf(o.kind);
+            const b = tileTop(o.col + w, o.row + h);
+            const size = thirsty ? 26 : 34;
+            const lift = thirsty ? HH * 2 + 6 : liftOf(o.kind) + HH * w;
+            return (
+              <img
+                key={`aviso-${o.id}`}
+                src={icon.imageUrl}
+                alt=""
+                draggable={false}
+                className={`pointer-events-none absolute max-w-none select-none drop-shadow-[0_2px_0_var(--ink)] ${thirsty ? "opacity-90" : "animate-ready"}`}
+                style={{ left: b.x - size / 2, top: b.y - lift, width: size, zIndex: 450 }}
+              />
             );
           })}
 
@@ -646,6 +687,20 @@ export function IsoMap({
                 strokeLinejoin="round"
               />
             </svg>
+          )}
+          {ghost && hover && !ghostValid && ASSETS.i_proibido.imageUrl && ghostBottom && (
+            <img
+              src={ASSETS.i_proibido.imageUrl}
+              alt=""
+              draggable={false}
+              className="pointer-events-none absolute max-w-none select-none"
+              style={{
+                left: ghostBottom.x - 18,
+                top: ghostBottom.y - HH * ghost.h - 18,
+                width: 36,
+                zIndex: 502,
+              }}
+            />
           )}
           {ghost?.assetKey && ghostBottom && (
             <div

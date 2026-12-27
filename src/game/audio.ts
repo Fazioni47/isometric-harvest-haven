@@ -102,6 +102,17 @@ export const sfx = {
     noise(0, 0.14, 0.18, 1200);
     tone(300, 0, 0.14, "sawtooth", 0.05, 120);
   },
+  /** Água caindo: chiado suave e gotinhas. */
+  water: () => {
+    noise(0, 0.32, 0.12, 1800);
+    tone(1400, 0.05, 0.06, "sine", 0.05, 900);
+    tone(1700, 0.16, 0.06, "sine", 0.04, 1100);
+  },
+  /** A foice cortando a planta seca. */
+  sickle: () => {
+    noise(0, 0.12, 0.22, 3500);
+    tone(900, 0, 0.1, "sawtooth", 0.04, 300);
+  },
   move: () => tone(520, 0, 0.08, "triangle", 0.07, 700),
   error: () => {
     tone(170, 0, 0.12, "sawtooth", 0.05);

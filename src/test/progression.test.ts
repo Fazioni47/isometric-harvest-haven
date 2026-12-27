@@ -25,6 +25,7 @@ const plot = (n: number): FarmObject => ({
   crop: "trigo",
   plantedAt: 0,
   lastCollect: null,
+  watered: false,
 });
 const farm = (plots = 12): GameState => ({
   ...createInitialState(),

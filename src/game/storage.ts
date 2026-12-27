@@ -36,6 +36,7 @@ function parseObject(raw: unknown): FarmObject | null {
     crop: validCrop,
     plantedAt: validCrop && typeof plantedAt === "number" ? plantedAt : null,
     lastCollect: typeof lastCollect === "number" ? lastCollect : null,
+    watered: !!validCrop && o["watered"] === true,
   };
 }
 
@@ -79,6 +80,7 @@ export function parseSave(text: string): GameState | null {
     stats.golden = count(rawStats["golden"]);
     stats.bestCombo = count(rawStats["bestCombo"]);
     stats.orders = count(rawStats["orders"]);
+    stats.watered = count(rawStats["watered"]);
     const harvested = (rawStats["harvested"] ?? {}) as Record<string, unknown>;
     const bought = (rawStats["bought"] ?? {}) as Record<string, unknown>;
     for (const k of Object.keys(stats.harvested) as (keyof typeof stats.harvested)[]) {
@@ -118,6 +120,8 @@ export function parseSave(text: string): GameState | null {
       dailyLast:
         typeof dailyLast === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dailyLast) ? dailyLast : null,
       dailyCount: count(raw["dailyCount"]),
+      // Fazendas de antes das plantas murcharem começam a contar só a partir de agora.
+      witherSince: typeof raw["witherSince"] === "number" ? raw["witherSince"] : Date.now(),
     });
   } catch {
     return null;

@@ -8,6 +8,16 @@ export const START_CASH = 5;
 export const BOOST_CASH_COST = 1;
 export const BARN_BONUS = 0.1;
 
+/** Regar uma planta que está crescendo adianta parte do tempo (uma vez por plantio). */
+export const WATER_SPEEDUP = 0.25;
+/** Com uma Caixa-d'água no sítio, o regador adianta mais. */
+export const WATER_SPEEDUP_TANK = 0.35;
+export const WATER_XP = 1;
+/** Depois de pronta, a planta espera este tempo (no mínimo 8 horas) e então murcha. */
+export const WITHER_MIN_MS = 8 * 60 * 60 * 1000;
+export const WITHER_FACTOR = 3;
+export const witherAfterMs = (growMs: number) => Math.max(WITHER_MIN_MS, growMs * WITHER_FACTOR);
+
 /** Tempo para emendar a próxima colheita e manter a sequência. */
 export const COMBO_WINDOW_MS = 2_500;
 export const COMBO_STEP = 0.05;
@@ -373,9 +383,36 @@ function animal(
   };
 }
 
+/** Construção que produz algo para coletar, como os animais, mas em ciclos mais longos. */
+function building(
+  id: BuildingId,
+  name: string,
+  verb: string,
+  label: string,
+  cost: number,
+  level: number,
+  coins: number,
+  xp: number,
+  every: number,
+  size = 1,
+): StructureDef {
+  return {
+    id,
+    name,
+    description: `${verb} ${label.toLowerCase()} a cada ${formatTime(sec(every))}.`,
+    cost,
+    level,
+    w: size,
+    h: size,
+    tab: "construcoes",
+    asset: id,
+    produce: { everyMs: sec(every), coins, xp, label, readyAsset: id },
+  };
+}
+
 function thing(
-  id: BuildingId | DecorId,
-  tab: "construcoes" | "decoracoes",
+  id: DecorId,
+  tab: "decoracoes",
   name: string,
   description: string,
   cost: number,
@@ -419,50 +456,54 @@ const NEW_STRUCTURES: StructureDef[] = [
   animal("cavalo_branco", "Cavalo Branco", "Passeios", 1100, 5, 280, 48, 100),
   animal("cavalo_preto", "Garanhão Negro", "Passeios", 1350, 6, 340, 55, 110),
 
-  thing(
+  building(
     "casinha_cachorro",
-    "construcoes",
     "Casinha do Cachorro",
-    "Para o cachorro descansar.",
+    "O cachorro acha ossinhos",
+    "Ossinhos",
     120,
     1,
+    30,
+    6,
+    45,
   ),
-  thing("poco", "construcoes", "Poço", "Água fresquinha para a fazenda.", 200, 1),
-  thing(
+  building("poco", "Poço", "Tira água fresquinha", "Baldes d'água", 200, 1, 50, 10, 60),
+  building(
     "barraca_feira",
-    "construcoes",
     "Barraca de Feira",
-    "Para vender a colheita na porteira.",
+    "Vende na porteira",
+    "Trocados da feira",
     350,
     2,
+    90,
+    18,
+    75,
   ),
-  thing(
+  building(
     "caixa_dagua",
-    "construcoes",
     "Caixa-d'água",
-    "Torre de madeira com água para as plantas.",
+    "Faz o regador adiantar mais as plantas e enche",
+    "Galões d'água",
     400,
     2,
+    100,
+    20,
+    80,
   ),
-  thing("silo", "construcoes", "Silo", "Guarda os grãos da colheita.", 750, 3),
-  thing("casa", "construcoes", "Casa do Sítio", "Ocupa 2x2. A casinha da família.", 1000, 3, 2),
-  thing(
-    "estabulo",
-    "construcoes",
-    "Estábulo",
-    "Ocupa 2x2. Abrigo com feno para os animais.",
-    900,
-    4,
-    2,
-  ),
-  thing("trator", "construcoes", "Trator", "O trator vermelho do sítio.", 1500, 5),
-  thing(
+  building("silo", "Silo", "Enche", "Sacos de ração", 750, 3, 190, 36, 120),
+  building("estabulo", "Estábulo", "Ocupa 2x2. Junta", "Fardos de feno", 900, 4, 225, 42, 130, 2),
+  building("casa", "Casa do Sítio", "Ocupa 2x2. A vovó assa", "Bolos", 1000, 3, 250, 45, 140, 2),
+  building("trator", "Trator", "Faz", "Fretes", 1500, 5, 375, 65, 180),
+  building(
     "colheitadeira",
-    "construcoes",
     "Colheitadeira",
-    "Ocupa 2x2. Máquina para as grandes colheitas.",
+    "Ocupa 2x2. Enche",
+    "Sacos de grãos",
     2000,
     6,
+    500,
+    85,
+    240,
     2,
   ),
 
@@ -536,6 +577,7 @@ export interface Stats {
   golden: number;
   bestCombo: number;
   orders: number;
+  watered: number;
 }
 
 const TITLES: [number, string][] = [
@@ -643,6 +685,15 @@ export const MISSIONS: MissionDef[] = [
     coins: 80,
     xp: 20,
     cash: 0,
+  },
+  {
+    id: "regar10",
+    title: "Regue 10 plantas",
+    goal: 10,
+    progress: (s) => s.watered,
+    coins: 80,
+    xp: 20,
+    cash: 1,
   },
   {
     id: "arar10",
@@ -813,6 +864,10 @@ export function formatTime(ms: number): string {
   const total = Math.max(0, Math.ceil(ms / 1000));
   const m = Math.floor(total / 60);
   const s = total % 60;
+  if (m >= 60) {
+    const h = Math.floor(m / 60);
+    return m % 60 === 0 ? `${h}h` : `${h}h ${m % 60}m`;
+  }
   if (m === 0) return `${s}s`;
   return s === 0 ? `${m}m` : `${m}m ${s}s`;
 }

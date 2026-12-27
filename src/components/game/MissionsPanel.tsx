@@ -1,5 +1,6 @@
 import { ChevronDown, Gift, ScrollText } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ASSETS } from "@/config/assetsConfig";
 import { MISSIONS, VISIBLE_MISSIONS } from "@/game/data";
 import { orderReady, type GameState } from "@/game/logic";
 import { OrdersList } from "./OrdersList";
@@ -55,7 +56,16 @@ export function MissionsPanel({ state, onClaim, onDeliver, onSwap, giftReady, on
           title="Presente do dia"
           className={`glossy flex size-10 shrink-0 items-center justify-center rounded-2xl border-2 border-wood-dark bg-tool-shovel text-tool-foreground ${giftReady ? "animate-nudge" : ""}`}
         >
-          <Gift className="size-5" />
+          {ASSETS.i_presente.imageUrl ? (
+            <img
+              src={ASSETS.i_presente.imageUrl}
+              alt=""
+              draggable={false}
+              className="size-7 object-contain"
+            />
+          ) : (
+            <Gift className="size-5" />
+          )}
         </button>
       </div>
       {open && (

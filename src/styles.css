@@ -89,6 +89,7 @@
   --color-bar-foreground: var(--bar-foreground);
   --color-tool-select: var(--tool-select);
   --color-tool-hoe: var(--tool-hoe);
+  --color-tool-water: var(--tool-water);
   --color-tool-shovel: var(--tool-shovel);
   --color-tool-move: var(--tool-move);
   --color-tool-shop: var(--tool-shop);
@@ -179,6 +180,7 @@
   --bar-foreground: oklch(0.99 0.01 240);
   --tool-select: oklch(0.68 0.17 235);
   --tool-hoe: oklch(0.74 0.17 62);
+  --tool-water: oklch(0.7 0.13 195);
   --tool-shovel: oklch(0.63 0.21 25);
   --tool-move: oklch(0.62 0.19 300);
   --tool-shop: oklch(0.68 0.21 145);

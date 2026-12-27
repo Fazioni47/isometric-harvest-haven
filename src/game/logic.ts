@@ -20,7 +20,11 @@ import {
   STRUCTURES,
   STRUCTURE_ORDER,
   VISIBLE_ORDERS,
+  WATER_SPEEDUP,
+  WATER_SPEEDUP_TANK,
+  WATER_XP,
   levelForXp,
+  witherAfterMs,
   masteryStars,
   type CropId,
   type Stats,
@@ -40,6 +44,8 @@ export interface FarmObject {
   crop: CropId | null;
   plantedAt: number | null;
   lastCollect: number | null;
+  /** A planta deste plantio já foi regada. */
+  watered: boolean;
 }
 
 export interface OrderItem {
@@ -76,6 +82,11 @@ export interface GameState {
   nextOrder: number;
   dailyLast: string | null;
   dailyCount: number;
+  /**
+   * Plantas só começam a contar o tempo para murchar a partir daqui. Fazendas salvas antes das
+   * plantas murcharem recebem a hora em que foram abertas, para nada murchar de uma vez.
+   */
+  witherSince: number;
 }
 
 export type Result =
@@ -100,6 +111,7 @@ export function emptyStats(): Stats {
     golden: 0,
     bestCombo: 0,
     orders: 0,
+    watered: 0,
   };
 }
 
@@ -164,6 +176,7 @@ export function createInitialState(): GameState {
     nextOrder: 1,
     dailyLast: null,
     dailyCount: 0,
+    witherSince: 0,
   });
 }
 
@@ -241,6 +254,27 @@ export const STAGE_LABELS: Record<1 | 2 | 3 | 4, string> = {
   4: "Pronto para colher",
 };
 
+/** Hora em que a planta pronta murcha se ninguém colher. */
+export function witherAt(obj: FarmObject, witherSince: number): number | null {
+  if (!obj.crop || obj.plantedAt === null) return null;
+  const grow = CROPS[obj.crop].growMs;
+  return Math.max(obj.plantedAt + grow, witherSince) + witherAfterMs(grow);
+}
+
+export function isWithered(obj: FarmObject, now: number, witherSince: number): boolean {
+  const at = witherAt(obj, witherSince);
+  return at !== null && now >= at;
+}
+
+/** Plantada, ainda crescendo e sem água: o regador ajuda. */
+export function needsWater(obj: FarmObject, now: number): boolean {
+  return obj.kind === "plot" && !!obj.crop && !obj.watered && cropProgress(obj, now) < 1;
+}
+
+export function waterSpeedup(state: GameState): number {
+  return state.objects.some((o) => o.kind === "caixa_dagua") ? WATER_SPEEDUP_TANK : WATER_SPEEDUP;
+}
+
 export function produceProgress(obj: FarmObject, now: number): number {
   if (obj.kind === "plot") return 0;
   const produce = STRUCTURES[obj.kind].produce;
@@ -265,6 +299,7 @@ export function plow(state: GameState, col: number, row: number): Result {
     crop: null,
     plantedAt: null,
     lastCollect: null,
+    watered: false,
   };
   return reward(
     {
@@ -287,7 +322,7 @@ export function plant(state: GameState, plotId: string, crop: CropId, now: numbe
   if (state.coins < def.cost)
     return fail(`Faltam ${def.cost - state.coins} moedas para ${def.name}.`);
   return reward(
-    { ...state, objects: replace(state, plotId, { crop, plantedAt: now }) },
+    { ...state, objects: replace(state, plotId, { crop, plantedAt: now, watered: false }) },
     -def.cost,
     0,
   );
@@ -313,6 +348,8 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
   const plot = find(state, plotId);
   if (!plot || plot.kind !== "plot" || !plot.crop) return fail("Nada para colher aqui.");
   if (cropProgress(plot, now) < 1) return fail("Ainda não está pronto.");
+  if (isWithered(plot, now, state.witherSince))
+    return fail("Essa planta murchou. Limpe o canteiro com a foice.");
   const def = CROPS[plot.crop];
   const hasBarn = state.objects.some((o) => o.kind === "celeiro");
   const { combo, comboAt, bestCombo } = nextCombo(state, now);
@@ -327,7 +364,7 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
       ...state,
       combo,
       comboAt,
-      objects: replace(state, plotId, { crop: null, plantedAt: null }),
+      objects: replace(state, plotId, { crop: null, plantedAt: null, watered: false }),
       orders: state.orders.map((order) => ({
         ...order,
         items: order.items.map((i) =>
@@ -368,6 +405,54 @@ export function collect(state: GameState, id: string, now: number): Result {
   );
 }
 
+/** Rega a planta: adianta parte do tempo de crescer, uma vez por plantio. */
+export function water(state: GameState, plotId: string, now: number): Result {
+  const plot = find(state, plotId);
+  if (!plot || plot.kind !== "plot" || !plot.crop || plot.plantedAt === null)
+    return fail("Regue um canteiro plantado.");
+  if (cropProgress(plot, now) >= 1) return fail("Essa já está pronta para colher.");
+  if (plot.watered) return fail("Essa planta já foi regada.");
+  const ahead = Math.round(CROPS[plot.crop].growMs * waterSpeedup(state));
+  return reward(
+    {
+      ...state,
+      objects: replace(state, plotId, { plantedAt: plot.plantedAt - ahead, watered: true }),
+      stats: { ...state.stats, watered: state.stats.watered + 1 },
+    },
+    0,
+    WATER_XP,
+  );
+}
+
+/** Limpa com a foice uma planta que murchou, deixando o canteiro arado e vazio. */
+export function clearWithered(state: GameState, plotId: string, now: number): Result {
+  const plot = find(state, plotId);
+  if (!plot || plot.kind !== "plot" || !isWithered(plot, now, state.witherSince))
+    return fail("Não há planta murcha aqui.");
+  return reward(
+    { ...state, objects: replace(state, plotId, { crop: null, plantedAt: null, watered: false }) },
+    0,
+    0,
+  );
+}
+
+/** Revive com Notas Verdes uma planta que murchou: ela volta pronta para colher. */
+export function revive(state: GameState, plotId: string, now: number): Result {
+  const plot = find(state, plotId);
+  if (!plot || plot.kind !== "plot" || !plot.crop || !isWithered(plot, now, state.witherSince))
+    return fail("Não há planta murcha aqui.");
+  if (state.cash < BOOST_CASH_COST) return fail("Notas Verdes insuficientes.");
+  return reward(
+    {
+      ...state,
+      cash: state.cash - BOOST_CASH_COST,
+      objects: replace(state, plotId, { plantedAt: now - CROPS[plot.crop].growMs }),
+    },
+    0,
+    0,
+  );
+}
+
 export function boost(state: GameState, plotId: string, now: number): Result {
   const plot = find(state, plotId);
   if (!plot || plot.kind !== "plot" || !plot.crop) return fail("Nada para acelerar aqui.");
@@ -404,6 +489,7 @@ export function place(
     crop: null,
     plantedAt: null,
     lastCollect: def.produce ? now : null,
+    watered: false,
   };
   return reward(
     {
@@ -516,17 +602,26 @@ export function popBalloon(state: GameState): Result {
 /** Quantas plantas e produções estão esperando o jogador. */
 export function countReady(state: GameState, now: number): number {
   return state.objects.filter((o) =>
-    o.kind === "plot" ? !!o.crop && cropProgress(o, now) >= 1 : produceProgress(o, now) >= 1,
+    o.kind === "plot"
+      ? !!o.crop && cropProgress(o, now) >= 1 && !isWithered(o, now, state.witherSince)
+      : produceProgress(o, now) >= 1,
   ).length;
 }
 
 export const SAFETY_GIFT = 30;
 
 /** Evita que o jogador fique travado sem moedas e sem nada crescendo. */
-export function safetyNet(state: GameState): { state: GameState; gifted: boolean } {
-  const growing = state.objects.some((o) => o.kind === "plot" && o.crop);
+export function safetyNet(
+  state: GameState,
+  now = Date.now(),
+): { state: GameState; gifted: boolean } {
+  const growing = state.objects.some(
+    (o) => o.kind === "plot" && o.crop && !isWithered(o, now, state.witherSince),
+  );
   const producer = state.objects.some((o) => o.kind !== "plot" && STRUCTURES[o.kind].produce);
-  const emptyPlot = state.objects.some((o) => o.kind === "plot" && !o.crop);
+  const emptyPlot = state.objects.some(
+    (o) => o.kind === "plot" && (!o.crop || isWithered(o, now, state.witherSince)),
+  );
   const needed = emptyPlot ? CROPS.trigo.cost : CROPS.trigo.cost + PLOW_COST;
   if (growing || producer || state.coins >= needed) return { state, gifted: false };
   return { state: { ...state, coins: state.coins + SAFETY_GIFT }, gifted: true };

@@ -18,6 +18,7 @@ import {
   boost,
   canClaimDaily,
   claimDaily,
+  clearWithered,
   claimMission,
   collect,
   countReady,
@@ -25,7 +26,9 @@ import {
   cropProgress,
   deliverOrder,
   harvest,
+  isWithered,
   move,
+  needsWater,
   place,
   plant,
   plow,
@@ -33,12 +36,16 @@ import {
   produceProgress,
   refundOf,
   remove,
+  revive,
   rotate,
   safetyNet,
   sizeOf,
   stageOf,
   swapOrder,
   tutorialStep,
+  water,
+  waterSpeedup,
+  witherAt,
   type FarmObject,
   type GameState,
   type Result,
@@ -55,6 +62,7 @@ import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type ShopTab } from "./ShopDialog";
 import { ToolBar, type Tool } from "./ToolBar";
 import { TopBar } from "./TopBar";
+import { ASSETS } from "@/config/assetsConfig";
 import { CashIcon } from "./icons";
 
 interface Popup {
@@ -155,7 +163,7 @@ export function FarmGame() {
       toast.error(res.reason, { id: "aviso" });
       return res;
     }
-    const net = safetyNet(res.state);
+    const net = safetyNet(res.state, Date.now());
     if (net.gifted) {
       toast.success(`Um vizinho deixou ${SAFETY_GIFT} moedas na sua porteira!`, { id: "presente" });
     }
@@ -283,10 +291,13 @@ export function FarmGame() {
 
   const canSweep = useCallback(
     (obj: FarmObject) => {
-      if (tool !== "select" || placing) return false;
+      if (placing) return false;
       const t = Date.now();
+      if (tool === "water") return needsWater(obj, t);
+      if (tool !== "select") return false;
       if (obj.kind !== "plot") return produceProgress(obj, t) >= 1;
-      if (obj.crop) return cropProgress(obj, t) >= 1;
+      if (obj.crop)
+        return cropProgress(obj, t) >= 1 && !isWithered(obj, t, stateRef.current?.witherSince ?? 0);
       return !!activeSeed && (stateRef.current?.coins ?? 0) >= CROPS[activeSeed].cost;
     },
     [activeSeed, placing, tool],
@@ -296,10 +307,14 @@ export function FarmGame() {
     ({ obj, clientX, clientY }: TileClick) => {
       if (!obj) return;
       setPopup(null);
+      if (tool === "water") {
+        if (apply((s) => water(s, obj.id, Date.now())).ok) sfx.water();
+        return;
+      }
       if (obj.kind !== "plot" || obj.crop) gather(obj, clientX, clientY);
       else if (activeSeed && apply((s) => plant(s, obj.id, activeSeed, Date.now())).ok) sfx.plant();
     },
-    [activeSeed, apply, gather],
+    [activeSeed, apply, gather, tool],
   );
 
   const handleTile = useCallback(
@@ -349,6 +364,18 @@ export function FarmGame() {
 
       if (!obj) return;
 
+      if (tool === "water") {
+        if (obj.kind !== "plot" || !obj.crop) {
+          sfx.error();
+          toast("O regador é para as plantas que estão crescendo.", { id: "aviso" });
+        } else if (needsWater(obj, t)) {
+          if (apply((s) => water(s, obj.id, t)).ok) sfx.water();
+        } else {
+          setPopup({ id: obj.id, mode: "info" });
+        }
+        return;
+      }
+
       if (tool === "shovel") {
         if (obj.kind === "plot" && !obj.crop) {
           if (apply((s) => remove(s, obj.id)).ok) sfx.remove();
@@ -367,6 +394,11 @@ export function FarmGame() {
             sfx.click();
             openShop("sementes", obj.id);
           }
+          return;
+        }
+        if (isWithered(obj, t, stateRef.current?.witherSince ?? 0)) {
+          sfx.click();
+          setPopup({ id: obj.id, mode: "info" });
           return;
         }
         if (cropProgress(obj, t) >= 1) {
@@ -500,9 +532,10 @@ export function FarmGame() {
       if (e.key === "Escape") cancelModes();
       else if (e.key === "1") chooseTool("select");
       else if (e.key === "2") chooseTool("hoe");
-      else if (e.key === "3") chooseTool("shovel");
-      else if (e.key === "4") chooseTool("move");
-      else if (e.key === "5") openShop("sementes", null);
+      else if (e.key === "3") chooseTool("water");
+      else if (e.key === "4") chooseTool("shovel");
+      else if (e.key === "5") chooseTool("move");
+      else if (e.key === "6") openShop("sementes", null);
       else if (e.key.toLowerCase() === "r") rotateMoving();
     };
     window.addEventListener("keydown", onKey);
@@ -578,14 +611,79 @@ export function FarmGame() {
       const def = CROPS[obj.crop];
       const p = cropProgress(obj, now);
       const stage = stageOf(p);
-      if (stage === 4) return <Bubble title={def.name} sub="Pronto para colher!" progress={1} />;
+      if (isWithered(obj, now, state.witherSince)) {
+        return (
+          <Bubble title={`${def.name} murcho`} sub="Passou do ponto de colher.">
+            {pinned && (
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  className={`${smallBtn} inline-flex items-center gap-1 bg-tool-hoe text-tool-foreground`}
+                  onClick={() => {
+                    if (apply((s) => clearWithered(s, obj.id, Date.now())).ok) sfx.sickle();
+                    setPopup(null);
+                  }}
+                >
+                  {ASSETS.i_foice.imageUrl && (
+                    <img src={ASSETS.i_foice.imageUrl} alt="" className="size-4 object-contain" />
+                  )}
+                  Limpar com a foice
+                </button>
+                <button
+                  type="button"
+                  disabled={state.cash < BOOST_CASH_COST}
+                  className={`${smallBtn} inline-flex items-center gap-1 bg-accent text-accent-foreground disabled:opacity-50`}
+                  onClick={() => {
+                    if (apply((s) => revive(s, obj.id, Date.now())).ok) {
+                      sfx.mission();
+                      setNow(Date.now());
+                      setPopup(null);
+                    }
+                  }}
+                >
+                  Reviver · {BOOST_CASH_COST} <CashIcon className="h-3 w-4" />
+                </button>
+              </div>
+            )}
+          </Bubble>
+        );
+      }
+      if (stage === 4) {
+        const wither = (witherAt(obj, state.witherSince) ?? now) - now;
+        return (
+          <Bubble
+            title={def.name}
+            sub={`Pronto para colher! Murcha em ${formatTime(wither)}`}
+            progress={1}
+          />
+        );
+      }
       const left = obj.plantedAt + def.growMs - now;
+      const speedup = Math.round(waterSpeedup(state) * 100);
       return (
         <Bubble
           title={def.name}
-          sub={`${STAGE_LABELS[stage]} · faltam ${formatTime(left)}`}
+          sub={`${STAGE_LABELS[stage]} · faltam ${formatTime(left)}${obj.watered ? " · regada" : ""}`}
           progress={p}
         >
+          {pinned && !obj.watered && (
+            <button
+              type="button"
+              className={`${smallBtn} mt-2 mr-1 inline-flex items-center gap-1 bg-tool-water text-tool-foreground`}
+              onClick={() => {
+                if (apply((s) => water(s, obj.id, Date.now())).ok) {
+                  sfx.water();
+                  setNow(Date.now());
+                  setPopup(null);
+                }
+              }}
+            >
+              {ASSETS.i_regador.imageUrl && (
+                <img src={ASSETS.i_regador.imageUrl} alt="" className="size-4 object-contain" />
+              )}
+              Regar · {speedup}% mais rápido
+            </button>
+          )}
           {pinned && (
             <button
               type="button"
@@ -599,6 +697,9 @@ export function FarmGame() {
                 }
               }}
             >
+              {ASSETS.i_raio.imageUrl && (
+                <img src={ASSETS.i_raio.imageUrl} alt="" className="size-4 object-contain" />
+              )}
               Adubar agora · {BOOST_CASH_COST} <CashIcon className="h-3 w-4" />
             </button>
           )}
@@ -649,6 +750,13 @@ export function FarmGame() {
     );
   } else if (tool === "hoe") {
     hint = <>Clique na grama para arar ({PLOW_COST} moedas por canteiro)</>;
+  } else if (tool === "water") {
+    hint = (
+      <>
+        Toque ou deslize pelas plantas para regar: crescem {Math.round(waterSpeedup(state) * 100)}%
+        mais rápido
+      </>
+    );
   } else if (tool === "shovel") {
     hint = <>Clique em um canteiro ou objeto para remover</>;
   } else if (activeSeed) {
