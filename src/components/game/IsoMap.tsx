@@ -28,6 +28,8 @@ import {
   type ObjKind,
 } from "@/game/logic";
 import { Sprite } from "./Sprite";
+import { ThemeOverlay } from "./ThemeOverlay";
+import { NO_LOOKS, type Looks } from "@/game/specials";
 
 export interface TileClick {
   col: number;
@@ -65,6 +67,8 @@ interface Props {
   renderBubble: (obj: FarmObject, pinned: boolean) => ReactNode;
   /** Ícones próprios sobre os objetos (na fazenda do vizinho), no lugar dos avisos comuns. */
   marks?: Record<string, string | null>;
+  /** Itens especiais comprados e em uso: tema do cenário e cores dos bichos e construções. */
+  looks?: Looks;
 }
 
 interface View {
@@ -226,7 +230,13 @@ const tilesOf = (size: number) =>
     row: Math.floor(i / size),
   }));
 
-const Ground = memo(function Ground({ size }: { size: number }) {
+const Ground = memo(function Ground({
+  size,
+  sceneFilter,
+}: {
+  size: number;
+  sceneFilter?: string | undefined;
+}) {
   const top = tileTop(0, 0);
   const left = tileTop(0, size);
   const bottom = tileTop(size, size);
@@ -264,6 +274,7 @@ const Ground = memo(function Ground({ size }: { size: number }) {
             top: center.y - SCENERY_H * SCENERY_CENTER.y + scenery.offsetY,
             width: SCENERY_W,
             height: SCENERY_H,
+            ...(sceneFilter ? { filter: sceneFilter } : {}),
           }}
         />
       )}
@@ -400,6 +411,7 @@ export function IsoMap({
   onSweep,
   renderBubble,
   marks,
+  looks = NO_LOOKS,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -703,6 +715,11 @@ export function IsoMap({
           alt=""
           draggable={false}
           className="scenery-backdrop pointer-events-none absolute inset-0 size-full select-none object-cover"
+          style={
+            looks.theme
+              ? { filter: `blur(28px) saturate(0.9) brightness(0.8) ${looks.theme.filter}` }
+              : undefined
+          }
         />
       )}
       <div
@@ -724,7 +741,7 @@ export function IsoMap({
             visibility: ready ? "visible" : "hidden",
           }}
         >
-          <Ground size={state.size} />
+          <Ground size={state.size} sceneFilter={looks.theme?.filter} />
 
           {/* Canteiros (chão) */}
           <svg
@@ -795,6 +812,7 @@ export function IsoMap({
                         tiles={w}
                         flip={life ? life.flip : o.flip}
                         sunken={o.kind === "plot"}
+                        tint={looks.kinds[o.kind]}
                       />
                     </div>
                   </div>
@@ -935,6 +953,8 @@ export function IsoMap({
           )}
         </div>
       </div>
+
+      {looks.theme?.overlay && <ThemeOverlay kind={looks.theme.overlay} />}
 
       {bubbleNode && bubblePos && (
         <div

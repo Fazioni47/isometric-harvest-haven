@@ -80,6 +80,9 @@ import { ShelterDialog } from "./ShelterDialog";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type ShopTab } from "./ShopDialog";
+import { PixDialog } from "./PixDialog";
+import { useSpecials } from "./useSpecials";
+import { activeLooks, toggleLook } from "@/game/specials";
 import { BottomHud, type Friend, type Tool } from "./BottomHud";
 import { TopBar } from "./TopBar";
 import { ASSETS } from "@/config/assetsConfig";
@@ -140,6 +143,7 @@ const FRIENDS: Friend[] = [
 export function FarmGame() {
   const [state, setState] = useState<GameState | null>(null);
   const stateRef = useRef<GameState | null>(null);
+  const specials = useSpecials();
   const [now, setNow] = useState(0);
   const [tool, setTool] = useState<Tool>("select");
   const [activeSeed, setActiveSeed] = useState<CropId | null>(null);
@@ -625,6 +629,17 @@ export function FarmGame() {
     setPlacing(id);
   };
 
+  /** Liga ou desliga um visual especial (só os comprados aparecem de fato). */
+  const switchLook = (id: string, on?: boolean) => {
+    const cur = stateRef.current;
+    if (!cur) return;
+    if (on && cur.looks.includes(id)) return;
+    const next = { ...cur, looks: toggleLook(cur.looks, id) };
+    stateRef.current = next;
+    setState(next);
+    sfx.click();
+  };
+
   const toggleSound = () => {
     const cur = stateRef.current;
     if (!cur) return;
@@ -639,6 +654,7 @@ export function FarmGame() {
     clearGame();
     const fresh = newGame(Date.now());
     fresh.muted = stateRef.current?.muted ?? false;
+    fresh.looks = stateRef.current?.looks ?? [];
     stateRef.current = fresh;
     setState(fresh);
     cancelModes();
@@ -1046,6 +1062,7 @@ export function FarmGame() {
           canSweep={canSweep}
           onSweep={sweep}
           renderBubble={renderBubble}
+          looks={activeLooks(state.looks, specials.owned)}
         />
       )}
 
@@ -1186,7 +1203,16 @@ export function FarmGame() {
         onPickSeed={pickSeed}
         onPickStructure={pickStructure}
         onBuyExpansion={expand}
+        specials={{
+          owned: specials.owned,
+          looks: state.looks,
+          signedIn: specials.signedIn,
+          payEnabled: specials.payEnabled,
+          onBuy: (id) => void specials.buy(id),
+          onToggle: (id) => switchLook(id),
+        }}
       />
+      <PixDialog pix={specials.pix} onClose={specials.close} onUse={(id) => switchLook(id, true)} />
       <DailyDialog
         open={dailyOpen}
         onOpenChange={setDailyOpen}

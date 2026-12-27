@@ -15,10 +15,25 @@ import {
   type StructureId,
 } from "@/game/data";
 import { nextExpansion, type GameState } from "@/game/logic";
+import { ASSETS } from "@/config/assetsConfig";
+import { SPECIALS, SPECIAL_GROUPS, formatBRL, type Special } from "@/game/specials";
 import { Sprite } from "./Sprite";
 import { CoinIcon } from "./icons";
 
-export type ShopTab = "sementes" | ShopSection | "veiculos" | "expansoes";
+export type ShopTab = "sementes" | ShopSection | "veiculos" | "expansoes" | "especiais";
+
+/** O que a loja precisa saber dos itens especiais (pagos em reais pelo Pix). */
+export interface SpecialsView {
+  /** Itens que o servidor diz que já foram pagos. */
+  owned: readonly string[];
+  /** Visuais escolhidos para usar. */
+  looks: readonly string[];
+  signedIn: boolean;
+  /** Pagamento ligado (chave do Mercado Pago e tabela de compras prontas). */
+  payEnabled: boolean;
+  onBuy: (id: string) => void;
+  onToggle: (id: string) => void;
+}
 
 interface Props {
   open: boolean;
@@ -30,6 +45,7 @@ interface Props {
   onPickSeed: (id: CropId) => void;
   onPickStructure: (id: StructureId) => void;
   onBuyExpansion: () => void;
+  specials: SpecialsView;
 }
 
 const TABS: [ShopTab, string][] = [
@@ -40,6 +56,7 @@ const TABS: [ShopTab, string][] = [
   ["decoracoes", "Decorações"],
   ["veiculos", "Veículos"],
   ["expansoes", "Expansão"],
+  ["especiais", "✨ Especiais"],
 ];
 
 /** Máquinas da loja ficam na aba Veículos, e não em Construções. */
@@ -71,6 +88,8 @@ interface Card {
   note?: ReactNode;
   /** Texto no lugar do botão, quando o item não pode ser comprado (ex.: expansão já feita). */
   status?: string;
+  /** Preço em reais no lugar das moedas (itens especiais). */
+  priceLabel?: string;
   action: string;
   onPick: () => void;
 }
@@ -121,10 +140,16 @@ function ItemCard({ card, state }: { card: Card; state: GameState }) {
         </div>
       ) : (
         <>
-          <div className="mt-0.5 flex items-center gap-1 font-display text-lg font-black">
-            <CoinIcon className="size-5" />
-            {card.cost.toLocaleString("pt-BR")}
-          </div>
+          {card.priceLabel ? (
+            <div className="mt-0.5 font-display text-lg font-black text-[#2f6d14]">
+              {card.priceLabel}
+            </div>
+          ) : (
+            <div className="mt-0.5 flex items-center gap-1 font-display text-lg font-black">
+              <CoinIcon className="size-5" />
+              {card.cost.toLocaleString("pt-BR")}
+            </div>
+          )}
           {card.status ? (
             <div className="mt-1 rounded-lg bg-[#e8d6a8] px-2 py-0.5 text-xs font-extrabold text-[#6b5233]">
               {card.status}
@@ -144,6 +169,55 @@ function ItemCard({ card, state }: { card: Card; state: GameState }) {
       )}
     </li>
   );
+}
+
+const OVERLAY_BADGE = { neve: "❄️", bandeirinhas: "🎉", sol: "☀️" } as const;
+
+function SpecialPreview({ special }: { special: Special }) {
+  if (special.target === "cenario") {
+    return (
+      <div className="relative h-16 w-24 overflow-hidden rounded-xl border-2 border-[#e2c88f] sm:h-20 sm:w-28">
+        {ASSETS.fundo.imageUrl && (
+          <img
+            src={ASSETS.fundo.imageUrl}
+            alt=""
+            className="size-full object-cover"
+            style={{ filter: special.filter }}
+          />
+        )}
+        {special.overlay && (
+          <span className="absolute right-1 top-0.5 text-lg">{OVERLAY_BADGE[special.overlay]}</span>
+        )}
+      </div>
+    );
+  }
+  const big = special.kind === "estilo";
+  return (
+    <div style={{ zoom: big ? 0.42 : 0.6 }}>
+      <Sprite assetKey={special.preview} tiles={big ? 2 : 1} tint={special.filter} />
+    </div>
+  );
+}
+
+function specialCard(special: Special, view: SpecialsView): Card {
+  const owned = view.owned.includes(special.id);
+  const inUse = owned && view.looks.includes(special.id);
+  const base = {
+    key: special.id,
+    name: special.name,
+    preview: <SpecialPreview special={special} />,
+    note: <p className="font-semibold">{special.desc}</p>,
+    cost: 0,
+    level: 1,
+    priceLabel: owned ? (inUse ? "Em uso" : "Já é seu") : formatBRL(special.priceCents),
+  };
+  if (owned)
+    return { ...base, action: inUse ? "Tirar" : "Usar", onPick: () => view.onToggle(special.id) };
+  if (!view.signedIn)
+    return { ...base, status: "Entre na conta para comprar", action: "", onPick: () => {} };
+  if (!view.payEnabled)
+    return { ...base, status: "Pagamento em breve", action: "", onPick: () => {} };
+  return { ...base, action: "Comprar com Pix", onPick: () => view.onBuy(special.id) };
 }
 
 /** Plaquinha de madeira das abas e dos filtros. */
@@ -185,6 +259,7 @@ export function ShopDialog({
   onPickSeed,
   onPickStructure,
   onBuyExpansion,
+  specials,
 }: Props) {
   const cols = useColumns();
   const perPage = cols * 2;
@@ -304,6 +379,10 @@ export function ShopDialog({
         onPick: onBuyExpansion,
       };
     });
+  } else if (tab === "especiais") {
+    groups = SPECIAL_GROUPS.map((g) => g.label);
+    const kind = SPECIAL_GROUPS.find((g) => g.label === filter)?.kind;
+    cards = SPECIALS.filter((s) => !kind || s.kind === kind).map((s) => specialCard(s, specials));
   } else {
     cards = listed(tab).map(structureCard);
   }
@@ -321,7 +400,7 @@ export function ShopDialog({
         <DialogDescription className="sr-only">
           {plantMode
             ? "Escolha a semente para plantar neste canteiro."
-            : "Sementes, árvores, animais, construções, decorações, veículos e expansões."}
+            : "Sementes, árvores, animais, construções, decorações, veículos, expansões e itens especiais."}
         </DialogDescription>
 
         <div

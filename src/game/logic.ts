@@ -119,6 +119,8 @@ export interface GameState {
   xpCurve: number;
   /** As cercas soltas do visual antigo já foram retiradas (e devolvidas em moedas). */
   fencesCleared: boolean;
+  /** Itens especiais que o jogador escolheu usar (só valem os comprados, ver specials.ts). */
+  looks: string[];
 }
 
 export interface NeighborVisit {
@@ -232,6 +234,7 @@ export function createInitialState(): GameState {
     size: START_SIZE,
     xpCurve: XP_CURVE,
     fencesCleared: true,
+    looks: [],
   });
 }
 

@@ -12,6 +12,8 @@ interface SpriteProps {
    * cavado no gramado. Só vale para as artes novas, que são desenhadas sobre um quadrado.
    */
   sunken?: boolean;
+  /** Filtro de cor dos itens especiais (ex.: celeiro azul, vaca dourada). */
+  tint?: string | undefined;
 }
 
 const EMOJI_BASE = 42;
@@ -29,7 +31,8 @@ function sunkenClip(offsetY: number, tiles: number): string {
  * sprite; caso contrário desenha o visual provisório. A base do desenho fica
  * apoiada na ponta de baixo do losango ocupado.
  */
-export function Sprite({ assetKey, tiles = 1, flip = false, sunken = false }: SpriteProps) {
+export function Sprite({ assetKey, tiles = 1, flip = false, sunken = false, tint }: SpriteProps) {
+  const color = tint ? { filter: tint } : {};
   const asset = ASSETS[assetKey];
   const transform = `translateY(${asset.offsetY}px) scaleX(${flip ? -1 : 1})`;
   const width = TILE_W * tiles * asset.scale;
@@ -45,6 +48,7 @@ export function Sprite({ assetKey, tiles = 1, flip = false, sunken = false }: Sp
           width,
           height: "auto",
           transform,
+          ...color,
           ...(sunken && asset.imageUrl.startsWith("/sitio-arte/")
             ? { clipPath: sunkenClip(asset.offsetY, tiles) }
             : {}),
@@ -55,7 +59,7 @@ export function Sprite({ assetKey, tiles = 1, flip = false, sunken = false }: Sp
 
   if (asset.fallbackShape) {
     return (
-      <div className="relative" style={{ width, transform }}>
+      <div className="relative" style={{ width, transform, ...color }}>
         <PlaceholderArt shape={asset.fallbackShape} />
         {asset.fallbackBadge && (
           <span className="absolute left-1/2 top-0 -translate-x-1/2 text-[34px] leading-none">
@@ -70,7 +74,7 @@ export function Sprite({ assetKey, tiles = 1, flip = false, sunken = false }: Sp
   return (
     <span
       className="relative block select-none whitespace-nowrap leading-none"
-      style={{ fontSize: size, transform }}
+      style={{ fontSize: size, transform, ...color }}
     >
       {asset.fallbackEmoji}
       {asset.fallbackBadge && (

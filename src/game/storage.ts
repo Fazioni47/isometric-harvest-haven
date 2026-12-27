@@ -1,3 +1,4 @@
+import { parseLooks } from "./specials";
 import {
   CROPS,
   SHELTERS,
@@ -197,6 +198,7 @@ export function parseSave(text: string): GameState | null {
       size: parseSize(raw["size"], objects),
       xpCurve: XP_CURVE,
       fencesCleared: true,
+      looks: parseLooks(raw["looks"]),
     });
   } catch {
     return null;

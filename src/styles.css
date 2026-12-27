@@ -589,3 +589,59 @@
   .animate-nod, .animate-blades, .sunburst, .animate-combo, .farm-balloon-sway { animation: none; }
   .farm-cloud, .farm-butterfly, .confetti { display: none; }
 }
+
+/* Temas especiais (ThemeOverlay) */
+@utility snowflake {
+  top: -12px;
+  animation: snow-fall linear infinite;
+}
+
+@keyframes snow-fall {
+  0% {
+    transform: translate3d(0, -12px, 0);
+  }
+  50% {
+    transform: translate3d(18px, 50vh, 0);
+  }
+  100% {
+    transform: translate3d(-10px, 105vh, 0);
+  }
+}
+
+@utility flag-sway {
+  animation: flag-sway 3s ease-in-out infinite;
+}
+
+@keyframes flag-sway {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+
+@utility sun-glow {
+  animation: sun-glow 6s ease-in-out infinite;
+}
+
+@keyframes sun-glow {
+  0%,
+  100% {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake,
+  .flag-sway,
+  .sun-glow {
+    animation: none;
+  }
+}
