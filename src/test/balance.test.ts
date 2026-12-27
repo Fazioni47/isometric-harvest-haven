@@ -64,8 +64,9 @@ describe("revisão de equilíbrio", () => {
     }
   });
 
-  it("plantas murcham só depois de 3x o tempo de crescer", () => {
-    expect(witherAfterMs(CROPS.trigo.growMs)).toBe(CROPS.trigo.growMs * 3);
+  it("plantas murcham só depois de 3x o tempo de crescer, e nunca antes de 4 horas", () => {
+    expect(witherAfterMs(CROPS.trigo.growMs)).toBe(4 * 60 * 60 * 1000);
+    expect(witherAfterMs(2 * 60 * 60 * 1000)).toBe(6 * 60 * 60 * 1000);
   });
 
   it("ovos misteriosos somam 100% com os prêmios combinados", () => {

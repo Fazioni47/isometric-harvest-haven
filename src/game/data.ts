@@ -154,9 +154,10 @@ export const WATER_SPEEDUP = 0.25;
 /** Com uma Caixa-d'água no sítio, o regador adianta mais. */
 export const WATER_SPEEDUP_TANK = 0.35;
 export const WATER_XP = 1;
-/** Depois de pronta, a planta espera 3x o tempo de crescer e então murcha. */
+/** Depois de pronta, a planta espera 3x o tempo de crescer (e no mínimo 4 horas) e então murcha. */
 export const WITHER_FACTOR = 3;
-export const witherAfterMs = (growMs: number) => growMs * WITHER_FACTOR;
+export const WITHER_MIN_MS = 4 * 60 * 60 * 1000;
+export const witherAfterMs = (growMs: number) => Math.max(WITHER_MIN_MS, growMs * WITHER_FACTOR);
 
 /** Tempo para emendar a próxima colheita e manter a sequência. */
 export const COMBO_WINDOW_MS = 2_500;
