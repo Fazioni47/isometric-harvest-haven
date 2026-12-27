@@ -76,12 +76,18 @@ export const sfx = {
     tone(420, 0, 0.09, "sine", 0.1, 640);
     tone(760, 0.07, 0.08, "sine", 0.07);
   },
-  harvest: () => {
+  /** O som sobe de tom conforme a sequência de colheitas cresce. */
+  harvest: (combo = 1) => {
+    const k = 2 ** (Math.min(12, combo - 1) / 12);
     noise(0, 0.08, 0.1, 2500);
-    tone(988, 0.02, 0.09, "square", 0.05);
-    tone(1319, 0.1, 0.22, "square", 0.05);
+    tone(988 * k, 0.02, 0.09, "square", 0.05);
+    tone(1319 * k, 0.1, 0.22, "square", 0.05);
+    if (combo > 1) return;
     tone(1568, 0.34, 0.1, "sine", 0.07);
     tone(2093, 0.42, 0.3, "sine", 0.06);
+  },
+  golden: () => {
+    [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone(f, i * 0.06, 0.25, "triangle", 0.09));
   },
   buy: () => {
     tone(880, 0, 0.07, "square", 0.04);

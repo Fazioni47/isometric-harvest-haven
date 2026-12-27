@@ -1,4 +1,9 @@
 # Trabalho atual
+- [x] Colher e plantar deslizando, com sequência, colheita dourada e maestria por cultura.
+- [x] Pedidos dos vizinhos, presente do dia, balão com moedas e 8 missões novas.
+- [x] Cenoura, girassol, melancia, vaca, moinho e espantalho.
+- [x] Visual de jogo social de 2010: toldos, fita de nível, confete, nuvens e borboletas.
+- [ ] Trocar os desenhos vetoriais dos itens novos por sprites pintados.
 - [x] Celular: cenário sem borda escura, zoom mais afastado, espaço seguro nas barras.
 - [x] Proteção do progresso: aviso quando não salva, guardar e restaurar cópia.
 - [x] Primeiros passos guiados (arar, plantar, colher).

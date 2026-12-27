@@ -11,6 +11,8 @@ export interface Fx {
   delay: number;
   text: string;
   tone: "coin" | "xp";
+  /** Texto de destaque, maior que o normal. */
+  big?: boolean;
   targetId: string;
 }
 
@@ -76,7 +78,7 @@ function Floater({ fx, onDone }: { fx: Fx; onDone: (id: number) => void }) {
       {fx.kind === "xp" && <XpIcon className="size-7" />}
       {fx.kind === "text" && (
         <span
-          className={`text-outline whitespace-nowrap font-display text-2xl font-extrabold ${
+          className={`text-stroke whitespace-nowrap font-display font-extrabold ${fx.big ? "text-4xl" : "text-2xl"} ${
             fx.tone === "coin" ? "text-gold" : "text-xp"
           }`}
         >

@@ -1,15 +1,27 @@
 import {
   BARN_BONUS,
   BOOST_CASH_COST,
+  COMBO_MAX_BONUS,
+  COMBO_STEP,
+  COMBO_WINDOW_MS,
   CROPS,
+  CROP_ORDER,
+  DAILY_REWARDS,
+  GOLDEN_CHANCE,
+  GOLDEN_MULTIPLIER,
   GRID_SIZE,
+  MASTERY_BONUS,
   MISSIONS,
+  NEIGHBORS,
   PLOW_COST,
   PLOW_XP,
   START_CASH,
   START_COINS,
   STRUCTURES,
+  STRUCTURE_ORDER,
+  VISIBLE_ORDERS,
   levelForXp,
+  masteryStars,
   type CropId,
   type Stats,
   type StructureId,
@@ -30,6 +42,22 @@ export interface FarmObject {
   lastCollect: number | null;
 }
 
+export interface OrderItem {
+  crop: CropId;
+  need: number;
+  have: number;
+}
+
+/** Pedido de um vizinho: as colheitas feitas enquanto ele está aberto contam para a entrega. */
+export interface Order {
+  id: number;
+  neighbor: number;
+  items: OrderItem[];
+  coins: number;
+  xp: number;
+  cash: number;
+}
+
 export interface GameState {
   version: number;
   coins: number;
@@ -42,31 +70,83 @@ export interface GameState {
   claimed: string[];
   muted: boolean;
   tutorialDone: boolean;
+  combo: number;
+  comboAt: number;
+  orders: Order[];
+  nextOrder: number;
+  dailyLast: string | null;
+  dailyCount: number;
 }
 
 export type Result =
-  | { ok: true; state: GameState; coins: number; xp: number; leveledTo: number | null }
+  | {
+      ok: true;
+      state: GameState;
+      coins: number;
+      xp: number;
+      leveledTo: number | null;
+      golden?: boolean;
+      /** Estrela de maestria conquistada nesta colheita. */
+      mastery?: number;
+    }
   | { ok: false; reason: string };
 
 export function emptyStats(): Stats {
   return {
     plowed: 0,
-    harvested: { trigo: 0, morango: 0, milho: 0, tomate: 0, abobora: 0 },
-    bought: {
-      cerca: 0,
-      arvore: 0,
-      galinheiro: 0,
-      celeiro: 0,
-      flores: 0,
-      pinheiro: 0,
-      cogumelos: 0,
-    },
+    harvested: Object.fromEntries(CROP_ORDER.map((id) => [id, 0])) as Record<CropId, number>,
+    bought: Object.fromEntries(STRUCTURE_ORDER.map((id) => [id, 0])) as Record<StructureId, number>,
     collected: 0,
+    golden: 0,
+    bestCombo: 0,
+    orders: 0,
   };
 }
 
-export function createInitialState(): GameState {
+/** Variação estável a partir do número do pedido (0 a 1), para a regra continuar pura. */
+function hash01(n: number): number {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+export function makeOrder(id: number, level: number): Order {
+  const unlocked = CROP_ORDER.filter((c) => CROPS[c].level <= level);
+  // Só as culturas mais recentes, para o pedido acompanhar o nível.
+  const pool = unlocked.slice(-4);
+  const first = Math.floor(hash01(id) * pool.length);
+  const picks = [pool[first] ?? "trigo"];
+  if (pool.length > 1 && hash01(id + 0.5) > 0.45) {
+    const step = 1 + Math.floor(hash01(id + 0.25) * (pool.length - 1));
+    picks.push(pool[(first + step) % pool.length] ?? "trigo");
+  }
+  const items = picks.map((crop, i) => {
+    const slow = CROPS[crop].growMs >= 300_000;
+    const need = (slow ? 2 : 4) + Math.floor(hash01(id + 0.7 + i) * (slow ? 3 : 5));
+    return { crop, need, have: 0 };
+  });
+  const value = items.reduce((sum, i) => sum + CROPS[i.crop].coins * i.need, 0);
+  const xp = items.reduce((sum, i) => sum + CROPS[i.crop].xp * i.need, 0);
   return {
+    id,
+    neighbor: id % NEIGHBORS.length,
+    items,
+    coins: 20 + Math.round((value * 0.5) / 5) * 5,
+    xp: 5 + Math.round(xp * 0.4),
+    cash: id % 3 === 0 ? 1 : 0,
+  };
+}
+
+/** Completa o mural de pedidos. */
+export function fillOrders(state: GameState): GameState {
+  if (state.orders.length >= VISIBLE_ORDERS) return state;
+  const orders = [...state.orders];
+  let nextOrder = state.nextOrder;
+  while (orders.length < VISIBLE_ORDERS) orders.push(makeOrder(nextOrder++, state.level));
+  return { ...state, orders, nextOrder };
+}
+
+export function createInitialState(): GameState {
+  return fillOrders({
     version: SAVE_VERSION,
     coins: START_COINS,
     cash: START_CASH,
@@ -78,7 +158,13 @@ export function createInitialState(): GameState {
     claimed: [],
     muted: false,
     tutorialDone: false,
-  };
+    combo: 0,
+    comboAt: 0,
+    orders: [],
+    nextOrder: 1,
+    dailyLast: null,
+    dailyCount: 0,
+  });
 }
 
 const fail = (reason: string): Result => ({ ok: false, reason });
@@ -198,29 +284,68 @@ export function plant(state: GameState, plotId: string, crop: CropId, now: numbe
   if (!plot || plot.kind !== "plot") return fail("Plante em um canteiro arado.");
   if (plot.crop) return fail("Esse canteiro já está plantado.");
   if (state.level < def.level) return fail(`${def.name} libera no nível ${def.level}.`);
-  if (state.coins < def.cost) return fail(`Faltam ${def.cost - state.coins} moedas para ${def.name}.`);
-  return reward({ ...state, objects: replace(state, plotId, { crop, plantedAt: now }) }, -def.cost, 0);
+  if (state.coins < def.cost)
+    return fail(`Faltam ${def.cost - state.coins} moedas para ${def.name}.`);
+  return reward(
+    { ...state, objects: replace(state, plotId, { crop, plantedAt: now }) },
+    -def.cost,
+    0,
+  );
 }
 
-export function harvest(state: GameState, plotId: string, now: number): Result {
+/** Emenda a colheita na sequência atual ou começa uma nova. */
+function nextCombo(state: GameState, now: number) {
+  const gap = now - state.comboAt;
+  const combo = gap >= 0 && gap <= COMBO_WINDOW_MS ? state.combo + 1 : 1;
+  return { combo, comboAt: now, bestCombo: Math.max(state.stats.bestCombo, combo) };
+}
+
+export function comboBonus(combo: number): number {
+  return Math.min(COMBO_MAX_BONUS, Math.max(0, combo - 1) * COMBO_STEP);
+}
+
+export function goldenChance(state: GameState): number {
+  return GOLDEN_CHANCE * (state.objects.some((o) => o.kind === "espantalho") ? 2 : 1);
+}
+
+/** `roll` é o sorteio (0 a 1) da colheita dourada, feito por quem chama. */
+export function harvest(state: GameState, plotId: string, now: number, roll = 1): Result {
   const plot = find(state, plotId);
   if (!plot || plot.kind !== "plot" || !plot.crop) return fail("Nada para colher aqui.");
   if (cropProgress(plot, now) < 1) return fail("Ainda não está pronto.");
   const def = CROPS[plot.crop];
   const hasBarn = state.objects.some((o) => o.kind === "celeiro");
-  const coins = hasBarn ? Math.round(def.coins * (1 + BARN_BONUS)) : def.coins;
-  return reward(
+  const { combo, comboAt, bestCombo } = nextCombo(state, now);
+  const before = state.stats.harvested[def.id];
+  const stars = masteryStars(before);
+  const newStars = masteryStars(before + 1);
+  const golden = roll < goldenChance(state);
+  const bonus = (hasBarn ? BARN_BONUS : 0) + stars * MASTERY_BONUS + comboBonus(combo);
+  const coins = Math.round(def.coins * (1 + bonus)) * (golden ? GOLDEN_MULTIPLIER : 1);
+  const res = reward(
     {
       ...state,
+      combo,
+      comboAt,
       objects: replace(state, plotId, { crop: null, plantedAt: null }),
+      orders: state.orders.map((order) => ({
+        ...order,
+        items: order.items.map((i) =>
+          i.crop === def.id ? { ...i, have: Math.min(i.need, i.have + 1) } : i,
+        ),
+      })),
       stats: {
         ...state.stats,
-        harvested: { ...state.stats.harvested, [def.id]: state.stats.harvested[def.id] + 1 },
+        bestCombo,
+        golden: state.stats.golden + (golden ? 1 : 0),
+        harvested: { ...state.stats.harvested, [def.id]: before + 1 },
       },
     },
     coins,
     def.xp,
+    newStars > stars ? 1 : 0,
   );
+  return res.ok ? { ...res, golden, ...(newStars > stars ? { mastery: newStars } : {}) } : res;
 }
 
 export function collect(state: GameState, id: string, now: number): Result {
@@ -229,13 +354,16 @@ export function collect(state: GameState, id: string, now: number): Result {
   const produce = STRUCTURES[obj.kind].produce;
   if (!produce) return fail("Nada para coletar aqui.");
   if (produceProgress(obj, now) < 1) return fail("Ainda não está pronto.");
+  const { combo, comboAt, bestCombo } = nextCombo(state, now);
   return reward(
     {
       ...state,
+      combo,
+      comboAt,
       objects: replace(state, id, { lastCollect: now }),
-      stats: { ...state.stats, collected: state.stats.collected + 1 },
+      stats: { ...state.stats, bestCombo, collected: state.stats.collected + 1 },
     },
-    produce.coins,
+    Math.round(produce.coins * (1 + comboBonus(combo))),
     produce.xp,
   );
 }
@@ -282,7 +410,10 @@ export function place(
       ...state,
       objects: [...state.objects, obj],
       nextId: state.nextId + 1,
-      stats: { ...state.stats, bought: { ...state.stats.bought, [type]: state.stats.bought[type] + 1 } },
+      stats: {
+        ...state.stats,
+        bought: { ...state.stats.bought, [type]: state.stats.bought[type] + 1 },
+      },
     },
     -def.cost,
     0,
@@ -324,6 +455,69 @@ export function claimMission(state: GameState, missionId: string): Result {
     mission.xp,
     mission.cash,
   );
+}
+
+export const orderReady = (order: Order) => order.items.every((i) => i.have >= i.need);
+
+export function deliverOrder(state: GameState, orderId: number): Result {
+  const order = state.orders.find((o) => o.id === orderId);
+  if (!order) return fail("Pedido não encontrado.");
+  if (!orderReady(order)) return fail("Ainda faltam colheitas para este pedido.");
+  const res = reward(
+    {
+      ...state,
+      orders: state.orders.filter((o) => o.id !== orderId),
+      stats: { ...state.stats, orders: state.stats.orders + 1 },
+    },
+    order.coins,
+    order.xp,
+    order.cash,
+  );
+  return res.ok ? { ...res, state: fillOrders(res.state) } : res;
+}
+
+/** Dispensa um pedido e recebe outro no lugar, sem custo. */
+export function swapOrder(state: GameState, orderId: number): Result {
+  if (!state.orders.some((o) => o.id === orderId)) return fail("Pedido não encontrado.");
+  return reward(
+    fillOrders({ ...state, orders: state.orders.filter((o) => o.id !== orderId) }),
+    0,
+    0,
+  );
+}
+
+/** Dia no fuso do jogador, no formato AAAA-MM-DD. */
+export function dayKey(now: number): string {
+  const d = new Date(now);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+export function canClaimDaily(state: GameState, now: number): boolean {
+  return state.dailyLast === null || dayKey(now) > state.dailyLast;
+}
+
+export function claimDaily(state: GameState, now: number): Result {
+  if (!canClaimDaily(state, now)) return fail("O próximo presente chega amanhã.");
+  const gift = DAILY_REWARDS[state.dailyCount % DAILY_REWARDS.length] ?? { coins: 50, cash: 0 };
+  return reward(
+    { ...state, dailyLast: dayKey(now), dailyCount: state.dailyCount + 1 },
+    gift.coins,
+    0,
+    gift.cash,
+  );
+}
+
+/** Balão que passa voando: tocar nele rende moedas conforme o nível. */
+export function popBalloon(state: GameState): Result {
+  return reward(state, 20 + state.level * 10, 2 + state.level);
+}
+
+/** Quantas plantas e produções estão esperando o jogador. */
+export function countReady(state: GameState, now: number): number {
+  return state.objects.filter((o) =>
+    o.kind === "plot" ? !!o.crop && cropProgress(o, now) >= 1 : produceProgress(o, now) >= 1,
+  ).length;
 }
 
 export const SAFETY_GIFT = 30;

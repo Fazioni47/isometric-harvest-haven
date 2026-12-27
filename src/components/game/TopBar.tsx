@@ -1,5 +1,5 @@
 import { Settings, Volume2, VolumeX } from "lucide-react";
-import { xpForLevel } from "@/game/data";
+import { titleForLevel, xpForLevel } from "@/game/data";
 import type { GameState } from "@/game/logic";
 import { CashIcon, CoinIcon, XpIcon } from "./icons";
 
@@ -40,7 +40,8 @@ export function TopBar({ state, onSettings, onToggleSound }: Props) {
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-outline font-display text-xs font-bold leading-tight sm:text-sm">
-              Nível {state.level}
+              <span className="sm:hidden">Nível {state.level}</span>
+              <span className="hidden truncate sm:block">{titleForLevel(state.level)}</span>
             </div>
             <div
               role="progressbar"
@@ -56,9 +57,9 @@ export function TopBar({ state, onSettings, onToggleSound }: Props) {
               />
               <span
                 data-testid="hud-xp-texto"
-                className="text-outline absolute inset-0 flex items-center justify-center text-[10px] font-extrabold leading-none"
+                className="text-outline absolute inset-0 flex items-center justify-center whitespace-nowrap text-[10px] font-extrabold leading-none"
               >
-                {cur}/{need} XP
+                {cur}/{need}<span className="ml-1 hidden sm:inline">XP</span>
               </span>
             </div>
           </div>

@@ -8,7 +8,23 @@ export const START_CASH = 5;
 export const BOOST_CASH_COST = 1;
 export const BARN_BONUS = 0.1;
 
-export type CropId = "trigo" | "morango" | "milho" | "tomate" | "abobora";
+/** Tempo para emendar a próxima colheita e manter a sequência. */
+export const COMBO_WINDOW_MS = 2_500;
+export const COMBO_STEP = 0.05;
+export const COMBO_MAX_BONUS = 0.5;
+/** Chance de uma colheita sair dourada (rende o triplo de moedas). */
+export const GOLDEN_CHANCE = 0.04;
+export const GOLDEN_MULTIPLIER = 3;
+
+export type CropId =
+  | "trigo"
+  | "morango"
+  | "milho"
+  | "cenoura"
+  | "tomate"
+  | "abobora"
+  | "girassol"
+  | "melancia";
 export type StructureId =
   | "cerca"
   | "arvore"
@@ -16,7 +32,10 @@ export type StructureId =
   | "celeiro"
   | "flores"
   | "pinheiro"
-  | "cogumelos";
+  | "cogumelos"
+  | "vaca"
+  | "moinho"
+  | "espantalho";
 
 export interface CropDef {
   id: CropId;
@@ -32,6 +51,15 @@ export const CROPS: Record<CropId, CropDef> = {
   trigo: { id: "trigo", name: "Trigo", growMs: 15_000, cost: 10, coins: 25, xp: 5, level: 1 },
   morango: { id: "morango", name: "Morango", growMs: 45_000, cost: 25, coins: 60, xp: 12, level: 2 },
   milho: { id: "milho", name: "Milho", growMs: 120_000, cost: 50, coins: 120, xp: 25, level: 3 },
+  cenoura: {
+    id: "cenoura",
+    name: "Cenoura",
+    growMs: 180_000,
+    cost: 70,
+    coins: 170,
+    xp: 34,
+    level: 4,
+  },
   tomate: { id: "tomate", name: "Tomate", growMs: 300_000, cost: 100, coins: 250, xp: 50, level: 5 },
   abobora: {
     id: "abobora",
@@ -42,8 +70,43 @@ export const CROPS: Record<CropId, CropDef> = {
     xp: 100,
     level: 7,
   },
+  girassol: {
+    id: "girassol",
+    name: "Girassol",
+    growMs: 1_200_000,
+    cost: 350,
+    coins: 920,
+    xp: 180,
+    level: 9,
+  },
+  melancia: {
+    id: "melancia",
+    name: "Melancia",
+    growMs: 1_800_000,
+    cost: 500,
+    coins: 1350,
+    xp: 260,
+    level: 11,
+  },
 };
-export const CROP_ORDER: CropId[] = ["trigo", "morango", "milho", "tomate", "abobora"];
+export const CROP_ORDER: CropId[] = [
+  "trigo",
+  "morango",
+  "milho",
+  "cenoura",
+  "tomate",
+  "abobora",
+  "girassol",
+  "melancia",
+];
+
+/** Estrelas de maestria: colheitas acumuladas de uma mesma cultura. */
+export const MASTERY_GOALS = [25, 100, 300];
+export const MASTERY_BONUS = 0.05;
+
+export function masteryStars(harvested: number): number {
+  return MASTERY_GOALS.filter((goal) => harvested >= goal).length;
+}
 
 export interface ProduceDef {
   everyMs: number;
@@ -146,10 +209,54 @@ export const STRUCTURES: Record<StructureId, StructureDef> = {
     asset: "galinheiro",
     produce: { everyMs: 120_000, coins: 70, xp: 12, label: "Ovos", readyAsset: "galinheiro_ovos" },
   },
+  vaca: {
+    id: "vaca",
+    name: "Vaca Mimosa",
+    description: "Dá leite a cada 3 minutos.",
+    cost: 700,
+    level: 6,
+    w: 1,
+    h: 1,
+    tab: "animais",
+    asset: "vaca",
+    produce: { everyMs: 180_000, coins: 110, xp: 18, label: "Leite", readyAsset: "vaca_leite" },
+  },
+  moinho: {
+    id: "moinho",
+    name: "Moinho de Vento",
+    description: "Ocupa 2x2. Mói farinha a cada 5 minutos.",
+    cost: 2500,
+    level: 8,
+    w: 2,
+    h: 2,
+    tab: "animais",
+    asset: "moinho",
+    produce: {
+      everyMs: 300_000,
+      coins: 300,
+      xp: 45,
+      label: "Farinha",
+      readyAsset: "moinho_farinha",
+    },
+  },
+  espantalho: {
+    id: "espantalho",
+    name: "Espantalho da Sorte",
+    description: "Dobra a chance de colheita dourada.",
+    cost: 600,
+    level: 5,
+    w: 1,
+    h: 1,
+    tab: "decoracoes",
+    asset: "espantalho",
+  },
 };
 export const STRUCTURE_ORDER: StructureId[] = [
   "arvore",
   "galinheiro",
+  "vaca",
+  "moinho",
+  "espantalho",
   "cerca",
   "flores",
   "cogumelos",
@@ -179,7 +286,50 @@ export interface Stats {
   harvested: Record<CropId, number>;
   bought: Record<StructureId, number>;
   collected: number;
+  golden: number;
+  bestCombo: number;
+  orders: number;
 }
+
+const TITLES: [number, string][] = [
+  [1, "Novato da Roça"],
+  [3, "Ajudante de Sítio"],
+  [5, "Sitiante"],
+  [7, "Fazendeiro de Mão Cheia"],
+  [9, "Mestre da Colheita"],
+  [12, "Barão do Milharal"],
+  [16, "Lenda do Pé de Vento"],
+];
+
+export function titleForLevel(level: number): string {
+  let title = "";
+  for (const [min, name] of TITLES) if (level >= min) title = name;
+  return title;
+}
+
+export interface DailyReward {
+  coins: number;
+  cash: number;
+}
+/** Presente diário em ciclo de 7 dias. Faltar um dia não zera a contagem. */
+export const DAILY_REWARDS: DailyReward[] = [
+  { coins: 50, cash: 0 },
+  { coins: 100, cash: 0 },
+  { coins: 0, cash: 2 },
+  { coins: 200, cash: 0 },
+  { coins: 300, cash: 0 },
+  { coins: 0, cash: 3 },
+  { coins: 500, cash: 5 },
+];
+
+export type NeighborId = "marta" | "tiao" | "bia" | "chico";
+export const NEIGHBORS: { id: NeighborId; name: string; asset: AssetKey; line: string }[] = [
+  { id: "marta", name: "Dona Marta", asset: "vizinho_marta", line: "É para o almoço de domingo!" },
+  { id: "tiao", name: "Seu Tião", asset: "vizinho_tiao", line: "A feira abre cedinho." },
+  { id: "bia", name: "Bia", asset: "vizinho_bia", line: "Vou fazer um piquenique!" },
+  { id: "chico", name: "Chico", asset: "vizinho_chico", line: "A quermesse está chegando." },
+];
+export const VISIBLE_ORDERS = 3;
 
 export interface MissionDef {
   id: string;
@@ -219,6 +369,24 @@ export const MISSIONS: MissionDef[] = [
     progress: (s) => s.harvested.morango,
     coins: 80,
     xp: 25,
+    cash: 0,
+  },
+  {
+    id: "combo5",
+    title: "Colha 5 em sequência",
+    goal: 5,
+    progress: (s) => s.bestCombo,
+    coins: 80,
+    xp: 20,
+    cash: 1,
+  },
+  {
+    id: "pedido1",
+    title: "Entregue 1 pedido",
+    goal: 1,
+    progress: (s) => s.orders,
+    coins: 80,
+    xp: 20,
     cash: 0,
   },
   { id: "arar10", title: "Are 10 canteiros", goal: 10, progress: (s) => s.plowed, coins: 100, xp: 30, cash: 0 },
@@ -312,6 +480,60 @@ export const MISSIONS: MissionDef[] = [
     coins: 1500,
     xp: 400,
     cash: 3,
+  },
+  {
+    id: "vaca1",
+    title: "Traga 1 Vaca Mimosa",
+    goal: 1,
+    progress: (s) => s.bought.vaca,
+    coins: 400,
+    xp: 100,
+    cash: 1,
+  },
+  {
+    id: "combo15",
+    title: "Faça uma sequência de 15",
+    goal: 15,
+    progress: (s) => s.bestCombo,
+    coins: 500,
+    xp: 120,
+    cash: 2,
+  },
+  {
+    id: "dourada5",
+    title: "Ache 5 colheitas douradas",
+    goal: 5,
+    progress: (s) => s.golden,
+    coins: 800,
+    xp: 200,
+    cash: 2,
+  },
+  {
+    id: "moinho1",
+    title: "Construa o Moinho de Vento",
+    goal: 1,
+    progress: (s) => s.bought.moinho,
+    coins: 1200,
+    xp: 300,
+    cash: 3,
+  },
+  {
+    id: "pedidos20",
+    title: "Entregue 20 pedidos",
+    goal: 20,
+    progress: (s) => s.orders,
+    coins: 2000,
+    xp: 500,
+    cash: 4,
+  },
+  {
+    id: "melancia10",
+    title: "Colha 10 Melancias",
+    goal: 10,
+    progress: (s) => s.harvested.melancia,
+    coins: 3000,
+    xp: 700,
+    cash: 5,
   },
 ];
 export const VISIBLE_MISSIONS = 3;

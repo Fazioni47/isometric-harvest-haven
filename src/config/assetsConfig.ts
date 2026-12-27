@@ -15,7 +15,20 @@
  * - fallbackShape: desenho vetorial simples no lugar do emoji.
  * - fallbackBadge: emoji pequeno sobreposto (ex.: frutos prontos).
  */
-export type AssetShape = "cerca" | "celeiro" | "galinheiro";
+export type AssetShape =
+  | "cerca"
+  | "celeiro"
+  | "galinheiro"
+  | "cenoura_3"
+  | "cenoura_4"
+  | "girassol_3"
+  | "girassol_4"
+  | "melancia_3"
+  | "melancia_4"
+  | "vaca"
+  | "moinho"
+  | "espantalho"
+  | "balao";
 
 export interface AssetDef {
   imageUrl: string | null;
@@ -26,7 +39,15 @@ export interface AssetDef {
   fallbackBadge?: string;
 }
 
-export type CropAssetId = "trigo" | "morango" | "milho" | "tomate" | "abobora";
+export type CropAssetId =
+  | "trigo"
+  | "morango"
+  | "milho"
+  | "cenoura"
+  | "tomate"
+  | "abobora"
+  | "girassol"
+  | "melancia";
 export type CropStage = 1 | 2 | 3 | 4;
 
 export type AssetKey =
@@ -42,6 +63,16 @@ export type AssetKey =
   | "flores"
   | "pinheiro"
   | "cogumelos"
+  | "vaca"
+  | "vaca_leite"
+  | "moinho"
+  | "moinho_farinha"
+  | "espantalho"
+  | "balao"
+  | "vizinho_marta"
+  | "vizinho_tiao"
+  | "vizinho_bia"
+  | "vizinho_chico"
   | "moeda"
   | "nota_verde"
   | "estrela_xp"
@@ -101,7 +132,33 @@ export const ASSETS: Record<AssetKey, AssetDef> = {
   abobora_3: { imageUrl: img("abobora_3"), fallbackEmoji: "🍃", scale: 0.85, offsetY: -10 },
   abobora_4: { imageUrl: img("abobora_4"), fallbackEmoji: "🎃", scale: 0.95, offsetY: -10 },
 
+  // Culturas novas: semente e broto aproveitam desenhos prontos; o resto é vetorial.
+  cenoura_1: { imageUrl: img("cenoura_1") ?? img("tomate_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  cenoura_2: { imageUrl: img("cenoura_2") ?? img("tomate_2"), fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  cenoura_3: { imageUrl: img("cenoura_3"), fallbackEmoji: "🌿", scale: 0.62, offsetY: -12, fallbackShape: "cenoura_3" },
+  cenoura_4: { imageUrl: img("cenoura_4"), fallbackEmoji: "🥕", scale: 0.72, offsetY: -12, fallbackShape: "cenoura_4" },
+  girassol_1: { imageUrl: img("girassol_1") ?? img("tomate_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  girassol_2: { imageUrl: img("girassol_2") ?? img("tomate_2"), fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  girassol_3: { imageUrl: img("girassol_3"), fallbackEmoji: "🌿", scale: 0.6, offsetY: -12, fallbackShape: "girassol_3" },
+  girassol_4: { imageUrl: img("girassol_4"), fallbackEmoji: "🌻", scale: 0.72, offsetY: -12, fallbackShape: "girassol_4" },
+  melancia_1: { imageUrl: img("melancia_1") ?? img("tomate_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  melancia_2: { imageUrl: img("melancia_2") ?? img("tomate_2"), fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  melancia_3: { imageUrl: img("melancia_3"), fallbackEmoji: "🍃", scale: 0.8, offsetY: -12, fallbackShape: "melancia_3" },
+  melancia_4: { imageUrl: img("melancia_4"), fallbackEmoji: "🍉", scale: 0.88, offsetY: -12, fallbackShape: "melancia_4" },
+
   // Estruturas e decorações
+  vaca: { imageUrl: img("vaca"), fallbackEmoji: "🐄", scale: 0.85, offsetY: -12, fallbackShape: "vaca" },
+  vaca_leite: { imageUrl: img("vaca_leite"), fallbackEmoji: "🐄", scale: 0.85, offsetY: -12, fallbackShape: "vaca", fallbackBadge: "🥛" },
+  moinho: { imageUrl: img("moinho"), fallbackEmoji: "🏠", scale: 0.8, offsetY: -14, fallbackShape: "moinho" },
+  moinho_farinha: { imageUrl: img("moinho_farinha"), fallbackEmoji: "🏠", scale: 0.8, offsetY: -14, fallbackShape: "moinho", fallbackBadge: "🍞" },
+  espantalho: { imageUrl: img("espantalho"), fallbackEmoji: "🧍", scale: 0.78, offsetY: -12, fallbackShape: "espantalho" },
+  balao: { imageUrl: img("balao"), fallbackEmoji: "🎈", scale: 1, offsetY: 0, fallbackShape: "balao" },
+
+  // Vizinhos que fazem pedidos
+  vizinho_marta: { imageUrl: img("vizinho_marta"), fallbackEmoji: "👵", scale: 1, offsetY: 0 },
+  vizinho_tiao: { imageUrl: img("vizinho_tiao"), fallbackEmoji: "👨‍🌾", scale: 1, offsetY: 0 },
+  vizinho_bia: { imageUrl: img("vizinho_bia"), fallbackEmoji: "👧", scale: 1, offsetY: 0 },
+  vizinho_chico: { imageUrl: img("vizinho_chico"), fallbackEmoji: "👦", scale: 1, offsetY: 0 },
   cerca: { imageUrl: img("cerca"), fallbackEmoji: "🪵", scale: 0.9, offsetY: -4, fallbackShape: "cerca" },
   arvore: { imageUrl: img("arvore"), fallbackEmoji: "🌳", scale: 1.5, offsetY: -14 },
   arvore_frutos: { imageUrl: img("arvore_frutos"), fallbackEmoji: "🌳", scale: 1.5, offsetY: -14, fallbackBadge: "🍎" },

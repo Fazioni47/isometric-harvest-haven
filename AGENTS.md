@@ -35,6 +35,9 @@ use the editor.
 - Persistence is `localStorage` only (`src/game/storage.ts`), read after mount; timers are stored as timestamps so growth continues while the tab is closed. Why: no backend or login by design.
 - Sprite images are CDN asset pointers in `src/assets/sprites/<assetKey>.asset.json`, picked up by name through the glob in `assetsConfig.ts`; never commit raw image files. Why: swapping a drawing is replacing one pointer, and the repo stays small.
 - Balance values (crops, structures, levels, missions) live only in `src/game/data.ts`.
+- Chance is drawn by the caller and passed in (`harvest(..., roll)`), and orders derive from their number (`makeOrder`). Why: rules stay pure and testable.
+- New save fields need a default in `parseSave`; do not bump `SAVE_VERSION` for them. Why: a version bump discards existing farms.
+- Items without a painted sprite are drawn in `src/components/game/FarmArt.tsx`; adding `<assetKey>.asset.json` replaces the drawing.
 - Sound is synthesized in `src/game/audio.ts` with Web Audio; no audio files.
 
 ## Sitemap architecture

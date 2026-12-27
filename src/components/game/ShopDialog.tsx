@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Lock, Star } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   Dialog,
@@ -13,7 +13,9 @@ import {
   CROP_ORDER,
   STRUCTURES,
   STRUCTURE_ORDER,
+  MASTERY_GOALS,
   formatTime,
+  masteryStars,
   type CropId,
   type StructureId,
 } from "@/game/data";
@@ -34,6 +36,27 @@ interface Props {
   onPickStructure: (id: StructureId) => void;
 }
 
+/** Estrelas de maestria da cultura e quanto falta para a próxima. */
+function Mastery({ harvested }: { harvested: number }) {
+  const stars = masteryStars(harvested);
+  const next = MASTERY_GOALS[stars];
+  return (
+    <div
+      className="mt-1 flex items-center justify-center gap-0.5"
+      title="Cada estrela rende +5% de moedas nesta cultura"
+    >
+      {MASTERY_GOALS.map((goal, i) => (
+        <Star
+          key={goal}
+          aria-hidden="true"
+          className={`size-4 ${i < stars ? "fill-gold text-gold-deep" : "text-border"}`}
+        />
+      ))}
+      <span className="ml-1">{next ? `${harvested}/${next}` : "Mestre!"}</span>
+    </div>
+  );
+}
+
 interface CardProps {
   name: string;
   preview: ReactNode;
@@ -50,10 +73,15 @@ function ItemCard({ name, preview, details, cost, level, state, action, onPick }
   const missing = cost - state.coins;
   return (
     <li
-      className={`flex flex-col items-center gap-1.5 rounded-2xl border-2 border-border bg-secondary p-3 text-center ${
+      className={`relative flex flex-col items-center gap-1.5 rounded-2xl border-2 border-border bg-secondary p-3 text-center ${
         locked ? "opacity-70" : ""
       }`}
     >
+      {!locked && level > 1 && level === state.level && (
+        <span className="glossy absolute -left-1.5 -top-1.5 -rotate-12 rounded-lg border-2 border-ink/40 bg-destructive px-1.5 font-display text-xs font-extrabold text-destructive-foreground">
+          Novo!
+        </span>
+      )}
       <div className="flex h-20 items-end justify-center overflow-hidden">
         <div className={locked ? "grayscale" : ""}>{preview}</div>
       </div>
@@ -81,7 +109,7 @@ function ItemCard({ name, preview, details, cost, level, state, action, onPick }
   );
 }
 
-const GRID_CLASS = "grid grid-cols-2 gap-2.5 sm:grid-cols-3";
+const GRID_CLASS = "mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-3";
 
 export function ShopDialog({
   open,
@@ -127,7 +155,8 @@ export function ShopDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[88dvh] max-w-2xl overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card p-4 sm:p-6">
+      <DialogContent className="max-h-[88dvh] max-w-2xl overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card p-4 pt-10 sm:p-6 sm:pt-12">
+        <div className="awning" aria-hidden="true" />
         <DialogHeader>
           <DialogTitle className="font-display text-3xl font-extrabold">Loja do Sítio</DialogTitle>
           <DialogDescription className="font-bold">
@@ -174,6 +203,7 @@ export function ShopDialog({
                           +{def.coins} <CoinIcon className="size-3.5" /> +{def.xp}
                           <XpIcon className="size-3.5" />
                         </p>
+                        <Mastery harvested={state.stats.harvested[id]} />
                       </>
                     }
                     cost={def.cost}

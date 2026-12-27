@@ -1,4 +1,5 @@
 import type { AssetShape } from "@/config/assetsConfig";
+import { FarmArt } from "./FarmArt";
 
 /** Desenhos vetoriais provisórios, usados enquanto não houver sprite PNG. */
 
@@ -126,6 +127,7 @@ export function PlaceholderArt({ shape }: { shape: AssetShape }) {
       />
     );
   }
+  if (shape !== "galinheiro") return <FarmArt shape={shape} />;
   return (
     <div className="relative">
       <IsoHouse

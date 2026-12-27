@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { toast } from "sonner";
 import {
   BOOST_CASH_COST,
+  COMBO_WINDOW_MS,
   CROPS,
   PLOW_COST,
   STRUCTURES,
@@ -15,15 +16,20 @@ import {
   SAFETY_GIFT,
   STAGE_LABELS,
   boost,
+  canClaimDaily,
+  claimDaily,
   claimMission,
   collect,
+  countReady,
   createInitialState,
   cropProgress,
+  deliverOrder,
   harvest,
   move,
   place,
   plant,
   plow,
+  popBalloon,
   produceProgress,
   refundOf,
   remove,
@@ -31,14 +37,19 @@ import {
   safetyNet,
   sizeOf,
   stageOf,
+  swapOrder,
   tutorialStep,
   type FarmObject,
   type GameState,
   type Result,
 } from "@/game/logic";
 import { clearGame, deliverBackup, loadGame, parseSave, saveGame } from "@/game/storage";
+import { Ambient } from "./Ambient";
+import { ComboMeter } from "./ComboMeter";
+import { DailyDialog } from "./DailyDialog";
 import { Floaters, type Fx } from "./Floaters";
 import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
+import { LevelUpBanner } from "./LevelUpBanner";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type ShopTab } from "./ShopDialog";
@@ -104,6 +115,7 @@ export function FarmGame() {
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [fx, setFx] = useState<Fx[]>([]);
   const fxId = useRef(0);
+  const [dailyOpen, setDailyOpen] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
   // Carrega o progresso salvo (só no navegador) e liga o relógio do jogo.
@@ -112,7 +124,20 @@ export function FarmGame() {
     stateRef.current = loaded;
     setState(loaded);
     setMuted(loaded.muted);
-    setNow(Date.now());
+    const start = Date.now();
+    setNow(start);
+    // Nas primeiras colheitas o presente espera quieto no botão, para não atrapalhar.
+    const started = loaded.tutorialDone || Object.values(loaded.stats.harvested).some((n) => n > 0);
+    if (started && canClaimDaily(loaded, start)) setDailyOpen(true);
+    const waiting = countReady(loaded, start);
+    if (waiting > 0) {
+      toast.success(
+        waiting === 1
+          ? "Bem-vindo de volta! Tem 1 coisa pronta para colher."
+          : `Bem-vindo de volta! Tem ${waiting} coisas prontas para colher.`,
+        { id: "volta" },
+      );
+    }
     const timer = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(timer);
   }, []);
@@ -120,12 +145,6 @@ export function FarmGame() {
   useEffect(() => {
     if (state) setSaveFailed(!saveGame(state));
   }, [state]);
-
-  useEffect(() => {
-    if (levelUp === null) return;
-    const t = window.setTimeout(() => setLevelUp(null), 4500);
-    return () => window.clearTimeout(t);
-  }, [levelUp]);
 
   const apply = useCallback((fn: (s: GameState) => Result): Result => {
     const cur = stateRef.current;
@@ -144,52 +163,72 @@ export function FarmGame() {
     setState(net.state);
     if (res.leveledTo !== null) {
       setLevelUp(res.leveledTo);
-      window.setTimeout(() => sfx.levelUp(), 450);
     }
     return { ...res, state: net.state };
   }, []);
 
-  const spawnGain = useCallback((x: number, y: number, coins: number, xp: number) => {
-    const items: Fx[] = [];
-    const add = (
-      kind: Fx["kind"],
-      tone: Fx["tone"],
-      delay: number,
-      text: string,
-      dx: number,
-      dy: number,
-    ) => {
-      const targetId = tone === "coin" ? "hud-coins" : "hud-xp";
-      const target = center(targetId);
-      fxId.current += 1;
-      items.push({
-        id: fxId.current,
-        kind,
-        tone,
-        delay,
-        text,
-        x: x + dx,
-        y: y + dy,
-        tx: target.x,
-        ty: target.y,
-        targetId,
-      });
-    };
-    if (coins > 0) {
-      const n = Math.min(6, 2 + Math.round(coins / 60));
-      for (let i = 0; i < n; i++) {
-        add("coin", "coin", i * 70, "", (Math.random() - 0.5) * 50, (Math.random() - 0.5) * 24 - 10);
+  const spawnGain = useCallback(
+    (x: number, y: number, coins: number, xp: number, golden = false, showXp = true) => {
+      const items: Fx[] = [];
+      const add = (
+        kind: Fx["kind"],
+        tone: Fx["tone"],
+        delay: number,
+        text: string,
+        dx: number,
+        dy: number,
+      ) => {
+        const targetId = tone === "coin" ? "hud-coins" : "hud-xp";
+        const target = center(targetId);
+        fxId.current += 1;
+        items.push({
+          id: fxId.current,
+          kind,
+          tone,
+          delay,
+          text,
+          big: golden && kind === "text" && tone === "coin",
+          x: x + dx,
+          y: y + dy,
+          tx: target.x,
+          ty: target.y,
+          targetId,
+        });
+      };
+      if (coins > 0) {
+        const n = golden ? 10 : Math.min(6, 2 + Math.round(coins / 60));
+        for (let i = 0; i < n; i++) {
+          add(
+            "coin",
+            "coin",
+            i * 70,
+            "",
+            (Math.random() - 0.5) * 50,
+            (Math.random() - 0.5) * 24 - 10,
+          );
+        }
+        add("text", "coin", 0, golden ? `Dourada! +${coins}` : `+${coins}`, -24, -30);
       }
-      add("text", "coin", 0, `+${coins}`, -24, -30);
-    }
-    if (xp > 0) {
-      for (let i = 0; i < 2; i++) {
-        add("xp", "xp", 180 + i * 110, "", (Math.random() - 0.5) * 50, (Math.random() - 0.5) * 24 - 10);
+      if (xp > 0) {
+        for (let i = 0; i < 2; i++) {
+          add(
+            "xp",
+            "xp",
+            180 + i * 110,
+            "",
+            (Math.random() - 0.5) * 50,
+            (Math.random() - 0.5) * 24 - 10,
+          );
+        }
+        // Em sequência só as estrelas voam, para os textos não se amontoarem.
+        if (showXp) add("text", "xp", 160, `+${xp} XP`, 30, -52);
       }
-      add("text", "xp", 160, `+${xp} XP`, 30, -52);
-    }
-    setFx((list) => [...list, ...items]);
-  }, []);
+      setFx((list) => [...list, ...items]);
+    },
+    [],
+  );
+
+  const closeLevelUp = useCallback(() => setLevelUp(null), []);
 
   const removeFx = useCallback((id: number) => {
     setFx((list) => list.filter((f) => f.id !== id));
@@ -221,6 +260,47 @@ export function FarmGame() {
     if (!movingId) return;
     if (apply((s) => rotate(s, movingId)).ok) sfx.move();
   }, [apply, movingId]);
+
+  /** Colhe uma planta ou coleta uma produção pronta, com som e moedas voando. */
+  const gather = useCallback(
+    (obj: FarmObject, x: number, y: number) => {
+      const t = Date.now();
+      const res = apply((s) =>
+        obj.kind === "plot" ? harvest(s, obj.id, t, Math.random()) : collect(s, obj.id, t),
+      );
+      if (!res.ok) return;
+      if (res.golden) sfx.golden();
+      else sfx.harvest(res.state.combo);
+      spawnGain(x, y, res.coins, res.xp, res.golden, res.state.combo === 1);
+      if (res.mastery && obj.crop) {
+        toast.success(
+          `${CROPS[obj.crop].name}: ${res.mastery}ª estrela de maestria! Rende mais 5% e veio 1 Nota Verde.`,
+        );
+      }
+    },
+    [apply, spawnGain],
+  );
+
+  const canSweep = useCallback(
+    (obj: FarmObject) => {
+      if (tool !== "select" || placing) return false;
+      const t = Date.now();
+      if (obj.kind !== "plot") return produceProgress(obj, t) >= 1;
+      if (obj.crop) return cropProgress(obj, t) >= 1;
+      return !!activeSeed && (stateRef.current?.coins ?? 0) >= CROPS[activeSeed].cost;
+    },
+    [activeSeed, placing, tool],
+  );
+
+  const sweep = useCallback(
+    ({ obj, clientX, clientY }: TileClick) => {
+      if (!obj) return;
+      setPopup(null);
+      if (obj.kind !== "plot" || obj.crop) gather(obj, clientX, clientY);
+      else if (activeSeed && apply((s) => plant(s, obj.id, activeSeed, Date.now())).ok) sfx.plant();
+    },
+    [activeSeed, apply, gather],
+  );
 
   const handleTile = useCallback(
     (info: TileClick) => {
@@ -290,19 +370,11 @@ export function FarmGame() {
           return;
         }
         if (cropProgress(obj, t) >= 1) {
-          const res = apply((s) => harvest(s, obj.id, t));
-          if (res.ok) {
-            sfx.harvest();
-            spawnGain(clientX, clientY, res.coins, res.xp);
-          }
+          gather(obj, clientX, clientY);
           return;
         }
       } else if (STRUCTURES[obj.kind].produce && produceProgress(obj, t) >= 1) {
-        const res = apply((s) => collect(s, obj.id, t));
-        if (res.ok) {
-          sfx.harvest();
-          spawnGain(clientX, clientY, res.coins, res.xp);
-        }
+        gather(obj, clientX, clientY);
         return;
       }
       if (wasOpen !== obj.id) {
@@ -310,7 +382,7 @@ export function FarmGame() {
         setPopup({ id: obj.id, mode: "info" });
       }
     },
-    [activeSeed, apply, movingId, openShop, placing, popup, rotateMoving, spawnGain, tool],
+    [activeSeed, apply, gather, movingId, openShop, placing, popup, rotateMoving, tool],
   );
 
   const pickSeed = (id: CropId) => {
@@ -392,12 +464,39 @@ export function FarmGame() {
     }
   };
 
+  const deliver = (orderId: number, x: number, y: number) => {
+    const res = apply((s) => deliverOrder(s, orderId));
+    if (res.ok) {
+      sfx.mission();
+      spawnGain(x, y, res.coins, res.xp);
+    }
+  };
+
+  const swap = (orderId: number) => {
+    if (apply((s) => swapOrder(s, orderId)).ok) sfx.click();
+  };
+
+  const takeDaily = (x: number, y: number) => {
+    const res = apply((s) => claimDaily(s, Date.now()));
+    if (!res.ok) return;
+    sfx.golden();
+    spawnGain(x, y, res.coins, 0);
+    setDailyOpen(false);
+  };
+
+  const catchBalloon = (x: number, y: number) => {
+    const res = apply(popBalloon);
+    if (!res.ok) return;
+    sfx.golden();
+    spawnGain(x, y, res.coins, res.xp);
+  };
+
   // Atalhos de teclado
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA")) return;
-      if (shopOpen || settingsOpen) return;
+      if (shopOpen || settingsOpen || dailyOpen) return;
       if (e.key === "Escape") cancelModes();
       else if (e.key === "1") chooseTool("select");
       else if (e.key === "2") chooseTool("hoe");
@@ -408,7 +507,7 @@ export function FarmGame() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [cancelModes, chooseTool, openShop, rotateMoving, settingsOpen, shopOpen]);
+  }, [cancelModes, chooseTool, dailyOpen, openShop, rotateMoving, settingsOpen, shopOpen]);
 
   const movingObj = useMemo(
     () => (movingId && state ? (state.objects.find((o) => o.id === movingId) ?? null) : null),
@@ -445,7 +544,9 @@ export function FarmGame() {
       const isPlot = obj.kind === "plot";
       return (
         <Bubble
-          title={isPlot ? "Remover plantação?" : `Vender ${STRUCTURES[obj.kind as StructureId].name}?`}
+          title={
+            isPlot ? "Remover plantação?" : `Vender ${STRUCTURES[obj.kind as StructureId].name}?`
+          }
           sub={isPlot ? "A planta será perdida." : `Você recebe ${refundOf(obj)} moedas.`}
         >
           <div className="mt-2 flex justify-center gap-2">
@@ -553,15 +654,19 @@ export function FarmGame() {
   } else if (activeSeed) {
     hint = (
       <>
-        Plantando: <strong>{CROPS[activeSeed].name}</strong> ({CROPS[activeSeed].cost} moedas) — clique
-        nos canteiros vazios
+        Plantando: <strong>{CROPS[activeSeed].name}</strong> ({CROPS[activeSeed].cost} moedas) —
+        toque ou deslize pelos canteiros
       </>
     );
   }
   const step = tutorialStep(state);
   const tutorial =
     step === "arar"
-      ? { n: 1, text: "Toque na Enxada e depois na grama para arar um canteiro.", tool: "hoe" as Tool }
+      ? {
+          n: 1,
+          text: "Toque na Enxada e depois na grama para arar um canteiro.",
+          tool: "hoe" as Tool,
+        }
       : step === "plantar"
         ? {
             n: 2,
@@ -571,19 +676,15 @@ export function FarmGame() {
         : step === "colher"
           ? {
               n: 3,
-              text: "Quando a planta ficar pronta, toque nela com a Seta para colher.",
+              text: "Quando a planta ficar pronta, toque nela para colher. Com várias prontas, deslize por cima de todas!",
               tool: "select" as Tool,
             }
           : null;
   const canCancel = !!placing || !!movingObj || (tool === "select" && !!activeSeed);
 
-  const unlocked =
-    levelUp === null
-      ? []
-      : [
-          ...Object.values(CROPS).filter((c) => c.level === levelUp),
-          ...Object.values(STRUCTURES).filter((s) => s.level === levelUp),
-        ].map((d) => d.name);
+  const giftReady = canClaimDaily(state, now);
+  // O relógio do jogo pode estar até meio segundo atrás da última colheita.
+  const comboActive = now - state.comboAt <= COMBO_WINDOW_MS;
 
   return (
     <main className="jungle-bg fixed inset-0 overflow-hidden">
@@ -595,11 +696,25 @@ export function FarmGame() {
         pinnedId={popup?.id ?? null}
         pickSprites={!placing && tool !== "hoe" && !(tool === "move" && !!movingId)}
         onTileClick={handleTile}
+        canSweep={canSweep}
+        onSweep={sweep}
         renderBubble={renderBubble}
       />
 
       <TopBar state={state} onSettings={() => setSettingsOpen(true)} onToggleSound={toggleSound} />
-      <MissionsPanel state={state} onClaim={claim} />
+      <Ambient onBalloon={catchBalloon} />
+      {comboActive && <ComboMeter combo={state.combo} comboAt={state.comboAt} />}
+      <MissionsPanel
+        state={state}
+        onClaim={claim}
+        onDeliver={deliver}
+        onSwap={swap}
+        giftReady={giftReady}
+        onGift={() => {
+          sfx.click();
+          setDailyOpen(true);
+        }}
+      />
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[112px]">
         {saveFailed && (
@@ -662,22 +777,9 @@ export function FarmGame() {
         }}
       />
 
-      {levelUp !== null && (
-        <div className="pointer-events-none absolute inset-x-0 top-[22%] z-40 flex justify-center px-4">
-          <button
-            type="button"
-            onClick={() => setLevelUp(null)}
-            className="glossy animate-banner pointer-events-auto rounded-3xl border-4 border-gold-deep bg-gold px-8 py-4 text-center text-foreground"
-          >
-            <div className="font-display text-4xl font-extrabold leading-none">Nível {levelUp}!</div>
-            <div className="mt-1 flex items-center justify-center gap-1.5 text-sm font-extrabold">
-              +1 Nota Verde <CashIcon />
-            </div>
-            {unlocked.length > 0 && (
-              <div className="mt-1 text-sm font-bold">Novidades na loja: {unlocked.join(", ")}</div>
-            )}
-          </button>
-        </div>
+      {/* Espera a sequência acabar para não cobrir a colheita no meio do deslize. */}
+      {levelUp !== null && !comboActive && (
+        <LevelUpBanner key={levelUp} level={levelUp} onClose={closeLevelUp} />
       )}
 
       <ShopDialog
@@ -692,6 +794,13 @@ export function FarmGame() {
         plantMode={!!plantTarget}
         onPickSeed={pickSeed}
         onPickStructure={pickStructure}
+      />
+      <DailyDialog
+        open={dailyOpen}
+        onOpenChange={setDailyOpen}
+        count={state.dailyCount}
+        available={giftReady}
+        onClaim={takeDaily}
       />
       <SettingsDialog
         open={settingsOpen}

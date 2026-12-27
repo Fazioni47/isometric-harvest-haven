@@ -1,11 +1,14 @@
-import { CROPS, STRUCTURES, levelForXp, type CropId } from "./data";
+import { CROPS, NEIGHBORS, STRUCTURES, VISIBLE_ORDERS, levelForXp, type CropId } from "./data";
 import {
   SAVE_VERSION,
   createInitialState,
   emptyStats,
+  fillOrders,
   type FarmObject,
   type GameState,
   type ObjKind,
+  type Order,
+  type OrderItem,
 } from "./logic";
 
 const KEY = "sitio-pe-de-vento:save";
@@ -36,6 +39,30 @@ function parseObject(raw: unknown): FarmObject | null {
   };
 }
 
+const count = (v: unknown, fallback = 0) => Math.max(0, Math.floor(num(v, fallback)));
+
+function parseOrder(raw: unknown): Order | null {
+  if (!raw || typeof raw !== "object") return null;
+  const o = raw as Record<string, unknown>;
+  if (!Array.isArray(o["items"])) return null;
+  const items = o["items"].flatMap((r: unknown): OrderItem[] => {
+    const i = (r ?? {}) as Record<string, unknown>;
+    const crop = i["crop"];
+    if (typeof crop !== "string" || !(crop in CROPS)) return [];
+    const need = Math.max(1, count(i["need"], 1));
+    return [{ crop: crop as CropId, need, have: Math.min(need, count(i["have"])) }];
+  });
+  if (items.length === 0) return null;
+  return {
+    id: count(o["id"]),
+    neighbor: count(o["neighbor"]) % NEIGHBORS.length,
+    items,
+    coins: count(o["coins"]),
+    xp: count(o["xp"]),
+    cash: count(o["cash"]),
+  };
+}
+
 /** Lê um progresso salvo (ou uma cópia guardada). Devolve null se o texto não for uma fazenda válida. */
 export function parseSave(text: string): GameState | null {
   const base = createInitialState();
@@ -49,6 +76,9 @@ export function parseSave(text: string): GameState | null {
     const rawStats = (raw["stats"] ?? {}) as Record<string, unknown>;
     stats.plowed = num(rawStats["plowed"], 0);
     stats.collected = num(rawStats["collected"], 0);
+    stats.golden = count(rawStats["golden"]);
+    stats.bestCombo = count(rawStats["bestCombo"]);
+    stats.orders = count(rawStats["orders"]);
     const harvested = (rawStats["harvested"] ?? {}) as Record<string, unknown>;
     const bought = (rawStats["bought"] ?? {}) as Record<string, unknown>;
     for (const k of Object.keys(stats.harvested) as (keyof typeof stats.harvested)[]) {
@@ -61,7 +91,15 @@ export function parseSave(text: string): GameState | null {
     const claimed = Array.isArray(raw["claimed"])
       ? raw["claimed"].filter((c): c is string => typeof c === "string")
       : [];
-    return {
+    // Fazendas salvas antes dos pedidos chegam sem estes campos e recebem um mural novo.
+    const orders = Array.isArray(raw["orders"])
+      ? raw["orders"]
+          .map(parseOrder)
+          .filter((o): o is Order => o !== null)
+          .slice(0, VISIBLE_ORDERS)
+      : [];
+    const dailyLast = raw["dailyLast"];
+    return fillOrders({
       version: SAVE_VERSION,
       coins: Math.max(0, num(raw["coins"], base.coins)),
       cash: Math.max(0, num(raw["cash"], base.cash)),
@@ -73,7 +111,14 @@ export function parseSave(text: string): GameState | null {
       claimed,
       muted: raw["muted"] === true,
       tutorialDone: raw["tutorialDone"] === true,
-    };
+      combo: count(raw["combo"]),
+      comboAt: count(raw["comboAt"]),
+      orders,
+      nextOrder: Math.max(count(raw["nextOrder"], 1), 1, ...orders.map((o) => o.id + 1)),
+      dailyLast:
+        typeof dailyLast === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dailyLast) ? dailyLast : null,
+      dailyCount: count(raw["dailyCount"]),
+    });
   } catch {
     return null;
   }

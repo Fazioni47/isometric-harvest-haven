@@ -52,6 +52,9 @@ interface Props {
   pinnedId: string | null;
   pickSprites: boolean;
   onTileClick: (info: TileClick) => void;
+  /** Objetos que podem ser colhidos/plantados deslizando o dedo por cima. */
+  canSweep: (obj: FarmObject) => boolean;
+  onSweep: (info: TileClick) => void;
   renderBubble: (obj: FarmObject, pinned: boolean) => ReactNode;
 }
 
@@ -83,6 +86,9 @@ function liftOf(kind: ObjKind): number {
   if (kind === "galinheiro") return 95;
   if (kind === "arvore") return 120;
   if (kind === "pinheiro") return 105;
+  if (kind === "moinho") return 130;
+  if (kind === "espantalho") return 80;
+  if (kind === "vaca") return 65;
   return 50;
 }
 
@@ -256,6 +262,8 @@ export function IsoMap({
   pinnedId,
   pickSprites,
   onTileClick,
+  canSweep,
+  onSweep,
   renderBubble,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -273,6 +281,10 @@ export function IsoMap({
     panY: number;
     moved: boolean;
     pinch: number | null;
+    /** Objetos já trabalhados neste deslize; null quando o gesto move o mapa. */
+    swept: Set<string> | null;
+    lastX: number;
+    lastY: number;
   } | null>(null);
 
   const setView = useCallback((v: View) => {
@@ -378,12 +390,33 @@ export function IsoMap({
     return { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
   };
 
+  /** Trabalha tudo que está no caminho entre o último ponto e o atual. */
+  const sweepTo = (clientX: number, clientY: number) => {
+    const g = gesture.current;
+    if (!g?.swept) return;
+    const dx = clientX - g.lastX;
+    const dy = clientY - g.lastY;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / (HH * viewRef.current.z * 0.6)));
+    for (let i = 0; i <= steps; i++) {
+      const x = g.lastX + (dx * i) / steps;
+      const y = g.lastY + (dy * i) / steps;
+      const p = pick(x, y);
+      if (!p.obj || g.swept.has(p.obj.id) || !canSweep(p.obj)) continue;
+      g.swept.add(p.obj.id);
+      onSweep({ ...p, inBounds: true, clientX: x, clientY: y });
+    }
+    g.lastX = clientX;
+    g.lastY = clientY;
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const v = viewRef.current;
     if (pointers.current.size === 1) {
+      // Começar o deslize sobre algo pronto trabalha a terra; em qualquer outro lugar, move o mapa.
+      const start = pick(e.clientX, e.clientY).obj;
       gesture.current = {
         startX: e.clientX,
         startY: e.clientY,
@@ -391,9 +424,13 @@ export function IsoMap({
         panY: v.y,
         moved: false,
         pinch: null,
+        swept: start && canSweep(start) ? new Set() : null,
+        lastX: e.clientX,
+        lastY: e.clientY,
       };
     } else if (gesture.current) {
       gesture.current.moved = true;
+      gesture.current.swept = null;
       gesture.current.pinch = pinchInfo()?.dist ?? null;
     }
   };
@@ -428,7 +465,8 @@ export function IsoMap({
       g.moved = true;
       setHover(null);
     }
-    if (g.moved) setView({ ...viewRef.current, x: g.panX + dx, y: g.panY + dy });
+    if (g.moved && g.swept) sweepTo(e.clientX, e.clientY);
+    else if (g.moved) setView({ ...viewRef.current, x: g.panX + dx, y: g.panY + dy });
   };
 
   const endPointer = (e: React.PointerEvent<HTMLDivElement>, click: boolean) => {
@@ -459,6 +497,9 @@ export function IsoMap({
         panY: v.y,
         moved: true,
         pinch: null,
+        swept: null,
+        lastX: rest.x,
+        lastY: rest.y,
       };
     }
   };
