@@ -160,6 +160,24 @@ function fenceOf(size: number): Deco[] {
   return out;
 }
 
+/** Mourão de canto, no mesmo tom de madeira da cerca. */
+function CornerPost() {
+  return (
+    <svg width="16" height="52" viewBox="0 0 16 52" className="block" aria-hidden="true">
+      <path
+        d="M2 6 L8 3 L14 6 L14 48 L8 51 L2 48 Z"
+        fill="#a86a33"
+        stroke="#5c3416"
+        strokeWidth="1.2"
+      />
+      <path d="M8 9 L14 6 L14 48 L8 51 Z" fill="#8a5426" />
+      <path d="M2 6 L8 3 L14 6 L8 9 Z" fill="#c98a4b" stroke="#5c3416" strokeWidth="1" />
+      <line x1="4" y1="18" x2="7" y2="20" stroke="#5c3416" strokeWidth="1" opacity="0.6" />
+      <line x1="4" y1="34" x2="7" y2="36" stroke="#5c3416" strokeWidth="1" opacity="0.6" />
+    </svg>
+  );
+}
+
 /** Sombra de contato: tudo que fica em pé parece apoiado na grama. */
 const CONTACT_SHADOW = { filter: "drop-shadow(0px 6px 4px rgba(0,0,0,0.35))" };
 
@@ -307,38 +325,31 @@ const Ground = memo(function Ground({ size }: { size: number }) {
   );
 });
 
+/**
+ * Canteiro cavado no gramado: terra escura com sulcos, sombra por dentro da borda e uma beirada
+ * suave de grama, sem o "bloco" de terra por baixo.
+ */
 function PlotGround({ obj, ready }: { obj: FarmObject; ready: boolean }) {
-  const soil = ASSETS.terra_arada;
-  if (soil.imageUrl) {
-    return ready ? (
-      <polygon
-        points={diamondPoints(obj.col, obj.row, 1, 1, 2)}
-        fill="none"
-        stroke="var(--gold)"
-        strokeWidth="3"
-        strokeLinejoin="round"
-      />
-    ) : null;
-  }
   const t = tileTop(obj.col, obj.row);
   const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, k: number) => ({
     x: a.x + (b.x - a.x) * k,
     y: a.y + (b.y - a.y) * k,
   });
-  const top = { x: t.x, y: t.y + 5 };
-  const right = { x: t.x + HW - 10, y: t.y + HH };
-  const bottom = { x: t.x, y: t.y + HH * 2 - 5 };
-  const left = { x: t.x - HW + 10, y: t.y + HH };
+  const top = { x: t.x, y: t.y + 3 };
+  const right = { x: t.x + HW - 6, y: t.y + HH };
+  const bottom = { x: t.x, y: t.y + HH * 2 - 3 };
+  const left = { x: t.x - HW + 6, y: t.y + HH };
+  const pts = diamondPoints(obj.col, obj.row, 1, 1, 1);
   return (
     <g>
+      <polygon points={pts} fill="#6a4322" />
+      {/* Sombra do lado de cima: a terra fica mais funda que a grama */}
       <polygon
-        points={diamondPoints(obj.col, obj.row, 1, 1, 3)}
-        fill="var(--soil)"
-        stroke="var(--soil-line)"
-        strokeWidth="2"
-        strokeLinejoin="round"
+        points={`${top.x},${top.y} ${right.x},${right.y} ${t.x},${t.y + HH + 5} ${left.x},${left.y}`}
+        fill="#3e2410"
+        opacity="0.35"
       />
-      {[0.25, 0.5, 0.75].map((k) => {
+      {[0.2, 0.4, 0.6, 0.8].map((k) => {
         const a = lerp(top, left, k);
         const b = lerp(right, bottom, k);
         return (
@@ -348,12 +359,22 @@ function PlotGround({ obj, ready }: { obj: FarmObject; ready: boolean }) {
             y1={a.y}
             x2={b.x}
             y2={b.y}
-            stroke="var(--soil-dark)"
-            strokeWidth="3"
+            stroke="#4f3017"
+            strokeWidth="2.5"
             strokeLinecap="round"
+            opacity="0.8"
           />
         );
       })}
+      <polygon
+        points={pts}
+        fill="none"
+        stroke="#9fd04d"
+        strokeWidth="5"
+        strokeLinejoin="round"
+        opacity="0.9"
+        style={{ filter: "blur(1.5px)" }}
+      />
       {ready && (
         <polygon
           points={diamondPoints(obj.col, obj.row, 1, 1, 2)}
@@ -651,7 +672,6 @@ export function IsoMap({
         : canOccupy(state, spot.col, spot.row, ghost.w, ghost.h, ghost.ignoreId)
       : false;
   const ghostBottom = ghost && spot ? tileTop(spot.col + ghost.w, spot.row + ghost.h) : null;
-  const soilAsset = ASSETS.terra_arada;
 
   const bubbleObj = pinnedId
     ? (state.objects.find((o) => o.id === pinnedId) ?? null)
@@ -744,23 +764,6 @@ export function IsoMap({
               />
             )}
           </svg>
-          {soilAsset.imageUrl &&
-            sorted
-              .filter((o) => o.kind === "plot")
-              .map((o) => {
-                const t = tileTop(o.col, o.row);
-                const width = TILE_W * soilAsset.scale;
-                return (
-                  <img
-                    key={o.id}
-                    src={soilAsset.imageUrl ?? ""}
-                    alt=""
-                    draggable={false}
-                    className="pointer-events-none absolute max-w-none select-none"
-                    style={{ left: t.x - width / 2, top: t.y + soilAsset.offsetY, width }}
-                  />
-                );
-              })}
 
           {/* Objetos, do fundo para a frente */}
           {sorted.map((o) => {
@@ -787,7 +790,12 @@ export function IsoMap({
                       className={life ? "animal-idle" : undefined}
                       style={{ ...life?.style, ...(o.kind === "plot" ? {} : CONTACT_SHADOW) }}
                     >
-                      <Sprite assetKey={key} tiles={w} flip={life ? life.flip : o.flip} />
+                      <Sprite
+                        assetKey={key}
+                        tiles={w}
+                        flip={life ? life.flip : o.flip}
+                        sunken={o.kind === "plot"}
+                      />
                     </div>
                   </div>
                 </div>
@@ -795,6 +803,26 @@ export function IsoMap({
             );
           })}
 
+          {/* Mourões nos 4 cantos: a cerca fecha sem vãos */}
+          {(
+            [
+              [0, 0, 6],
+              [state.size, 0, 6],
+              [0, state.size, 6],
+              [state.size, state.size, 12 + 4 * state.size],
+            ] as const
+          ).map(([c, r, z]) => {
+            const p = tileTop(c, r);
+            return (
+              <div
+                key={`mourao${c}_${r}`}
+                className="pointer-events-none absolute"
+                style={{ left: p.x - 8, top: p.y - 46, zIndex: z, ...CONTACT_SHADOW }}
+              >
+                <CornerPost />
+              </div>
+            );
+          })}
           {/* Cerca contínua na borda, com a porteira na frente */}
           {fenceOf(state.size).map((f) => {
             const w = f.w ?? 1;

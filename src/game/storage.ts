@@ -23,6 +23,7 @@ import {
   createInitialState,
   emptyStats,
   fillOrders,
+  newGame,
   sizeOf,
   type FarmObject,
   type GameState,
@@ -205,9 +206,9 @@ export function parseSave(text: string): GameState | null {
 export function loadGame(): GameState {
   try {
     const text = window.localStorage.getItem(KEY);
-    return (text ? parseSave(text) : null) ?? createInitialState();
+    return (text ? parseSave(text) : null) ?? newGame(Date.now());
   } catch {
-    return createInitialState();
+    return newGame(Date.now());
   }
 }
 

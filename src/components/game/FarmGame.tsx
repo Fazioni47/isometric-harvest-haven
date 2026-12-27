@@ -29,7 +29,7 @@ import {
   claimMission,
   collect,
   countReady,
-  createInitialState,
+  newGame,
   cropProgress,
   cycleMs,
   deliverOrder,
@@ -626,7 +626,7 @@ export function FarmGame() {
 
   const reset = () => {
     clearGame();
-    const fresh = createInitialState();
+    const fresh = newGame(Date.now());
     fresh.muted = stateRef.current?.muted ?? false;
     stateRef.current = fresh;
     setState(fresh);

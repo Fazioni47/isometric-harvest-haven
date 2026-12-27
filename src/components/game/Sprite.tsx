@@ -7,16 +7,29 @@ interface SpriteProps {
   /** Quantos quadrados de largura o objeto ocupa (1 ou 2). */
   tiles?: number;
   flip?: boolean;
+  /**
+   * Planta no canteiro: esconde o bloco de terra por baixo do losango, para o canteiro parecer
+   * cavado no gramado. Só vale para as artes novas, que são desenhadas sobre um quadrado.
+   */
+  sunken?: boolean;
 }
 
 const EMOJI_BASE = 42;
+
+/** Recorte que deixa só o que fica acima da metade de baixo do losango (sem as laterais de terra). */
+function sunkenClip(offsetY: number, tiles: number): string {
+  const yb = `calc(100% - ${offsetY}px)`;
+  const yc = `calc(100% - ${offsetY + 24 * tiles}px)`;
+  const hw = 48 * tiles;
+  return `polygon(0 0, 100% 0, 100% ${yc}, calc(50% + ${hw}px) ${yc}, 50% ${yb}, calc(50% - ${hw}px) ${yc}, 0 ${yc})`;
+}
 
 /**
  * Renderizador único de visuais: se houver `imageUrl` no assetsConfig desenha o
  * sprite; caso contrário desenha o visual provisório. A base do desenho fica
  * apoiada na ponta de baixo do losango ocupado.
  */
-export function Sprite({ assetKey, tiles = 1, flip = false }: SpriteProps) {
+export function Sprite({ assetKey, tiles = 1, flip = false, sunken = false }: SpriteProps) {
   const asset = ASSETS[assetKey];
   const transform = `translateY(${asset.offsetY}px) scaleX(${flip ? -1 : 1})`;
   const width = TILE_W * tiles * asset.scale;
@@ -28,7 +41,14 @@ export function Sprite({ assetKey, tiles = 1, flip = false }: SpriteProps) {
         alt=""
         draggable={false}
         className="block max-w-none select-none"
-        style={{ width, height: "auto", transform }}
+        style={{
+          width,
+          height: "auto",
+          transform,
+          ...(sunken && asset.imageUrl.startsWith("/sitio-arte/")
+            ? { clipPath: sunkenClip(asset.offsetY, tiles) }
+            : {}),
+        }}
       />
     );
   }

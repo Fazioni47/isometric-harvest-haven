@@ -50,3 +50,27 @@ describe("expansão de terreno", () => {
     expect(parseSave(serializeSave(big))!.size).toBe(16);
   });
 });
+
+describe("fazenda nova já montada", () => {
+  it("começa com terra arada, trigo pronto, morango crescendo e bichos", async () => {
+    const { newGame, cropProgress, harvest, countReady, tutorialStep } =
+      await import("@/game/logic");
+    const now = 1_000_000;
+    const s = newGame(now);
+    const plots = s.objects.filter((o) => o.kind === "plot");
+    expect(plots).toHaveLength(6);
+    expect(plots.filter((o) => o.crop === "trigo" && cropProgress(o, now) >= 1)).toHaveLength(2);
+    expect(plots.filter((o) => o.crop === "morango" && cropProgress(o, now) < 1)).toHaveLength(2);
+    expect(plots.filter((o) => !o.crop)).toHaveLength(2);
+    expect(s.objects.map((o) => o.kind)).toEqual(
+      expect.arrayContaining(["galinha", "ovelha", "laranjeira", "feno"]),
+    );
+    expect(countReady(s, now)).toBe(2);
+    expect(tutorialStep(s)).toBe("colher");
+    // Não murcha logo no começo, mesmo sem colher.
+    expect(harvest(s, plots[0]!.id, now + 20 * 60 * 1000, 1).ok).toBe(true);
+    expect(s.stats.plowed).toBe(0);
+    expect(new Set(s.objects.map((o) => o.id)).size).toBe(s.objects.length);
+    expect(s.nextId).toBe(s.objects.length + 1);
+  });
+});

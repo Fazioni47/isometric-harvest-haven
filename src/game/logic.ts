@@ -235,6 +235,45 @@ export function createInitialState(): GameState {
   });
 }
 
+/** Tempo de folga antes de qualquer planta da fazenda nova começar a contar para murchar. */
+export const STARTER_GRACE_MS = 30 * 60 * 1000;
+
+/**
+ * Fazenda nova já montada: um bloco 3x2 de terra arada (2 trigos prontos, 2 morangos crescendo e 2
+ * canteiros vazios), uma galinha, uma ovelha, uma laranjeira e um fardo de feno.
+ */
+export function newGame(now: number): GameState {
+  const base = createInitialState();
+  let n = 0;
+  const obj = (kind: ObjKind, col: number, row: number, extra: Partial<FarmObject> = {}) => ({
+    id: `o${++n}`,
+    kind,
+    col,
+    row,
+    flip: false,
+    crop: null,
+    plantedAt: null,
+    lastCollect: kind !== "plot" && STRUCTURES[kind].produce ? now : null,
+    watered: false,
+    ...extra,
+  });
+  const wheat = { crop: "trigo" as const, plantedAt: now - CROPS.trigo.growMs, watered: true };
+  const berry = { crop: "morango" as const, plantedAt: now - CROPS.morango.growMs * 0.4 };
+  const objects: FarmObject[] = [
+    obj("plot", 3, 3, wheat),
+    obj("plot", 4, 3, wheat),
+    obj("plot", 5, 3, berry),
+    obj("plot", 3, 4, berry),
+    obj("plot", 4, 4),
+    obj("plot", 5, 4),
+    obj("galinha", 6, 6),
+    obj("ovelha", 7, 5),
+    obj("laranjeira", 2, 1),
+    obj("feno", 1, 6),
+  ];
+  return { ...base, objects, nextId: n + 1, witherSince: now + STARTER_GRACE_MS };
+}
+
 const fail = (reason: string): Result => ({ ok: false, reason });
 
 function reward(state: GameState, coins: number, xp: number, cash = 0): Result {
