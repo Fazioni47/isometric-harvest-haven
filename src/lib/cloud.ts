@@ -1,44 +1,19 @@
-import { createClient, type Session, type SupabaseClient } from "@supabase/supabase-js";
+import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 // Login and cloud saves use the project's Lovable Cloud database (table public.game_saves,
-// one row per player and game, readable only by its owner). When the build has no
-// database settings the games keep working with saves on the device only.
-const URL = import.meta.env.VITE_SUPABASE_URL;
-const KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-export const cloudConfigured = Boolean(URL && KEY);
-
-let client: SupabaseClient | null = null;
-
-function isNewApiKey(value: string): boolean {
-  return value.startsWith("sb_publishable_") || value.startsWith("sb_secret_");
-}
+// one row per player and game, readable only by its owner), through Lovable's generated
+// client. When the build has no database settings the games keep working with saves on
+// the device only.
+export const cloudConfigured = Boolean(
+  import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+);
 
 /** The browser client, or null on the server or when the database is not configured. */
 export function cloud(): SupabaseClient | null {
   if (!cloudConfigured || typeof window === "undefined") return null;
-  if (!client) {
-    const key = KEY as string;
-    client = createClient(URL as string, key, {
-      global: {
-        // New publishable keys are not JWTs, so they must not be sent as a bearer token.
-        fetch: (input, init) => {
-          const headers = new Headers(
-            typeof Request !== "undefined" && input instanceof Request ? input.headers : undefined,
-          );
-          if (init?.headers) new Headers(init.headers).forEach((v, k) => headers.set(k, v));
-          if (isNewApiKey(key) && headers.get("Authorization") === `Bearer ${key}`) {
-            headers.delete("Authorization");
-          }
-          headers.set("apikey", key);
-          return fetch(input, { ...init, headers });
-        },
-      },
-      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
-    });
-  }
-  return client;
+  return supabase as unknown as SupabaseClient;
 }
 
 export type SessionState = { ready: boolean; session: Session | null };
