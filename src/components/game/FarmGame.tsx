@@ -342,7 +342,7 @@ export function FarmGame() {
       if (res.egg) {
         const egg = EGGS.find((e) => e.tier === res.egg)!;
         const url = ASSETS[`ovo_${egg.tier}`].imageUrl;
-        if (egg.tier === "ouro" || egg.tier === "diamante") sfx.golden();
+        if (egg.tier === "ouro" || egg.tier === "platina") sfx.golden();
         toast.success(
           `${egg.name}! +${egg.coins} moedas e +${egg.xp} XP${egg.cash ? ` e ${egg.cash} Nota Verde` : ""}.`,
           {

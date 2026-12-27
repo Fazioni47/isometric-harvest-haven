@@ -6,6 +6,9 @@ import {
   START_SIZE,
   LEGACY_KIND,
   FUEL_MAX,
+  XP_CURVE,
+  convertLegacyXp,
+  fuelMax,
   HELPS_MAX,
   NEIGHBOR_FARM,
   NEIGHBORS,
@@ -145,7 +148,9 @@ export function parseSave(text: string): GameState | null {
     for (const k of Object.keys(stats.bought) as (keyof typeof stats.bought)[]) {
       stats.bought[k] = num(bought[k], 0);
     }
-    const xp = Math.max(0, num(raw["xp"], 0));
+    const rawXp = Math.max(0, num(raw["xp"], 0));
+    // XP contado na curva antiga é convertido para a nova sem mudar o nível de ninguém.
+    const xp = raw["xpCurve"] === XP_CURVE ? rawXp : convertLegacyXp(rawXp);
     const claimed = Array.isArray(raw["claimed"])
       ? raw["claimed"].filter((c): c is string => typeof c === "string")
       : [];
@@ -179,10 +184,11 @@ export function parseSave(text: string): GameState | null {
       // Fazendas de antes das plantas murcharem começam a contar só a partir de agora.
       witherSince: typeof raw["witherSince"] === "number" ? raw["witherSince"] : Date.now(),
       // Fazendas de antes das máquinas começam com o tanque cheio.
-      fuel: Math.min(FUEL_MAX, count(raw["fuel"], FUEL_MAX)),
+      fuel: Math.min(fuelMax(levelForXp(xp)), count(raw["fuel"], FUEL_MAX)),
       fuelAt: num(raw["fuelAt"], Date.now()),
       neighbor: parseNeighbor(raw["neighbor"]),
       size: parseSize(raw["size"], objects),
+      xpCurve: XP_CURVE,
     });
   } catch {
     return null;

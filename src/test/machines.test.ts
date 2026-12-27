@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CROPS, FUEL_EVERY_MS, FUEL_MAX, PLOW_COST } from "@/game/data";
+import { CROPS, FUEL_EVERY_MS, FUEL_MAX, PLOW_COST, fuelMax, xpForLevel } from "@/game/data";
 import {
   createInitialState,
   fuelNow,
@@ -15,7 +15,12 @@ const ok = (r: Result): GameState => {
   if (!r.ok) throw new Error(r.reason);
   return r.state;
 };
-const farm = (): GameState => ({ ...createInitialState(), coins: 5000, xp: 100_000, level: 10 });
+const farm = (): GameState => ({
+  ...createInitialState(),
+  coins: 5000,
+  xp: xpForLevel(10),
+  level: 10,
+});
 
 describe("máquinas 2x2", () => {
   it("o trator ara os 4 quadrados por 1 de combustível", () => {
@@ -60,7 +65,7 @@ describe("máquinas 2x2", () => {
     expect(s.fuel).toBe(0);
     expect(runMachine(s, "trator", 4, 4, FUEL_EVERY_MS - 1).ok).toBe(false);
     expect(fuelNow(s, FUEL_EVERY_MS * 3).fuel).toBe(3);
-    expect(fuelNow(s, FUEL_EVERY_MS * 100).fuel).toBe(FUEL_MAX);
+    expect(fuelNow(s, FUEL_EVERY_MS * 100).fuel).toBe(fuelMax(s.level));
     s = ok(runMachine(s, "trator", 4, 4, FUEL_EVERY_MS));
     expect(s.fuel).toBe(0);
   });

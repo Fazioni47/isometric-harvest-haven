@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CROPS, DAILY_REWARDS, GOLDEN_MULTIPLIER, VISIBLE_ORDERS } from "@/game/data";
+import {
+  CROPS,
+  DAILY_REWARDS,
+  GOLDEN_MULTIPLIER,
+  VISIBLE_ORDERS,
+  convertLegacyXp,
+} from "@/game/data";
 import {
   canClaimDaily,
   claimDaily,
@@ -30,6 +36,8 @@ const plot = (n: number): FarmObject => ({
 const farm = (plots = 12): GameState => ({
   ...createInitialState(),
   size: 12,
+  // As plantas só começam a contar o tempo para murchar no início do teste.
+  witherSince: 100_000,
   objects: Array.from({ length: plots }, (_, i) => plot(i)),
   nextId: plots + 1,
 });
@@ -132,7 +140,14 @@ describe("fazendas salvas", () => {
       tutorialDone: true,
     };
     const s = parseSave(JSON.stringify(old));
-    expect(s).toMatchObject({ coins: 777, cash: 9, xp: 450, level: 5, claimed: ["arar3"] });
+    // A curva de XP mudou: o nível fica igual e o XP é convertido.
+    expect(s).toMatchObject({
+      coins: 777,
+      cash: 9,
+      xp: convertLegacyXp(450),
+      level: 5,
+      claimed: ["arar3"],
+    });
     expect(s?.objects).toHaveLength(1);
     expect(s?.stats.harvested).toMatchObject({ trigo: 30, melancia: 0 });
     expect(s?.orders).toHaveLength(VISIBLE_ORDERS);

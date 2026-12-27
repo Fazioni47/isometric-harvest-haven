@@ -1,5 +1,5 @@
 import { Settings } from "lucide-react";
-import { FUEL_MAX, titleForLevel, xpForLevel } from "@/game/data";
+import { fuelMax, titleForLevel, xpForLevel } from "@/game/data";
 import type { GameState } from "@/game/logic";
 import { CashIcon, CoinIcon, XpIcon } from "./icons";
 
@@ -15,6 +15,7 @@ interface Props {
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 
 export function TopBar({ state, fuel, fuelNextMs, onSettings, onToggleSound }: Props) {
+  const max = fuelMax(state.level);
   const base = xpForLevel(state.level);
   const need = xpForLevel(state.level + 1) - base;
   const cur = state.xp - base;
@@ -80,11 +81,11 @@ export function TopBar({ state, fuel, fuelNextMs, onSettings, onToggleSound }: P
         </div>
         <div
           id="hud-fuel"
-          aria-label={`Combustível: ${fuel} de ${FUEL_MAX}`}
+          aria-label={`Combustível: ${fuel} de ${max}`}
           title={
-            fuel >= FUEL_MAX
-              ? `Combustível das máquinas: tanque cheio (${FUEL_MAX})`
-              : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${FUEL_MAX})`
+            fuel >= max
+              ? `Combustível das máquinas: tanque cheio (${max})`
+              : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${max})`
           }
           className="glossy-soft flex shrink-0 items-center gap-1 rounded-full border-2 border-bar-deep bg-card px-2 py-1 font-display text-base font-extrabold text-foreground sm:text-lg"
         >

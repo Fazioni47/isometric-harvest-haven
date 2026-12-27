@@ -54,7 +54,7 @@ export const NEW_ART = {
   ovo_bronze: a("ovo_bronze", 1, 0),
   ovo_prata: a("ovo_prata", 1, 0),
   ovo_ouro: a("ovo_ouro", 1, 0),
-  ovo_diamante: a("ovo_diamante", 1, 0),
+  ovo_platina: a("ovo_platina", 1, 0),
   i_prancheta: a("i_prancheta", 1, 0),
   i_vizinho: a("i_vizinho", 1, 0),
   i_presente_aberto: a("i_presente_aberto", 1, 0),

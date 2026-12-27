@@ -70,7 +70,7 @@ describe("galinheiro e estábulo", () => {
       STRUCTURES.pato.produce!.coins;
     expect(res.ok && res.egg).toBe("bronze");
     expect(res.ok && res.coins).toBe(base + EGGS.find((e) => e.tier === "bronze")!.coins);
-    expect(eggFor(0.001)).toBe("diamante");
+    expect(eggFor(0.001)).toBe("platina");
     expect(eggFor(0.05)).toBe("ouro");
     expect(eggFor(0.2)).toBe("prata");
   });

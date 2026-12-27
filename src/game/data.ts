@@ -46,7 +46,7 @@ export const SHELTERS: Partial<Record<StructureId, ShelterDef>> = {
 };
 
 /** Ovo Misterioso do Galinheiro: sorteado a cada coleta com aves dentro. */
-export type EggTier = "bronze" | "prata" | "ouro" | "diamante";
+export type EggTier = "bronze" | "prata" | "ouro" | "platina";
 export const EGGS: {
   tier: EggTier;
   name: string;
@@ -55,17 +55,17 @@ export const EGGS: {
   xp: number;
   cash: number;
 }[] = [
-  { tier: "diamante", name: "Ovo de Diamante", chance: 0.02, coins: 300, xp: 80, cash: 1 },
-  { tier: "ouro", name: "Ovo de Ouro", chance: 0.1, coins: 100, xp: 40, cash: 0 },
-  { tier: "prata", name: "Ovo de Prata", chance: 0.28, coins: 50, xp: 15, cash: 0 },
-  { tier: "bronze", name: "Ovo de Bronze", chance: 0.6, coins: 20, xp: 5, cash: 0 },
+  { tier: "platina", name: "Ovo de Platina", chance: 0.03, coins: 500, xp: 0, cash: 2 },
+  { tier: "ouro", name: "Ovo de Ouro", chance: 0.12, coins: 300, xp: 30, cash: 0 },
+  { tier: "prata", name: "Ovo de Prata", chance: 0.3, coins: 120, xp: 15, cash: 0 },
+  { tier: "bronze", name: "Ovo de Bronze", chance: 0.55, coins: 50, xp: 0, cash: 0 },
 ];
 /** Chance de nascer um Potrinho a cada coleta do Estábulo com cavalos dentro. */
 export const FOAL_CHANCE = 0.15;
 
 /** Visita ao vizinho, o Fazendeiro Zé: ajudas que recarregam com o tempo. */
 export const HELPS_MAX = 5;
-export const HELP_EVERY_MS = 5 * 60 * 1000;
+export const HELP_EVERY_MS = 30_000;
 export const HELP_COINS = 15;
 export const HELP_XP = 5;
 /** Bônus ao completar as 5 ajudas de uma rodada. */
@@ -130,6 +130,8 @@ export const NEIGHBOR_FARM: NeighborPiece[] = [
 
 /** Combustível das máquinas 2x2: cada uso gasta 1 e ele volta sozinho com o tempo. */
 export const FUEL_MAX = 20;
+/** Cada nível acima do 1 aumenta o tanque em 2. */
+export const fuelMax = (level: number) => FUEL_MAX + 2 * Math.max(0, level - 1);
 export const FUEL_EVERY_MS = 6_000;
 
 export type MachineId = "trator" | "semeadeira" | "colheitadeira";
@@ -152,10 +154,9 @@ export const WATER_SPEEDUP = 0.25;
 /** Com uma Caixa-d'água no sítio, o regador adianta mais. */
 export const WATER_SPEEDUP_TANK = 0.35;
 export const WATER_XP = 1;
-/** Depois de pronta, a planta espera este tempo (no mínimo 8 horas) e então murcha. */
-export const WITHER_MIN_MS = 8 * 60 * 60 * 1000;
+/** Depois de pronta, a planta espera 3x o tempo de crescer e então murcha. */
 export const WITHER_FACTOR = 3;
-export const witherAfterMs = (growMs: number) => Math.max(WITHER_MIN_MS, growMs * WITHER_FACTOR);
+export const witherAfterMs = (growMs: number) => growMs * WITHER_FACTOR;
 
 /** Tempo para emendar a próxima colheita e manter a sequência. */
 export const COMBO_WINDOW_MS = 2_500;
@@ -694,10 +695,17 @@ const NEW_STRUCTURES: StructureDef[] = [
 ];
 for (const id of Object.keys(LEGACY_KIND) as BaseStructureId[]) BASE_STRUCTURES[id].hidden = true;
 
-export const STRUCTURES = {
-  ...BASE_STRUCTURES,
-  ...Object.fromEntries(NEW_STRUCTURES.map((def) => [def.id, def])),
-} as Record<StructureId, StructureDef>;
+/** Cada coleta rende 25% do preço de compra: o item se paga em 4 coletas. */
+export const COLLECT_SHARE = 0.25;
+
+export const STRUCTURES = Object.fromEntries(
+  [...Object.values(BASE_STRUCTURES), ...NEW_STRUCTURES].map((def) => [
+    def.id,
+    def.produce
+      ? { ...def, produce: { ...def.produce, coins: Math.round(def.cost * COLLECT_SHARE) } }
+      : def,
+  ]),
+) as Record<StructureId, StructureDef>;
 
 /** Ordem da loja e das estatísticas: por nível e depois por preço. */
 export const STRUCTURE_ORDER: StructureId[] = (Object.keys(STRUCTURES) as StructureId[]).sort(
@@ -705,20 +713,38 @@ export const STRUCTURE_ORDER: StructureId[] = (Object.keys(STRUCTURES) as Struct
 );
 
 // XP total necessário para alcançar cada nível (índice 0 = nível 1).
-const LEVEL_XP = [0, 40, 110, 230, 420, 700, 1100, 1650, 2400, 3400];
-const EXTRA_LEVEL_STEP = 1500;
+/** Curva de XP atual: para passar do nível N para o N+1 são N x 100 de XP. */
+export const XP_CURVE = 2;
 
+/** XP total para chegar ao nível (nível 2: 100, nível 3: 300, nível 4: 600...). */
 export function xpForLevel(level: number): number {
   if (level <= 1) return 0;
-  const last = LEVEL_XP[LEVEL_XP.length - 1] ?? 0;
-  if (level <= LEVEL_XP.length) return LEVEL_XP[level - 1] ?? last;
-  return last + (level - LEVEL_XP.length) * EXTRA_LEVEL_STEP;
+  return (100 * (level - 1) * level) / 2;
 }
 
 export function levelForXp(xp: number): number {
   let level = 1;
   while (xp >= xpForLevel(level + 1)) level++;
   return level;
+}
+
+// Curva antiga, só para converter fazendas salvas antes da revisão sem ninguém cair de nível.
+const LEGACY_LEVEL_XP = [0, 40, 110, 230, 420, 700, 1100, 1650, 2400, 3400];
+const LEGACY_EXTRA_STEP = 1500;
+function legacyXpForLevel(level: number): number {
+  if (level <= 1) return 0;
+  const last = LEGACY_LEVEL_XP[LEGACY_LEVEL_XP.length - 1] ?? 0;
+  if (level <= LEGACY_LEVEL_XP.length) return LEGACY_LEVEL_XP[level - 1] ?? last;
+  return last + (level - LEGACY_LEVEL_XP.length) * LEGACY_EXTRA_STEP;
+}
+
+/** Leva o XP da curva antiga para a nova: mesmo nível e mesma parte do caminho até o próximo. */
+export function convertLegacyXp(xp: number): number {
+  let level = 1;
+  while (xp >= legacyXpForLevel(level + 1)) level++;
+  const base = legacyXpForLevel(level);
+  const frac = (xp - base) / (legacyXpForLevel(level + 1) - base);
+  return xpForLevel(level) + Math.floor(Math.min(0.999, Math.max(0, frac)) * level * 100);
 }
 
 export interface Stats {

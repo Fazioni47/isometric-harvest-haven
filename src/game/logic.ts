@@ -16,6 +16,8 @@ import {
   HELP_XP,
   FUEL_EVERY_MS,
   FUEL_MAX,
+  XP_CURVE,
+  fuelMax,
   MACHINES,
   DAILY_REWARDS,
   GOLDEN_CHANCE,
@@ -113,6 +115,8 @@ export interface GameState {
   neighbor: NeighborVisit;
   /** Lado do terreno em quadrados (cresce com as expansões até 18). */
   size: number;
+  /** Versão da curva de XP em que o XP foi contado. */
+  xpCurve: number;
 }
 
 export interface NeighborVisit {
@@ -224,6 +228,7 @@ export function createInitialState(): GameState {
     fuelAt: 0,
     neighbor: { helps: HELPS_MAX, helpsAt: 0, helpedIds: [] },
     size: START_SIZE,
+    xpCurve: XP_CURVE,
   });
 }
 
@@ -233,10 +238,20 @@ function reward(state: GameState, coins: number, xp: number, cash = 0): Result {
   const newXp = state.xp + xp;
   const newLevel = levelForXp(newXp);
   const gained = Math.max(0, newLevel - state.level);
+  // Subir de nível enche o tanque (que cresce 2 por nível) e as ajudas do vizinho.
+  const refill =
+    gained > 0
+      ? {
+          fuel: fuelMax(newLevel),
+          fuelAt: 0,
+          neighbor: { ...state.neighbor, helps: HELPS_MAX, helpsAt: 0 },
+        }
+      : {};
   return {
     ok: true,
     state: {
       ...state,
+      ...refill,
       coins: state.coins + coins,
       xp: newXp,
       level: newLevel,
@@ -743,16 +758,17 @@ export function claimMission(state: GameState, missionId: string): Result {
 
 /** Combustível de agora, somando as recargas desde a última conta. */
 export function fuelNow(state: GameState, now: number): { fuel: number; fuelAt: number } {
-  if (state.fuel >= FUEL_MAX) return { fuel: FUEL_MAX, fuelAt: now };
+  const max = fuelMax(state.level);
+  if (state.fuel >= max) return { fuel: max, fuelAt: now };
   const gained = Math.max(0, Math.floor((now - state.fuelAt) / FUEL_EVERY_MS));
-  const fuel = Math.min(FUEL_MAX, state.fuel + gained);
-  return { fuel, fuelAt: fuel >= FUEL_MAX ? now : state.fuelAt + gained * FUEL_EVERY_MS };
+  const fuel = Math.min(max, state.fuel + gained);
+  return { fuel, fuelAt: fuel >= max ? now : state.fuelAt + gained * FUEL_EVERY_MS };
 }
 
 /** Milissegundos até o próximo litro (0 com o tanque cheio). */
 export function fuelNextIn(state: GameState, now: number): number {
   const f = fuelNow(state, now);
-  return f.fuel >= FUEL_MAX ? 0 : f.fuelAt + FUEL_EVERY_MS - now;
+  return f.fuel >= fuelMax(state.level) ? 0 : f.fuelAt + FUEL_EVERY_MS - now;
 }
 
 /** Os 4 quadrados que a máquina alcança, a partir do canto de cima (sem sair do mapa). */
@@ -848,7 +864,7 @@ export function runMachine(
   }
   if (count === 0) return fail(lastError || "Nada para fazer aqui.");
   const left = fuelNow(cur, now);
-  const fuelAt = left.fuel >= FUEL_MAX ? now : left.fuelAt;
+  const fuelAt = left.fuel >= fuelMax(cur.level) ? now : left.fuelAt;
   return {
     ok: true,
     state: { ...cur, fuel: left.fuel - 1, fuelAt },
