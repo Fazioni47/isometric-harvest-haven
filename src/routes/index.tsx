@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { FarmGame } from "@/components/game/FarmGame";
+import { FarmEntrance } from "@/components/game/FarmEntrance";
 
 const TITLE = "Sítio Pé de Vento — jogo de fazenda no navegador";
 const DESCRIPTION =
@@ -21,5 +21,5 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  return <FarmGame />;
+  return <FarmEntrance />;
 }

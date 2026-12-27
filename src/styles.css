@@ -302,3 +302,51 @@
     animation: none;
   }
 }
+
+/* A viagem é uma ilustração local: nenhuma imagem ou mapa externo. */
+.journey-screen {
+  --journey-space: oklch(0.2 0.055 255);
+  --journey-horizon: oklch(0.35 0.075 235);
+  --journey-soft: oklch(0.8 0.035 225);
+  position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto;
+  background: radial-gradient(ellipse at 50% 43%, var(--journey-horizon), var(--journey-space) 72%);
+  color: var(--bar-foreground); isolation: isolate;
+}
+.journey-stars { position: absolute; inset: 0; z-index: -1; opacity: .35; background-image: radial-gradient(circle, var(--bar-foreground) 1px, transparent 1.5px), radial-gradient(circle, var(--bar-foreground) 1px, transparent 1.5px); background-size: 89px 113px, 167px 191px; background-position: 12px 35px, 75px 19px; }
+.journey-topline { display: flex; justify-content: space-between; gap: 16px; padding: 26px 36px; font-size: 11px; font-weight: 800; letter-spacing: .18em; color: var(--journey-soft); }
+.journey-topline span:last-child { font-weight: 500; letter-spacing: .03em; }
+.journey-content { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; min-height: calc(100dvh - 78px); justify-content: center; padding: 20px 20px 40px; text-align: center; }
+.journey-eyebrow { display: flex; gap: 8px; align-items: center; font-size: 10px; letter-spacing: .21em; font-weight: 800; color: var(--gold); }
+.journey-eyebrow span { width: 5px; height: 5px; background: var(--gold); border-radius: 50%; }
+.journey-content h1 { margin: 16px 0 10px; font-family: var(--font-display); font-size: clamp(30px, 4vw, 52px); font-weight: 800; line-height: 1.08; }
+.journey-subtitle { color: var(--journey-soft); font-size: 14px; line-height: 1.6; max-width: 430px; }
+.journey-planet-window { position: relative; width: min(440px, 90vw); height: 355px; display: grid; place-items: center; overflow: hidden; margin: 6px 0 8px; }
+.journey-planet { width: 420px; max-width: 100%; transform-origin: center; will-change: transform; }
+.journey-globe { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 25px color-mix(in oklab, var(--sky-top) 25%, transparent)); }
+.journey-orbit-label { position: absolute; bottom: 12px; font-size: 9px; letter-spacing: .15em; font-weight: 800; color: var(--journey-soft); }
+.journey-controls { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 390px; }
+.journey-controls button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; cursor: pointer; font-weight: 800; font-size: 13px; }
+.journey-controls button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
+.journey-primary { width: 100%; padding: 13px 18px; border-radius: 16px; border: 1px solid var(--gold); background: var(--gold); color: var(--ink); box-shadow: 0 5px 25px color-mix(in oklab, var(--gold) 15%, transparent); }
+.journey-primary:disabled { opacity: .6; cursor: default; }
+.journey-secondary { color: var(--bar-foreground); padding: 4px 14px; border-radius: 10px; border: 1px solid color-mix(in oklab, var(--bar-foreground) 20%, transparent); background: color-mix(in oklab, var(--bar-foreground) 5%, transparent); }
+.journey-skip { color: var(--journey-soft); text-decoration: underline; text-underline-offset: 4px; }
+.journey-privacy { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 10px; color: var(--journey-soft); max-width: 420px; margin-top: 14px; }
+.journey-privacy svg { flex-shrink: 0; }
+.journey-status { font-size: 12px; line-height: 1.5; color: var(--journey-soft); }
+.journey-progress { width: 180px; height: 4px; border-radius: 10px; background: color-mix(in oklab, var(--bar-foreground) 15%, transparent); overflow: hidden; }
+.journey-progress span { display: block; height: 100%; background: var(--gold); }
+.journey-clouds { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 25% 70%, var(--bar-foreground) 5%, transparent 65%), radial-gradient(ellipse at 80% 40%, var(--bar-foreground) 15%, transparent 70%); }
+.journey-arriving { background: var(--sky-top); }
+@media (max-width: 600px) {
+  .journey-topline { padding: 19px 20px 8px; justify-content: center; }
+  .journey-topline span:last-child { display: none; }
+  .journey-content { min-height: calc(100dvh - 42px); padding: 18px 20px 24px; }
+  .journey-content h1 { margin-top: 12px; }
+  .journey-subtitle { font-size: 12px; max-width: 300px; }
+  .journey-planet-window { height: 235px; width: 300px; max-width: 90vw; margin: 0 0 6px; }
+  .journey-planet { width: 285px; }
+  .journey-orbit-label { bottom: 3px; font-size: 8px; }
+  .journey-controls { gap: 6px; max-width: 320px; }
+  .journey-privacy { font-size: 9px; margin-top: 8px; }
+}
