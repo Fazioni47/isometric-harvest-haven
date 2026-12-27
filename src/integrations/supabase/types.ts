@@ -14,6 +14,22 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_users: {
+        Row: {
+          created_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       game_saves: {
         Row: {
           data: string
@@ -41,7 +57,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      admin_players: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          day: number
+          email: string
+          fama: number
+          game: string
+          last_sign_in_at: string
+          level: number
+          money: number
+          saved_at: string
+          user_id: string
+        }[]
+      }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      safe_jsonb: { Args: { t: string }; Returns: Json }
     }
     Enums: {
       [_ in never]: never
