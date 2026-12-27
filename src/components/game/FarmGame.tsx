@@ -5,10 +5,12 @@ import {
   BOOST_CASH_COST,
   COMBO_WINDOW_MS,
   CROPS,
+  MACHINES,
   PLOW_COST,
   STRUCTURES,
   formatTime,
   type CropId,
+  type MachineId,
   type StructureId,
 } from "@/game/data";
 import { setMuted, sfx } from "@/game/audio";
@@ -25,8 +27,12 @@ import {
   createInitialState,
   cropProgress,
   deliverOrder,
+  fuelNextIn,
+  fuelNow,
   harvest,
   isWithered,
+  machineCells,
+  machineTargets,
   move,
   needsWater,
   place,
@@ -38,6 +44,7 @@ import {
   remove,
   revive,
   rotate,
+  runMachine,
   safetyNet,
   sizeOf,
   stageOf,
@@ -57,6 +64,7 @@ import { DailyDialog } from "./DailyDialog";
 import { Floaters, type Fx } from "./Floaters";
 import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
 import { LevelUpBanner } from "./LevelUpBanner";
+import { MachineDock } from "./MachineDock";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type ShopTab } from "./ShopDialog";
@@ -107,12 +115,18 @@ const center = (id: string) => {
   return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: 0, y: 0 };
 };
 
+const isMachine = (t: Tool): t is MachineId => t in MACHINES;
+
 export function FarmGame() {
   const [state, setState] = useState<GameState | null>(null);
   const stateRef = useRef<GameState | null>(null);
   const [now, setNow] = useState(0);
   const [tool, setTool] = useState<Tool>("select");
   const [activeSeed, setActiveSeed] = useState<CropId | null>(null);
+  /** Área que a máquina vai trabalhar, escolhida com um toque (no celular, antes de confirmar). */
+  const [machineAt, setMachineAt] = useState<{ col: number; row: number } | null>(null);
+  const [coarse, setCoarse] = useState(false);
+  useEffect(() => setCoarse(window.matchMedia("(pointer: coarse)").matches), []);
   const [placing, setPlacing] = useState<StructureId | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
   const [popup, setPopup] = useState<Popup | null>(null);
@@ -247,6 +261,8 @@ export function FarmGame() {
     setMovingId(null);
     setPopup(null);
     setActiveSeed(null);
+    setMachineAt(null);
+    setTool((t) => (isMachine(t) ? "select" : t));
   }, []);
 
   const chooseTool = useCallback(
@@ -256,6 +272,33 @@ export function FarmGame() {
       setTool(t);
     },
     [cancelModes],
+  );
+
+  const chooseMachine = useCallback(
+    (m: MachineId) => {
+      const cur = stateRef.current;
+      const def = MACHINES[m];
+      if (cur && cur.level < def.level) {
+        sfx.error();
+        toast(`${def.name} libera no nível ${def.level}.`, { id: "aviso" });
+        return;
+      }
+      sfx.click();
+      const seed = activeSeed;
+      const again = tool === m;
+      cancelModes();
+      if (again) return;
+      setTool(m);
+      if (m === "semeadeira") {
+        if (seed) setActiveSeed(seed);
+        else {
+          setPlantTarget(null);
+          setShopTab("sementes");
+          setShopOpen(true);
+        }
+      }
+    },
+    [activeSeed, cancelModes, tool],
   );
 
   const openShop = useCallback((tab: ShopTab, target: string | null) => {
@@ -331,6 +374,32 @@ export function FarmGame() {
           sfx.place();
           if (res.state.coins < STRUCTURES[placing].cost) setPlacing(null);
         }
+        return;
+      }
+
+      if (isMachine(tool)) {
+        if (!info.inBounds) return;
+        const anchor = machineCells(col, row)[0]!;
+        // No celular não há prévia passando o mouse: o primeiro toque mostra a área, o segundo usa.
+        if (info.touch && (machineAt?.col !== anchor.col || machineAt?.row !== anchor.row)) {
+          sfx.click();
+          setMachineAt(anchor);
+          return;
+        }
+        if (tool === "semeadeira" && !activeSeed) {
+          openShop("sementes", null);
+          return;
+        }
+        const res = apply((s) =>
+          runMachine(s, tool, anchor.col, anchor.row, t, { crop: activeSeed, roll: Math.random }),
+        );
+        if (!res.ok) return;
+        if (tool === "trator") sfx.plow();
+        else if (tool === "semeadeira") sfx.plant();
+        else if (res.golden) sfx.golden();
+        else sfx.harvest(res.state.combo);
+        if (res.coins > 0 || res.xp > 0)
+          spawnGain(clientX, clientY, Math.max(0, res.coins), res.xp, res.golden);
         return;
       }
 
@@ -414,10 +483,30 @@ export function FarmGame() {
         setPopup({ id: obj.id, mode: "info" });
       }
     },
-    [activeSeed, apply, gather, movingId, openShop, placing, popup, rotateMoving, tool],
+    [
+      activeSeed,
+      apply,
+      gather,
+      machineAt,
+      movingId,
+      openShop,
+      placing,
+      popup,
+      rotateMoving,
+      spawnGain,
+      tool,
+    ],
   );
 
   const pickSeed = (id: CropId) => {
+    if (tool === "semeadeira") {
+      setShopOpen(false);
+      setPlantTarget(null);
+      setActiveSeed(id);
+      sfx.buy();
+      toast(`Semeadeira com ${CROPS[id].name}: toque nos canteiros arados.`, { id: "aviso" });
+      return;
+    }
     const target = plantTarget;
     setShopOpen(false);
     setPlantTarget(null);
@@ -536,11 +625,23 @@ export function FarmGame() {
       else if (e.key === "4") chooseTool("shovel");
       else if (e.key === "5") chooseTool("move");
       else if (e.key === "6") openShop("sementes", null);
+      else if (e.key === "7") chooseMachine("trator");
+      else if (e.key === "8") chooseMachine("semeadeira");
+      else if (e.key === "9") chooseMachine("colheitadeira");
       else if (e.key.toLowerCase() === "r") rotateMoving();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [cancelModes, chooseTool, dailyOpen, openShop, rotateMoving, settingsOpen, shopOpen]);
+  }, [
+    cancelModes,
+    chooseMachine,
+    chooseTool,
+    dailyOpen,
+    openShop,
+    rotateMoving,
+    settingsOpen,
+    shopOpen,
+  ]);
 
   const movingObj = useMemo(
     () => (movingId && state ? (state.objects.find((o) => o.id === movingId) ?? null) : null),
@@ -556,8 +657,22 @@ export function FarmGame() {
       return { ...sizeOf(movingObj.kind), ignoreId: movingObj.id, assetKey: null };
     }
     if (tool === "hoe") return { w: 1, h: 1, ignoreId: null, assetKey: null };
+    if (isMachine(tool)) {
+      return {
+        w: 2,
+        h: 2,
+        ignoreId: null,
+        assetKey: null,
+        at: machineAt,
+        check: (c: number, r: number) => {
+          const cur = stateRef.current;
+          if (!cur || (tool === "semeadeira" && !activeSeed)) return false;
+          return machineTargets(cur, tool, c, r, Date.now()).length > 0;
+        },
+      };
+    }
     return null;
-  }, [movingObj, placing, tool]);
+  }, [activeSeed, machineAt, movingObj, placing, tool]);
 
   if (!state) {
     return (
@@ -750,6 +865,25 @@ export function FarmGame() {
     );
   } else if (tool === "hoe") {
     hint = <>Clique na grama para arar ({PLOW_COST} moedas por canteiro)</>;
+  } else if (isMachine(tool)) {
+    const def = MACHINES[tool];
+    hint = (
+      <>
+        <strong>{def.name}</strong>
+        {tool === "semeadeira" && activeSeed ? ` com ${CROPS[activeSeed].name}` : ""}: {def.action}{" "}
+        4 canteiros por 1 ⛽.{" "}
+        {coarse ? "Toque para ver a área e toque de novo para usar." : "Clique na área destacada."}
+        {tool === "semeadeira" && (
+          <button
+            type="button"
+            onClick={() => openShop("sementes", null)}
+            className={`${smallBtn} ml-1 bg-tool-shop text-tool-foreground`}
+          >
+            {activeSeed ? "Trocar semente" : "Escolher semente"}
+          </button>
+        )}
+      </>
+    );
   } else if (tool === "water") {
     hint = (
       <>
@@ -788,7 +922,8 @@ export function FarmGame() {
               tool: "select" as Tool,
             }
           : null;
-  const canCancel = !!placing || !!movingObj || (tool === "select" && !!activeSeed);
+  const canCancel =
+    !!placing || !!movingObj || isMachine(tool) || (tool === "select" && !!activeSeed);
 
   const giftReady = canClaimDaily(state, now);
   // O relógio do jogo pode estar até meio segundo atrás da última colheita.
@@ -802,14 +937,22 @@ export function FarmGame() {
         ghost={ghost}
         selectedId={movingId}
         pinnedId={popup?.id ?? null}
-        pickSprites={!placing && tool !== "hoe" && !(tool === "move" && !!movingId)}
+        pickSprites={
+          !placing && tool !== "hoe" && !isMachine(tool) && !(tool === "move" && !!movingId)
+        }
         onTileClick={handleTile}
         canSweep={canSweep}
         onSweep={sweep}
         renderBubble={renderBubble}
       />
 
-      <TopBar state={state} onSettings={() => setSettingsOpen(true)} onToggleSound={toggleSound} />
+      <TopBar
+        state={state}
+        fuel={fuelNow(state, now).fuel}
+        fuelNextMs={fuelNextIn(state, now)}
+        onSettings={() => setSettingsOpen(true)}
+        onToggleSound={toggleSound}
+      />
       <Ambient onBalloon={catchBalloon} />
       {comboActive && <ComboMeter combo={state.combo} comboAt={state.comboAt} />}
       <MissionsPanel
@@ -874,6 +1017,11 @@ export function FarmGame() {
         )}
       </div>
 
+      <MachineDock
+        active={isMachine(tool) ? tool : null}
+        level={state.level}
+        onPick={chooseMachine}
+      />
       <ToolBar
         tool={tool}
         shopOpen={shopOpen}

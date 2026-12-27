@@ -1,9 +1,10 @@
 import { Droplets, MousePointer2, Move, Shovel, Store } from "lucide-react";
 import type { ReactNode } from "react";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
+import type { MachineId } from "@/game/data";
 import { HoeIcon } from "./icons";
 
-export type Tool = "select" | "hoe" | "water" | "shovel" | "move";
+export type Tool = "select" | "hoe" | "water" | "shovel" | "move" | MachineId;
 
 interface Props {
   tool: Tool;

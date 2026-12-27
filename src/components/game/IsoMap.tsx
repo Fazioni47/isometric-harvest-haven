@@ -37,6 +37,8 @@ export interface TileClick {
   obj: FarmObject | null;
   clientX: number;
   clientY: number;
+  /** Toque de dedo (sem o mouse passando por cima para mostrar a prévia antes). */
+  touch?: boolean;
 }
 
 export interface Ghost {
@@ -44,6 +46,10 @@ export interface Ghost {
   h: number;
   ignoreId: string | null;
   assetKey: AssetKey | null;
+  /** Quando existe, diz se o lugar serve (no lugar de "está livre"). */
+  check?: (col: number, row: number) => boolean;
+  /** Onde mostrar a prévia quando não há mouse por cima (toque no celular). */
+  at?: { col: number; row: number } | null;
 }
 
 interface Props {
@@ -494,6 +500,7 @@ export function IsoMap({
           inBounds: inBounds(p.col, p.row),
           clientX: e.clientX,
           clientY: e.clientY,
+          touch: e.pointerType !== "mouse",
         });
       }
       return;
@@ -517,11 +524,22 @@ export function IsoMap({
   };
 
   const sorted = [...state.objects].sort((a, b) => depthOf(a) - depthOf(b));
+  const rawSpot = hover ?? ghost?.at ?? null;
+  // As máquinas não saem do mapa: perto da borda a área encosta nela.
+  const spot =
+    rawSpot && ghost?.check
+      ? {
+          col: Math.max(0, Math.min(rawSpot.col, GRID - ghost.w)),
+          row: Math.max(0, Math.min(rawSpot.row, GRID - ghost.h)),
+        }
+      : rawSpot;
   const ghostValid =
-    ghost && hover
-      ? canOccupy(state, hover.col, hover.row, ghost.w, ghost.h, ghost.ignoreId)
+    ghost && spot
+      ? ghost.check
+        ? ghost.check(spot.col, spot.row)
+        : canOccupy(state, spot.col, spot.row, ghost.w, ghost.h, ghost.ignoreId)
       : false;
-  const ghostBottom = ghost && hover ? tileTop(hover.col + ghost.w, hover.row + ghost.h) : null;
+  const ghostBottom = ghost && spot ? tileTop(spot.col + ghost.w, spot.row + ghost.h) : null;
   const soilAsset = ASSETS.terra_arada;
 
   const bubbleObj = pinnedId
@@ -670,7 +688,7 @@ export function IsoMap({
           })}
 
           {/* Pré-visualização de onde o objeto vai ficar */}
-          {ghost && hover && (
+          {ghost && spot && (
             <svg
               width={WORLD_W}
               height={WORLD_H}
@@ -679,7 +697,7 @@ export function IsoMap({
               aria-hidden="true"
             >
               <polygon
-                points={diamondPoints(hover.col, hover.row, ghost.w, ghost.h, 1)}
+                points={diamondPoints(spot.col, spot.row, ghost.w, ghost.h, 1)}
                 fill={ghostValid ? "var(--valid)" : "var(--invalid)"}
                 fillOpacity="0.45"
                 stroke={ghostValid ? "var(--valid)" : "var(--invalid)"}
@@ -688,7 +706,7 @@ export function IsoMap({
               />
             </svg>
           )}
-          {ghost && hover && !ghostValid && ASSETS.i_proibido.imageUrl && ghostBottom && (
+          {ghost && spot && !ghostValid && ASSETS.i_proibido.imageUrl && ghostBottom && (
             <img
               src={ASSETS.i_proibido.imageUrl}
               alt=""

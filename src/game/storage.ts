@@ -1,4 +1,12 @@
-import { CROPS, NEIGHBORS, STRUCTURES, VISIBLE_ORDERS, levelForXp, type CropId } from "./data";
+import {
+  CROPS,
+  FUEL_MAX,
+  NEIGHBORS,
+  STRUCTURES,
+  VISIBLE_ORDERS,
+  levelForXp,
+  type CropId,
+} from "./data";
 import {
   SAVE_VERSION,
   createInitialState,
@@ -122,6 +130,9 @@ export function parseSave(text: string): GameState | null {
       dailyCount: count(raw["dailyCount"]),
       // Fazendas de antes das plantas murcharem começam a contar só a partir de agora.
       witherSince: typeof raw["witherSince"] === "number" ? raw["witherSince"] : Date.now(),
+      // Fazendas de antes das máquinas começam com o tanque cheio.
+      fuel: Math.min(FUEL_MAX, count(raw["fuel"], FUEL_MAX)),
+      fuelAt: num(raw["fuelAt"], Date.now()),
     });
   } catch {
     return null;

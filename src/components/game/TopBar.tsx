@@ -1,17 +1,20 @@
 import { Settings, Volume2, VolumeX } from "lucide-react";
-import { titleForLevel, xpForLevel } from "@/game/data";
+import { FUEL_MAX, titleForLevel, xpForLevel } from "@/game/data";
 import type { GameState } from "@/game/logic";
 import { CashIcon, CoinIcon, XpIcon } from "./icons";
 
 interface Props {
   state: GameState;
+  /** Combustível de agora (já somadas as recargas) e quanto falta para o próximo. */
+  fuel: number;
+  fuelNextMs: number;
   onSettings: () => void;
   onToggleSound: () => void;
 }
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 
-export function TopBar({ state, onSettings, onToggleSound }: Props) {
+export function TopBar({ state, fuel, fuelNextMs, onSettings, onToggleSound }: Props) {
   const base = xpForLevel(state.level);
   const need = xpForLevel(state.level + 1) - base;
   const cur = state.xp - base;
@@ -59,7 +62,8 @@ export function TopBar({ state, onSettings, onToggleSound }: Props) {
                 data-testid="hud-xp-texto"
                 className="text-outline absolute inset-0 flex items-center justify-center whitespace-nowrap text-[10px] font-extrabold leading-none"
               >
-                {cur}/{need}<span className="ml-1 hidden sm:inline">XP</span>
+                {cur}/{need}
+                <span className="ml-1 hidden sm:inline">XP</span>
               </span>
             </div>
           </div>
@@ -73,6 +77,19 @@ export function TopBar({ state, onSettings, onToggleSound }: Props) {
         >
           <CoinIcon />
           <span data-testid="hud-moedas">{fmt(state.coins)}</span>
+        </div>
+        <div
+          id="hud-fuel"
+          aria-label={`Combustível: ${fuel} de ${FUEL_MAX}`}
+          title={
+            fuel >= FUEL_MAX
+              ? `Combustível das máquinas: tanque cheio (${FUEL_MAX})`
+              : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${FUEL_MAX})`
+          }
+          className="glossy-soft flex shrink-0 items-center gap-1 rounded-full border-2 border-bar-deep bg-card px-2 py-1 font-display text-base font-extrabold text-foreground sm:text-lg"
+        >
+          <span aria-hidden="true">⛽</span>
+          <span data-testid="hud-combustivel">{fuel}</span>
         </div>
         <div
           id="hud-cash"

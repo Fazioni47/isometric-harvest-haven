@@ -6,6 +6,9 @@ import {
   COMBO_WINDOW_MS,
   CROPS,
   CROP_ORDER,
+  FUEL_EVERY_MS,
+  FUEL_MAX,
+  MACHINES,
   DAILY_REWARDS,
   GOLDEN_CHANCE,
   GOLDEN_MULTIPLIER,
@@ -27,6 +30,7 @@ import {
   witherAfterMs,
   masteryStars,
   type CropId,
+  type MachineId,
   type Stats,
   type StructureId,
 } from "./data";
@@ -87,6 +91,9 @@ export interface GameState {
    * plantas murcharem recebem a hora em que foram abertas, para nada murchar de uma vez.
    */
   witherSince: number;
+  /** Combustível das máquinas e a hora de onde conta a próxima recarga. */
+  fuel: number;
+  fuelAt: number;
 }
 
 export type Result =
@@ -99,6 +106,8 @@ export type Result =
       golden?: boolean;
       /** Estrela de maestria conquistada nesta colheita. */
       mastery?: number;
+      /** Quantos canteiros a máquina trabalhou. */
+      count?: number;
     }
   | { ok: false; reason: string };
 
@@ -177,6 +186,8 @@ export function createInitialState(): GameState {
     dailyLast: null,
     dailyCount: 0,
     witherSince: 0,
+    fuel: FUEL_MAX,
+    fuelAt: 0,
   });
 }
 
@@ -541,6 +552,122 @@ export function claimMission(state: GameState, missionId: string): Result {
     mission.xp,
     mission.cash,
   );
+}
+
+/** Combustível de agora, somando as recargas desde a última conta. */
+export function fuelNow(state: GameState, now: number): { fuel: number; fuelAt: number } {
+  if (state.fuel >= FUEL_MAX) return { fuel: FUEL_MAX, fuelAt: now };
+  const gained = Math.max(0, Math.floor((now - state.fuelAt) / FUEL_EVERY_MS));
+  const fuel = Math.min(FUEL_MAX, state.fuel + gained);
+  return { fuel, fuelAt: fuel >= FUEL_MAX ? now : state.fuelAt + gained * FUEL_EVERY_MS };
+}
+
+/** Milissegundos até o próximo litro (0 com o tanque cheio). */
+export function fuelNextIn(state: GameState, now: number): number {
+  const f = fuelNow(state, now);
+  return f.fuel >= FUEL_MAX ? 0 : f.fuelAt + FUEL_EVERY_MS - now;
+}
+
+/** Os 4 quadrados que a máquina alcança, a partir do canto de cima (sem sair do mapa). */
+export function machineCells(col: number, row: number): { col: number; row: number }[] {
+  const c = Math.max(0, Math.min(GRID_SIZE - 2, col));
+  const r = Math.max(0, Math.min(GRID_SIZE - 2, row));
+  return [
+    { col: c, row: r },
+    { col: c + 1, row: r },
+    { col: c, row: r + 1 },
+    { col: c + 1, row: r + 1 },
+  ];
+}
+
+/** Quadrados (dos 4) em que a máquina tem o que fazer agora. */
+export function machineTargets(
+  state: GameState,
+  machine: MachineId,
+  col: number,
+  row: number,
+  now: number,
+): { col: number; row: number }[] {
+  return machineCells(col, row).filter(({ col: c, row: r }) => {
+    const o = objectAt(state, c, r);
+    if (machine === "trator") return !o;
+    if (!o || o.kind !== "plot") return false;
+    if (machine === "semeadeira") return !o.crop;
+    return !!o.crop && cropProgress(o, now) >= 1 && !isWithered(o, now, state.witherSince);
+  });
+}
+
+/**
+ * Usa uma máquina nos 4 canteiros de uma vez, gastando 1 de combustível. Cada canteiro custa o
+ * mesmo que o trabalho à mão (arar, semente); para quando as moedas acabam.
+ */
+export function runMachine(
+  state: GameState,
+  machine: MachineId,
+  col: number,
+  row: number,
+  now: number,
+  options: { crop?: CropId | null; roll?: () => number } = {},
+): Result {
+  const def = MACHINES[machine];
+  if (state.level < def.level) return fail(`${def.name} libera no nível ${def.level}.`);
+  const tank = fuelNow(state, now);
+  if (tank.fuel < 1) return fail("Sem combustível. Espere encher um pouco.");
+  const crop = options.crop ?? null;
+  if (machine === "semeadeira") {
+    if (!crop) return fail("Escolha a semente da Semeadeira.");
+    if (state.level < CROPS[crop].level)
+      return fail(`${CROPS[crop].name} libera no nível ${CROPS[crop].level}.`);
+  }
+  const targets = machineTargets(state, machine, col, row, now);
+  if (targets.length === 0) {
+    const what =
+      machine === "trator"
+        ? "grama livre para arar"
+        : machine === "semeadeira"
+          ? "canteiro vazio para plantar"
+          : "planta pronta para colher";
+    return fail(`Não há ${what} nesses 4 quadrados.`);
+  }
+  let cur = state;
+  let coins = 0;
+  let xp = 0;
+  let count = 0;
+  let golden = false;
+  let mastery: number | undefined;
+  let lastError = "";
+  for (const { col: c, row: r } of targets) {
+    const obj = objectAt(cur, c, r);
+    const res =
+      machine === "trator"
+        ? plow(cur, c, r)
+        : machine === "semeadeira"
+          ? plant(cur, obj?.id ?? "", crop as CropId, now)
+          : harvest(cur, obj?.id ?? "", now, options.roll ? options.roll() : 1);
+    if (!res.ok) {
+      lastError = res.reason;
+      break;
+    }
+    cur = res.state;
+    coins += res.coins;
+    xp += res.xp;
+    count += 1;
+    golden ||= !!res.golden;
+    if (res.mastery) mastery = res.mastery;
+  }
+  if (count === 0) return fail(lastError || "Nada para fazer aqui.");
+  const left = fuelNow(cur, now);
+  const fuelAt = left.fuel >= FUEL_MAX ? now : left.fuelAt;
+  return {
+    ok: true,
+    state: { ...cur, fuel: left.fuel - 1, fuelAt },
+    coins,
+    xp,
+    leveledTo: cur.level > state.level ? cur.level : null,
+    golden,
+    count,
+    ...(mastery ? { mastery } : {}),
+  };
 }
 
 export const orderReady = (order: Order) => order.items.every((i) => i.have >= i.need);

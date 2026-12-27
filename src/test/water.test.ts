@@ -87,7 +87,7 @@ describe("plantas murchas", () => {
   it("fazendas antigas não murcham tudo de uma vez ao abrir", () => {
     const { s } = wheat();
     const old = JSON.parse(serializeSave(s)) as Record<string, unknown>;
-    delete old.witherSince;
+    delete old["witherSince"];
     const before = Date.now();
     const loaded = parseSave(JSON.stringify(old))!;
     expect(loaded.witherSince).toBeGreaterThanOrEqual(before);

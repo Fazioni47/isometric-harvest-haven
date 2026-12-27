@@ -8,6 +8,25 @@ export const START_CASH = 5;
 export const BOOST_CASH_COST = 1;
 export const BARN_BONUS = 0.1;
 
+/** Combustível das máquinas 2x2: cada uso gasta 1 e ele volta sozinho com o tempo. */
+export const FUEL_MAX = 20;
+export const FUEL_EVERY_MS = 6_000;
+
+export type MachineId = "trator" | "semeadeira" | "colheitadeira";
+export interface MachineDef {
+  id: MachineId;
+  name: string;
+  level: number;
+  /** O que faz nos 4 canteiros. */
+  action: string;
+}
+export const MACHINES: Record<MachineId, MachineDef> = {
+  trator: { id: "trator", name: "Trator", level: 2, action: "ara" },
+  semeadeira: { id: "semeadeira", name: "Semeadeira", level: 3, action: "planta" },
+  colheitadeira: { id: "colheitadeira", name: "Colheitadeira", level: 4, action: "colhe" },
+};
+export const MACHINE_ORDER: MachineId[] = ["trator", "semeadeira", "colheitadeira"];
+
 /** Regar uma planta que está crescendo adianta parte do tempo (uma vez por plantio). */
 export const WATER_SPEEDUP = 0.25;
 /** Com uma Caixa-d'água no sítio, o regador adianta mais. */
