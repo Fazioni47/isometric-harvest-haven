@@ -110,7 +110,7 @@ export function NeighborView({ state, now, onHelp }: Props) {
       />
       <aside
         aria-label="Fazenda do Fazendeiro Zé"
-        className="pointer-events-none absolute left-2 top-[124px] z-20 w-56 sm:left-3 sm:top-[100px] sm:w-64"
+        className="pointer-events-none absolute left-2 top-[calc(124px+env(safe-area-inset-top))] z-20 w-56 sm:left-3 sm:top-[calc(100px+env(safe-area-inset-top))] sm:w-64"
       >
         <div className="glossy pointer-events-auto flex items-center gap-2 rounded-2xl border-2 border-wood-dark bg-card p-2 shadow-lg">
           {ASSETS.ze.imageUrl && (

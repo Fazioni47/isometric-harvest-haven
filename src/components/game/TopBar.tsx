@@ -73,7 +73,7 @@ export function TopBar({
     "hud-text flex items-center gap-1 font-display text-lg font-black text-white sm:text-2xl";
 
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2 sm:p-3">
+    <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <div className="flex items-center" title={titleForLevel(state.level)}>

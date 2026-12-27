@@ -13,6 +13,10 @@ import { useEffect, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
+import { InstallTip } from "@/components/InstallTip";
+import { appHead } from "@/lib/pwa";
+import { currentHost } from "@/lib/host";
+import { siteForHost } from "@/lib/site";
 
 function NotFoundComponent() {
   return (
@@ -76,36 +80,49 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   staticData: { sitemap: false },
-  head: () => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
-      { title: "Sítio Pé de Vento — jogo de fazenda" },
-      { name: "description", content: "Are, plante e colha na sua fazenda isométrica. Jogo de navegador original, grátis e sem cadastro." },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Sítio Pé de Vento — jogo de fazenda" },
-      { property: "og:description", content: "Are, plante e colha na sua fazenda isométrica. Jogo de navegador original, grátis e sem cadastro." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
-    ],
-    links: [
-      {
-        rel: "stylesheet",
-        href: appCss,
-      },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap",
-      },
-    ],
-  }),
+  head: () => {
+    const app = appHead(siteForHost(currentHost()));
+    return {
+      // Replace these placeholders with the app's name and description when first building the app.
+      // Each content route, / included, must still set its own head(). Never add og:image or
+      // twitter:image here: every page without its own would inherit the root's preview image.
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
+        { title: "Sítio Pé de Vento — jogo de fazenda" },
+        {
+          name: "description",
+          content:
+            "Are, plante e colha na sua fazenda isométrica. Jogo de navegador original, grátis e sem cadastro.",
+        },
+        { name: "author", content: "Lovable" },
+        { property: "og:title", content: "Sítio Pé de Vento — jogo de fazenda" },
+        {
+          property: "og:description",
+          content:
+            "Are, plante e colha na sua fazenda isométrica. Jogo de navegador original, grátis e sem cadastro.",
+        },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+        { name: "twitter:site", content: "@Lovable" },
+        ...app.meta,
+      ],
+      links: [
+        {
+          rel: "stylesheet",
+          href: appCss,
+        },
+        { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap",
+        },
+        ...app.links,
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -134,6 +151,7 @@ function RootComponent() {
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
       <Toaster position="top-center" offset={84} />
+      <InstallTip />
     </QueryClientProvider>
   );
 }

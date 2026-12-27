@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as FazioniRouteImport } from './routes/fazioni'
+import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SitioRouteImport } from './routes/sitio'
@@ -25,6 +26,11 @@ const IndexRoute = IndexRouteImport.update({
 const FazioniRoute = FazioniRouteImport.update({
   id: '/fazioni',
   path: '/fazioni',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
+  id: '/manifest.webmanifest',
+  path: '/manifest.webmanifest',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PainelRoute = PainelRouteImport.update({
@@ -56,6 +62,7 @@ const ApiMercadopagoWebhookRoute = ApiMercadopagoWebhookRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/fazioni': typeof FazioniRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/painel': typeof PainelRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sitio': typeof SitioRoute
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/fazioni': typeof FazioniRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/painel': typeof PainelRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sitio': typeof SitioRoute
@@ -75,6 +83,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/fazioni': typeof FazioniRoute
+  '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/painel': typeof PainelRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sitio': typeof SitioRoute
@@ -86,6 +95,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/fazioni'
+    | '/manifest.webmanifest'
     | '/painel'
     | '/sitemap.xml'
     | '/sitio'
@@ -95,6 +105,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/fazioni'
+    | '/manifest.webmanifest'
     | '/painel'
     | '/sitemap.xml'
     | '/sitio'
@@ -104,6 +115,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/fazioni'
+    | '/manifest.webmanifest'
     | '/painel'
     | '/sitemap.xml'
     | '/sitio'
@@ -114,6 +126,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   FazioniRoute: typeof FazioniRoute
+  ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   PainelRoute: typeof PainelRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SitioRoute: typeof SitioRoute
@@ -135,6 +148,13 @@ declare module '@tanstack/react-router' {
       path: '/fazioni'
       fullPath: '/fazioni'
       preLoaderRoute: typeof FazioniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/manifest.webmanifest': {
+      id: '/manifest.webmanifest'
+      path: '/manifest.webmanifest'
+      fullPath: '/manifest.webmanifest'
+      preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/painel': {
@@ -178,6 +198,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   FazioniRoute: FazioniRoute,
+  ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   PainelRoute: PainelRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SitioRoute: SitioRoute,
