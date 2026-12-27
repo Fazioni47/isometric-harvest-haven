@@ -69,6 +69,8 @@ export const NEW_ART = {
   caixa_dagua: a("caixa_dagua", 1.007, 10),
   casa: a("casa", 1.003, 19),
   trator: a("trator", 0.95, -14),
+  // Arte enviada à parte pelo Guilherme (27/12/2026), só com o fundo branco removido.
+  semeadeira: a("semeadeira", 1.1, -14),
   colheitadeira: a("colheitadeira", 0.95, -20),
   barraca_feira: a("barraca_feira", 1.005, 10),
   poco: a("poco", 1.006, 10),

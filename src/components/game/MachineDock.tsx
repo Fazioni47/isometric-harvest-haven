@@ -8,10 +8,9 @@ interface Props {
   onPick: (machine: MachineId) => void;
 }
 
-/** A Semeadeira não tem desenho próprio: é o trator pintado de verde. */
-const LOOK: Record<MachineId, { art: string | null; filter?: string }> = {
+const LOOK: Record<MachineId, { art: string | null }> = {
   trator: { art: ASSETS.trator.imageUrl },
-  semeadeira: { art: ASSETS.trator.imageUrl, filter: "hue-rotate(105deg) saturate(1.1)" },
+  semeadeira: { art: ASSETS.semeadeira.imageUrl },
   colheitadeira: { art: ASSETS.colheitadeira.imageUrl },
 };
 
@@ -46,7 +45,6 @@ export function MachineDock({ active, level, onPick }: Props) {
                 alt=""
                 draggable={false}
                 className={`h-8 w-full object-contain sm:h-10 ${locked ? "grayscale" : ""}`}
-                style={look.filter && !locked ? { filter: look.filter } : undefined}
               />
             ) : (
               <span className="h-8 sm:h-10" />

@@ -92,6 +92,7 @@ export type BuildingId =
   | "casa"
   | "estabulo"
   | "trator"
+  | "semeadeira"
   | "colheitadeira";
 export type DecorId =
   | "cerca_branca"
@@ -513,6 +514,7 @@ const NEW_STRUCTURES: StructureDef[] = [
   building("estabulo", "Estábulo", "Ocupa 2x2. Junta", "Fardos de feno", 900, 4, 225, 42, 130, 2),
   building("casa", "Casa do Sítio", "Ocupa 2x2. A vovó assa", "Bolos", 1000, 3, 250, 45, 140, 2),
   building("trator", "Trator", "Faz", "Fretes", 1500, 5, 375, 65, 180),
+  building("semeadeira", "Semeadeira", "Separa", "Sacos de semente", 1700, 5, 425, 75, 200),
   building(
     "colheitadeira",
     "Colheitadeira",

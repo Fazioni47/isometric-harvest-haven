@@ -662,7 +662,8 @@ export function FarmGame() {
         w: 2,
         h: 2,
         ignoreId: null,
-        assetKey: null,
+        // A máquina aparece, meio transparente, sobre os 4 quadrados que vai trabalhar.
+        assetKey: tool,
         at: machineAt,
         check: (c: number, r: number) => {
           const cur = stateRef.current;
