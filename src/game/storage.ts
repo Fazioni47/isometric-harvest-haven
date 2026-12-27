@@ -36,13 +36,12 @@ function parseObject(raw: unknown): FarmObject | null {
   };
 }
 
-export function loadGame(): GameState {
+/** Lê um progresso salvo (ou uma cópia guardada). Devolve null se o texto não for uma fazenda válida. */
+export function parseSave(text: string): GameState | null {
   const base = createInitialState();
   try {
-    const text = window.localStorage.getItem(KEY);
-    if (!text) return base;
     const raw = JSON.parse(text) as Record<string, unknown>;
-    if (!raw || typeof raw !== "object" || raw["version"] !== SAVE_VERSION) return base;
+    if (!raw || typeof raw !== "object" || raw["version"] !== SAVE_VERSION) return null;
     const objects = Array.isArray(raw["objects"])
       ? raw["objects"].map(parseObject).filter((o): o is FarmObject => o !== null)
       : [];
@@ -73,18 +72,55 @@ export function loadGame(): GameState {
       stats,
       claimed,
       muted: raw["muted"] === true,
+      tutorialDone: raw["tutorialDone"] === true,
     };
   } catch {
-    return base;
+    return null;
   }
 }
 
-export function saveGame(state: GameState): void {
+export function loadGame(): GameState {
+  try {
+    const text = window.localStorage.getItem(KEY);
+    return (text ? parseSave(text) : null) ?? createInitialState();
+  } catch {
+    return createInitialState();
+  }
+}
+
+/** Devolve false quando o navegador não deixa salvar (sem espaço ou armazenamento bloqueado). */
+export function saveGame(state: GameState): boolean {
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // Sem espaço ou armazenamento bloqueado: o jogo continua na memória.
+    return false;
   }
+}
+
+export const serializeSave = (state: GameState): string => JSON.stringify(state);
+
+/** Entrega a cópia do progresso como arquivo (no celular, pela folha de compartilhar). */
+export async function deliverBackup(state: GameState): Promise<void> {
+  const name = `sitio-pe-de-vento-${new Date().toISOString().slice(0, 10)}.json`;
+  const blob = new Blob([serializeSave(state)], { type: "application/json" });
+  const file = new File([blob], name, { type: blob.type });
+  if (window.matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: name });
+      return;
+    } catch (e) {
+      if ((e as DOMException).name === "AbortError") return;
+    }
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 export function clearGame(): void {

@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Download, Upload } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -14,9 +15,12 @@ interface Props {
   muted: boolean;
   onToggleSound: () => void;
   onReset: () => void;
+  onBackup: () => void;
+  onRestore: (file: File) => void;
 }
 
-export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, onReset }: Props) {
+export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, onReset, onBackup, onRestore }: Props) {
+  const fileInput = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     if (!open) setConfirming(false);
@@ -24,7 +28,7 @@ export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, onRes
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md rounded-3xl border-4 border-wood-dark bg-card">
+      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl font-extrabold">Configurações</DialogTitle>
           <DialogDescription className="font-bold">
@@ -47,6 +51,44 @@ export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, onRes
             <li>Arraste para mover o mapa; use a rodinha ou a pinça para o zoom.</li>
             <li>Atalhos: 1 a 5 trocam a ferramenta, R gira, Esc cancela.</li>
           </ul>
+        </div>
+
+        <div className="rounded-2xl bg-secondary p-3 text-sm font-bold text-muted-foreground">
+          <p className="mb-1 font-display text-base font-extrabold text-foreground">
+            Cópia de segurança
+          </p>
+          <p className="mb-2">
+            Guarde um arquivo com a sua fazenda para não perder o progresso ou para levá-la a outro
+            aparelho. Restaurar substitui a fazenda atual.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={onBackup}
+              className="glossy inline-flex items-center gap-1.5 rounded-xl border-2 border-ink/40 bg-primary px-3 py-1.5 font-display font-extrabold text-primary-foreground"
+            >
+              <Download className="size-4" /> Guardar cópia
+            </button>
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              className="inline-flex items-center gap-1.5 rounded-xl border-2 border-border bg-card px-3 py-1.5 font-display font-extrabold text-foreground"
+            >
+              <Upload className="size-4" /> Restaurar cópia
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept="application/json,.json"
+              aria-label="Arquivo da cópia de segurança"
+              className="sr-only"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) onRestore(file);
+              }}
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-1 text-sm">

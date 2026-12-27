@@ -1,4 +1,6 @@
 # Trabalho atual
-- [x] Trazer do repositório MiniFazenda os desenhos prontos (chão, ícones da barra, fundo, galinha).
-- [x] Desenhar plantações, construções e decorações no mesmo estilo e ligar tudo em `assetsConfig.ts`.
-- [x] Conferir o jogo no navegador (computador e celular) e rodar os testes.
+- [x] Celular: cenário sem borda escura, zoom mais afastado, espaço seguro nas barras.
+- [x] Proteção do progresso: aviso quando não salva, guardar e restaurar cópia.
+- [x] Primeiros passos guiados (arar, plantar, colher).
+- [x] Mais missões (16 no total).
+- [x] Conferência final no navegador e testes.

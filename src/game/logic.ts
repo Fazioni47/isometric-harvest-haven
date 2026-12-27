@@ -41,6 +41,7 @@ export interface GameState {
   stats: Stats;
   claimed: string[];
   muted: boolean;
+  tutorialDone: boolean;
 }
 
 export type Result =
@@ -76,6 +77,7 @@ export function createInitialState(): GameState {
     stats: emptyStats(),
     claimed: [],
     muted: false,
+    tutorialDone: false,
   };
 }
 
@@ -334,4 +336,15 @@ export function safetyNet(state: GameState): { state: GameState; gifted: boolean
   const needed = emptyPlot ? CROPS.trigo.cost : CROPS.trigo.cost + PLOW_COST;
   if (growing || producer || state.coins >= needed) return { state, gifted: false };
   return { state: { ...state, coins: state.coins + SAFETY_GIFT }, gifted: true };
+}
+
+export type TutorialStep = "arar" | "plantar" | "colher";
+
+/** Primeiros passos: arar, plantar e colher. Some depois da primeira colheita ou ao pular. */
+export function tutorialStep(state: GameState): TutorialStep | null {
+  if (state.tutorialDone) return null;
+  if (Object.values(state.stats.harvested).some((n) => n > 0)) return null;
+  const plots = state.objects.filter((o) => o.kind === "plot");
+  if (plots.length === 0) return "arar";
+  return plots.some((o) => o.crop) ? "colher" : "plantar";
 }

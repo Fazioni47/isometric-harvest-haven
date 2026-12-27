@@ -31,11 +31,12 @@ import {
   safetyNet,
   sizeOf,
   stageOf,
+  tutorialStep,
   type FarmObject,
   type GameState,
   type Result,
 } from "@/game/logic";
-import { clearGame, loadGame, saveGame } from "@/game/storage";
+import { clearGame, deliverBackup, loadGame, parseSave, saveGame } from "@/game/storage";
 import { Floaters, type Fx } from "./Floaters";
 import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
 import { MissionsPanel } from "./MissionsPanel";
@@ -103,6 +104,7 @@ export function FarmGame() {
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [fx, setFx] = useState<Fx[]>([]);
   const fxId = useRef(0);
+  const [saveFailed, setSaveFailed] = useState(false);
 
   // Carrega o progresso salvo (só no navegador) e liga o relógio do jogo.
   useEffect(() => {
@@ -116,7 +118,7 @@ export function FarmGame() {
   }, []);
 
   useEffect(() => {
-    if (state) saveGame(state);
+    if (state) setSaveFailed(!saveGame(state));
   }, [state]);
 
   useEffect(() => {
@@ -358,6 +360,30 @@ export function FarmGame() {
     toast("Fazenda reiniciada. Bom recomeço!", { id: "aviso" });
   };
 
+  const restore = async (file: File) => {
+    const loaded = parseSave(await file.text());
+    if (!loaded) {
+      sfx.error();
+      toast.error("Esse arquivo não é uma cópia válida da fazenda.", { id: "aviso" });
+      return;
+    }
+    stateRef.current = loaded;
+    setState(loaded);
+    setMuted(loaded.muted);
+    cancelModes();
+    setTool("select");
+    setSettingsOpen(false);
+    toast.success("Fazenda restaurada da cópia!", { id: "aviso" });
+  };
+
+  const skipTutorial = () => {
+    const cur = stateRef.current;
+    if (!cur) return;
+    const next = { ...cur, tutorialDone: true };
+    stateRef.current = next;
+    setState(next);
+  };
+
   const claim = (missionId: string, x: number, y: number) => {
     const res = apply((s) => claimMission(s, missionId));
     if (res.ok) {
@@ -532,6 +558,23 @@ export function FarmGame() {
       </>
     );
   }
+  const step = tutorialStep(state);
+  const tutorial =
+    step === "arar"
+      ? { n: 1, text: "Toque na Enxada e depois na grama para arar um canteiro.", tool: "hoe" as Tool }
+      : step === "plantar"
+        ? {
+            n: 2,
+            text: "Com a Seta, toque no canteiro arado e escolha uma semente.",
+            tool: "select" as Tool,
+          }
+        : step === "colher"
+          ? {
+              n: 3,
+              text: "Quando a planta ficar pronta, toque nela com a Seta para colher.",
+              tool: "select" as Tool,
+            }
+          : null;
   const canCancel = !!placing || !!movingObj || (tool === "select" && !!activeSeed);
 
   const unlocked =
@@ -558,8 +601,37 @@ export function FarmGame() {
       <TopBar state={state} onSettings={() => setSettingsOpen(true)} onToggleSound={toggleSound} />
       <MissionsPanel state={state} onClaim={claim} />
 
-      {hint && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-[92px] z-30 flex justify-center px-2 sm:bottom-[112px]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[112px]">
+        {saveFailed && (
+          <div
+            role="alert"
+            className="pointer-events-auto max-w-sm rounded-2xl border-2 border-wood-dark bg-destructive px-3 py-1.5 text-center text-xs font-bold text-destructive-foreground shadow-lg sm:text-sm"
+          >
+            Este navegador não está deixando salvar. Guarde uma cópia nas Configurações para não
+            perder a fazenda.
+          </div>
+        )}
+        {tutorial && !placing && (
+          <div
+            data-testid="primeiros-passos"
+            className="pointer-events-auto flex max-w-[17rem] items-start gap-2 rounded-2xl border-2 border-gold-deep bg-card px-3 py-2 text-xs font-bold shadow-lg sm:max-w-sm sm:text-sm"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="font-display text-sm font-extrabold leading-tight">
+                Primeiros passos · {tutorial.n} de 3
+              </div>
+              <p>{tutorial.text}</p>
+            </div>
+            <button
+              type="button"
+              onClick={skipTutorial}
+              className="shrink-0 font-bold text-muted-foreground underline underline-offset-2"
+            >
+              Pular
+            </button>
+          </div>
+        )}
+        {hint && (
           <div
             role="status"
             className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-wood-dark bg-card px-3 py-1 text-xs font-bold shadow-lg sm:text-sm"
@@ -576,13 +648,14 @@ export function FarmGame() {
               </button>
             )}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <ToolBar
         tool={tool}
         shopOpen={shopOpen}
         onTool={chooseTool}
+        attention={tutorial && !placing && tutorial.tool !== tool ? tutorial.tool : null}
         onShop={() => {
           sfx.click();
           openShop(shopTab, null);
@@ -626,6 +699,8 @@ export function FarmGame() {
         muted={state.muted}
         onToggleSound={toggleSound}
         onReset={reset}
+        onBackup={() => void deliverBackup(state)}
+        onRestore={(file) => void restore(file)}
       />
       <Floaters items={fx} onDone={removeFx} />
     </main>

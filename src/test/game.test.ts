@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CROPS, type CropId } from "@/game/data";
+import { parseSave, serializeSave } from "@/game/storage";
 import {
   canOccupy,
   createInitialState,
@@ -10,6 +11,7 @@ import {
   plant,
   plow,
   stageOf,
+  tutorialStep,
   type GameState,
 } from "@/game/logic";
 
@@ -89,5 +91,28 @@ describe("regras da fazenda", () => {
     expect(place(s, "celeiro", 3, 5, 0).ok).toBe(false);
     expect(place(s, "celeiro", 11, 11, 0).ok).toBe(false);
     expect(place(s, "celeiro", 10, 10, 0).ok).toBe(true);
+  });
+
+  it("primeiros passos seguem arar, plantar, colher e somem após a primeira colheita", () => {
+    const start = createInitialState();
+    expect(tutorialStep(start)).toBe("arar");
+    const plowed = must(plow(start, 0, 0));
+    expect(tutorialStep(plowed)).toBe("plantar");
+    const plot = objectAt(plowed, 0, 0);
+    if (!plot) throw new Error("sem canteiro");
+    const planted = must(plant(plowed, plot.id, "trigo", 0));
+    expect(tutorialStep(planted)).toBe("colher");
+    expect(tutorialStep(must(harvest(planted, plot.id, 15_000)))).toBeNull();
+    expect(tutorialStep({ ...start, tutorialDone: true })).toBeNull();
+  });
+
+  it("a cópia de segurança devolve a mesma fazenda e recusa arquivos inválidos", () => {
+    const plowed = must(plow(createInitialState(), 2, 3));
+    const plot = objectAt(plowed, 2, 3);
+    if (!plot) throw new Error("sem canteiro");
+    const farm = must(plant(plowed, plot.id, "trigo", 1234));
+    expect(parseSave(serializeSave(farm))).toEqual(farm);
+    expect(parseSave("não é uma fazenda")).toBeNull();
+    expect(parseSave(JSON.stringify({ version: 999 }))).toBeNull();
   });
 });

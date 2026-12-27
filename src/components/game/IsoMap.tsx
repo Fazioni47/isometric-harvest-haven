@@ -61,7 +61,8 @@ interface View {
   z: number;
 }
 
-const MIN_Z = 0.45;
+const MIN_Z = 0.3;
+const FIT_MIN_Z = 0.45;
 const MAX_Z = 2.2;
 const DRAG_PX = 6;
 const EARTH = 22;
@@ -287,7 +288,7 @@ export function IsoMap({
 
   const fit = useCallback(() => {
     const { w, h } = sizeRef.current;
-    const z = clamp(Math.min(w / 1280, (h - 230) / 640), MIN_Z, 1.15);
+    const z = clamp(Math.min(w / 1280, (h - 230) / 640), FIT_MIN_Z, 1.15);
     setView({ x: w / 2 - z * MAP_CENTER.x, y: h / 2 - z * MAP_CENTER.y + 6, z });
   }, [setView]);
 
@@ -488,6 +489,15 @@ export function IsoMap({
 
   return (
     <div ref={containerRef} className="absolute inset-0 overflow-hidden">
+      {/* Mesma paisagem, desfocada, preenche a tela além das bordas do cenário. */}
+      {ASSETS.fundo.imageUrl && (
+        <img
+          src={ASSETS.fundo.imageUrl}
+          alt=""
+          draggable={false}
+          className="scenery-backdrop pointer-events-none absolute inset-0 size-full select-none object-cover"
+        />
+      )}
       <div
         ref={surfaceRef}
         data-testid="mapa"
@@ -613,7 +623,7 @@ export function IsoMap({
         </div>
       )}
 
-      <div className="absolute bottom-32 right-2 z-20 flex flex-col gap-1.5 sm:right-4">
+      <div className="absolute right-2 top-[76px] z-20 sm:bottom-32 sm:top-auto flex flex-col gap-1.5 sm:right-4">
         {[
           { label: "Aproximar", icon: <Plus className="size-5" />, run: () => zoomButton(1.25) },
           { label: "Afastar", icon: <Minus className="size-5" />, run: () => zoomButton(0.8) },
