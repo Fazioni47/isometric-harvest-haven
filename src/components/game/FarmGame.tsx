@@ -5,7 +5,9 @@ import {
   BOOST_CASH_COST,
   COMBO_WINDOW_MS,
   CROPS,
+  EGGS,
   MACHINES,
+  SHELTERS,
   NEIGHBOR_FARM,
   PLOW_COST,
   STRUCTURES,
@@ -28,8 +30,11 @@ import {
   countReady,
   createInitialState,
   cropProgress,
+  cycleMs,
   deliverOrder,
   helpNeighbor,
+  houseAnimal,
+  releaseAnimal,
   fuelNextIn,
   fuelNow,
   harvest,
@@ -69,6 +74,7 @@ import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
 import { LevelUpBanner } from "./LevelUpBanner";
 import { MachineDock } from "./MachineDock";
 import { NeighborView } from "./NeighborView";
+import { ShelterDialog } from "./ShelterDialog";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type ShopTab } from "./ShopDialog";
@@ -144,6 +150,8 @@ export function FarmGame() {
   const [dailyOpen, setDailyOpen] = useState(false);
   /** Visitando a fazenda do vizinho, o Fazendeiro Zé. */
   const [visiting, setVisiting] = useState(false);
+  /** Galinheiro ou Estábulo com a janela de gestão aberta. */
+  const [shelterId, setShelterId] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
 
   // Carrega o progresso salvo (só no navegador) e liga o relógio do jogo.
@@ -323,12 +331,30 @@ export function FarmGame() {
     (obj: FarmObject, x: number, y: number) => {
       const t = Date.now();
       const res = apply((s) =>
-        obj.kind === "plot" ? harvest(s, obj.id, t, Math.random()) : collect(s, obj.id, t),
+        obj.kind === "plot"
+          ? harvest(s, obj.id, t, Math.random())
+          : collect(s, obj.id, t, Math.random()),
       );
       if (!res.ok) return;
       if (res.golden) sfx.golden();
       else sfx.harvest(res.state.combo);
       if (obj.kind !== "plot" && STRUCTURES[obj.kind].tab === "animais") sfx.animal(obj.kind);
+      if (res.egg) {
+        const egg = EGGS.find((e) => e.tier === res.egg)!;
+        const url = ASSETS[`ovo_${egg.tier}`].imageUrl;
+        if (egg.tier === "ouro" || egg.tier === "diamante") sfx.golden();
+        toast.success(
+          `${egg.name}! +${egg.coins} moedas e +${egg.xp} XP${egg.cash ? ` e ${egg.cash} Nota Verde` : ""}.`,
+          {
+            id: "ovo",
+            icon: url ? <img src={url} alt="" className="size-6 object-contain" /> : undefined,
+          },
+        );
+      }
+      if (res.foal) {
+        sfx.animal("cavalo");
+        toast.success("Nasceu um Potrinho no Estábulo!", { id: "potrinho" });
+      }
       spawnGain(x, y, res.coins, res.xp, res.golden, res.state.combo === 1);
       if (res.mastery && obj.crop) {
         toast.success(
@@ -482,6 +508,13 @@ export function FarmGame() {
           gather(obj, clientX, clientY);
           return;
         }
+      } else if (SHELTERS[obj.kind]) {
+        if (produceProgress(obj, t) >= 1) gather(obj, clientX, clientY);
+        else {
+          sfx.click();
+          setShelterId(obj.id);
+        }
+        return;
       } else if (STRUCTURES[obj.kind].produce && produceProgress(obj, t) >= 1) {
         gather(obj, clientX, clientY);
         return;
@@ -875,14 +908,19 @@ export function FarmGame() {
     const def = STRUCTURES[obj.kind];
     if (def.produce && obj.lastCollect !== null) {
       const p = produceProgress(obj, now);
-      const left = obj.lastCollect + def.produce.everyMs - now;
+      const left = obj.lastCollect + cycleMs(obj) - now;
+      const shelter = SHELTERS[obj.kind];
+      const inside = shelter
+        ? `${obj.housed?.length ?? 0}/${shelter.slots} guardados · toque para abrir · `
+        : "";
       return (
         <Bubble
           title={def.name}
           sub={
-            p >= 1
+            inside +
+            (p >= 1
               ? `${def.produce.label} prontos! Clique para coletar`
-              : `${def.produce.label} em ${formatTime(left)}`
+              : `${def.produce.label} em ${formatTime(left)}`)
           }
           progress={p}
         />
@@ -1128,6 +1166,42 @@ export function FarmGame() {
         onReset={reset}
         onBackup={() => void deliverBackup(state)}
         onRestore={(file) => void restore(file)}
+      />
+      <ShelterDialog
+        state={state}
+        shelterId={shelterId}
+        now={now}
+        onClose={() => setShelterId(null)}
+        onHouse={(animalId) => {
+          if (shelterId && apply((s) => houseAnimal(s, shelterId, animalId, Date.now())).ok)
+            sfx.animal(state.objects.find((o) => o.id === animalId)?.kind ?? "");
+        }}
+        onHouseAll={() => {
+          if (!shelterId) return;
+          const cur = stateRef.current;
+          const shelter = cur?.objects.find((o) => o.id === shelterId);
+          const def = shelter && shelter.kind !== "plot" ? SHELTERS[shelter.kind] : undefined;
+          if (!cur || !shelter || !def) return;
+          const ids = cur.objects
+            .filter((o) => o.kind !== "plot" && def.accepts.includes(o.kind))
+            .slice(0, def.slots - (shelter.housed?.length ?? 0))
+            .map((o) => o.id);
+          const res = apply((s) =>
+            ids.reduce<Result>(
+              (acc, id) => (acc.ok ? houseAnimal(acc.state, shelterId, id, Date.now()) : acc),
+              { ok: true, state: s, coins: 0, xp: 0, leveledTo: null },
+            ),
+          );
+          if (res.ok) sfx.place();
+        }}
+        onRelease={(slot) => {
+          if (shelterId && apply((s) => releaseAnimal(s, shelterId, slot, Date.now())).ok)
+            sfx.place();
+        }}
+        onCollect={(x, y) => {
+          const shelter = stateRef.current?.objects.find((o) => o.id === shelterId);
+          if (shelter) gather(shelter, x, y);
+        }}
       />
       <Floaters items={fx} onDone={removeFx} />
     </main>

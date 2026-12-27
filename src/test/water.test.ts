@@ -45,8 +45,9 @@ describe("regador", () => {
   });
 
   it("adianta mais com uma Caixa-d'água", () => {
-    let { s, id } = wheat();
-    s = { ...s, coins: 10_000, xp: 100_000, level: 10 };
+    const start = wheat();
+    const id = start.id;
+    let s = { ...start.s, coins: 10_000, xp: 100_000, level: 10 };
     s = ok(place(s, "caixa_dagua", 5, 5, 0));
     const plot = ok(water(s, id, 0)).objects.find((o) => o.id === id)!;
     expect(plot.plantedAt).toBe(-Math.round(grow * WATER_SPEEDUP_TANK));

@@ -1,0 +1,198 @@
+import { ASSETS } from "@/config/assetsConfig";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { EGGS, FOAL_CHANCE, SHELTERS, STRUCTURES, formatTime, type StructureId } from "@/game/data";
+import { cycleMs, produceProgress, yieldOf, type GameState } from "@/game/logic";
+import { Sprite } from "./Sprite";
+import { CoinIcon, XpIcon } from "./icons";
+
+interface Props {
+  state: GameState;
+  shelterId: string | null;
+  now: number;
+  onClose: () => void;
+  onHouse: (animalId: string) => void;
+  onHouseAll: () => void;
+  onRelease: (slot: number) => void;
+  onCollect: (x: number, y: number) => void;
+}
+
+const BTN =
+  "glossy rounded-lg border-2 border-ink/40 px-2 py-1 font-display text-xs font-extrabold disabled:opacity-50";
+
+/** Janela do Galinheiro e do Estábulo: vagas, recolher e soltar bichos, e a coleta com bônus. */
+export function ShelterDialog({
+  state,
+  shelterId,
+  now,
+  onClose,
+  onHouse,
+  onHouseAll,
+  onRelease,
+  onCollect,
+}: Props) {
+  const obj = shelterId ? state.objects.find((o) => o.id === shelterId) : undefined;
+  const def = obj && obj.kind !== "plot" ? SHELTERS[obj.kind] : undefined;
+  if (!obj || obj.kind === "plot" || !def) {
+    return (
+      <Dialog open={false} onOpenChange={onClose}>
+        <DialogContent />
+      </Dialog>
+    );
+  }
+  const name = STRUCTURES[obj.kind].name;
+  const housed = obj.housed ?? [];
+  const free = def.slots - housed.length;
+  const outside = state.objects.filter(
+    (o) => o.kind !== "plot" && def.accepts.includes(o.kind as StructureId),
+  );
+  const isCoop = obj.kind === "galinheiro";
+  const p = produceProgress(obj, now);
+  const left = (obj.lastCollect ?? now) + cycleMs(obj) - now;
+  const gain = yieldOf(obj);
+
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-h-[88dvh] max-w-lg overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card p-4 sm:p-6">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl font-extrabold">{name}</DialogTitle>
+          <DialogDescription className="font-bold">
+            {isCoop
+              ? `${def.slots} vagas para galinhas, patos, gansos, perus e avestruzes.`
+              : `${def.slots} vagas para cavalos, garanhões e potrinhos.`}{" "}
+            Com bichos dentro, fica pronto a cada {formatTime(def.everyMs)}.
+          </DialogDescription>
+        </DialogHeader>
+
+        <ul className="grid grid-cols-3 gap-2">
+          {Array.from({ length: def.slots }, (_, i) => {
+            const kind = housed[i];
+            return (
+              <li
+                key={i}
+                className="flex flex-col items-center gap-1 rounded-2xl border-2 border-border bg-secondary p-2 text-center"
+              >
+                <div className="flex h-14 items-end justify-center overflow-hidden">
+                  {kind ? (
+                    <div style={{ zoom: 0.55 }}>
+                      <Sprite assetKey={STRUCTURES[kind].asset} />
+                    </div>
+                  ) : (
+                    <span className="text-xs font-bold text-muted-foreground">Vaga livre</span>
+                  )}
+                </div>
+                {kind && (
+                  <>
+                    <span className="text-[11px] font-extrabold leading-tight">
+                      {STRUCTURES[kind].name}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onRelease(i)}
+                      className={`${BTN} bg-secondary text-secondary-foreground`}
+                    >
+                      Soltar
+                    </button>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+
+        {housed.length > 0 && (
+          <div className="rounded-2xl border-2 border-gold-deep bg-muted/50 p-3 text-center">
+            <div className="flex items-center justify-center gap-1 text-sm font-extrabold">
+              Coleta: +{gain.coins} <CoinIcon className="size-4" /> +{gain.xp}{" "}
+              <XpIcon className="size-4" />
+            </div>
+            <div className="mt-1 flex items-center justify-center gap-1 text-xs font-bold text-muted-foreground">
+              {isCoop ? (
+                <>
+                  Bônus: Ovo Misterioso
+                  {EGGS.map((e) => {
+                    const url = ASSETS[`ovo_${e.tier}`].imageUrl;
+                    return url ? (
+                      <img key={e.tier} src={url} alt={e.name} title={e.name} className="size-5" />
+                    ) : null;
+                  })}
+                </>
+              ) : (
+                <>Bônus: {Math.round(FOAL_CHANCE * 100)}% de chance de nascer um Potrinho</>
+              )}
+            </div>
+            {p >= 1 ? (
+              <button
+                type="button"
+                onClick={(e) => onCollect(e.clientX, e.clientY)}
+                className={`${BTN} mt-2 animate-pop bg-primary px-4 py-1.5 text-sm text-primary-foreground`}
+              >
+                Coletar
+              </button>
+            ) : (
+              <div className="mt-2">
+                <div className="h-2.5 overflow-hidden rounded-full border border-border bg-muted">
+                  <div
+                    className="h-full rounded-full bg-primary"
+                    style={{ width: `${p * 100}%` }}
+                  />
+                </div>
+                <p className="mt-1 text-xs font-bold text-muted-foreground">
+                  Pronto em {formatTime(left)}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div>
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <h3 className="font-display text-base font-extrabold">No terreno</h3>
+            {outside.length > 0 && free > 0 && (
+              <button
+                type="button"
+                onClick={onHouseAll}
+                className={`${BTN} bg-accent text-accent-foreground`}
+              >
+                Recolher todos
+              </button>
+            )}
+          </div>
+          {outside.length === 0 ? (
+            <p className="text-sm font-bold text-muted-foreground">
+              {isCoop
+                ? "Nenhuma ave solta. Compre aves na loja, aba Animais."
+                : "Nenhum cavalo solto. Compre cavalos na loja, aba Animais."}
+            </p>
+          ) : (
+            <ul className="space-y-1">
+              {outside.map((o) => (
+                <li
+                  key={o.id}
+                  className="flex items-center justify-between gap-2 rounded-xl bg-secondary px-2 py-1"
+                >
+                  <span className="text-sm font-bold">
+                    {STRUCTURES[o.kind as StructureId].name}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={free <= 0}
+                    onClick={() => onHouse(o.id)}
+                    className={`${BTN} bg-primary text-primary-foreground`}
+                  >
+                    {free > 0 ? "Recolher" : "Sem vaga"}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

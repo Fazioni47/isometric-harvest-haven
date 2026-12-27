@@ -6,6 +6,9 @@ import {
   COMBO_WINDOW_MS,
   CROPS,
   CROP_ORDER,
+  EGGS,
+  FOAL_CHANCE,
+  SHELTERS,
   HELPS_MAX,
   HELP_BONUS,
   HELP_COINS,
@@ -38,6 +41,7 @@ import {
   witherAfterMs,
   masteryStars,
   type CropId,
+  type EggTier,
   type MachineId,
   type NeighborPiece,
   type Stats,
@@ -59,6 +63,8 @@ export interface FarmObject {
   lastCollect: number | null;
   /** A planta deste plantio já foi regada. */
   watered: boolean;
+  /** Bichos guardados dentro do abrigo (Galinheiro ou Estábulo). */
+  housed?: StructureId[];
 }
 
 export interface OrderItem {
@@ -131,6 +137,10 @@ export type Result =
       count?: number;
       /** A ajuda fechou a rodada de 5 na fazenda do vizinho. */
       bonus?: boolean;
+      /** Ovo Misterioso sorteado na coleta do Galinheiro. */
+      egg?: EggTier;
+      /** Nasceu um Potrinho na coleta do Estábulo. */
+      foal?: boolean;
     }
   | { ok: false; reason: string };
 
@@ -312,11 +322,135 @@ export function waterSpeedup(state: GameState): number {
   return state.objects.some((o) => o.kind === "caixa_dagua") ? WATER_SPEEDUP_TANK : WATER_SPEEDUP;
 }
 
+/** Tempo de cada produção: abrigos com bichos dentro seguem o próprio ritmo. */
+export function cycleMs(obj: FarmObject): number {
+  if (obj.kind === "plot") return 0;
+  const shelter = SHELTERS[obj.kind];
+  if (shelter && obj.housed?.length) return shelter.everyMs;
+  return STRUCTURES[obj.kind].produce?.everyMs ?? 0;
+}
+
 export function produceProgress(obj: FarmObject, now: number): number {
   if (obj.kind === "plot") return 0;
   const produce = STRUCTURES[obj.kind].produce;
   if (!produce || obj.lastCollect === null) return 0;
-  return Math.min(1, Math.max(0, (now - obj.lastCollect) / produce.everyMs));
+  return Math.min(1, Math.max(0, (now - obj.lastCollect) / cycleMs(obj)));
+}
+
+/** Quanto a coleta rende: o do próprio abrigo mais o de cada bicho guardado. */
+export function yieldOf(obj: FarmObject): { coins: number; xp: number } {
+  if (obj.kind === "plot") return { coins: 0, xp: 0 };
+  const base = STRUCTURES[obj.kind].produce ?? { coins: 0, xp: 0 };
+  let coins = base.coins;
+  let xp = base.xp;
+  for (const kind of obj.housed ?? []) {
+    const p = STRUCTURES[kind].produce;
+    coins += p?.coins ?? 0;
+    xp += p?.xp ?? 0;
+  }
+  return { coins, xp };
+}
+
+/** Sorteia o Ovo Misterioso (`roll` de 0 a 1). */
+export function eggFor(roll: number): EggTier {
+  let acc = 0;
+  for (const egg of EGGS) {
+    acc += egg.chance;
+    if (roll < acc) return egg.tier;
+  }
+  return "bronze";
+}
+
+/** Primeiro quadrado livre perto do abrigo, para soltar um bicho. */
+function freeSpotNear(state: GameState, obj: FarmObject): { col: number; row: number } | null {
+  const { w, h } = sizeOf(obj.kind);
+  const cx = obj.col + (w - 1) / 2;
+  const cy = obj.row + (h - 1) / 2;
+  let best: { col: number; row: number; d: number } | null = null;
+  for (let c = 0; c < state.size; c++) {
+    for (let r = 0; r < state.size; r++) {
+      if (!canOccupy(state, c, r, 1, 1)) continue;
+      const d = Math.abs(c - cx) + Math.abs(r - cy);
+      if (!best || d < best.d) best = { col: c, row: r, d };
+    }
+  }
+  return best && { col: best.col, row: best.row };
+}
+
+/** Recolhe um bicho do terreno para dentro do abrigo (libera o quadrado dele). */
+export function houseAnimal(
+  state: GameState,
+  shelterId: string,
+  animalId: string,
+  now: number,
+): Result {
+  const shelter = find(state, shelterId);
+  const animal = find(state, animalId);
+  if (!shelter || shelter.kind === "plot") return fail("Abrigo não encontrado.");
+  const def = SHELTERS[shelter.kind];
+  if (!def) return fail("Isso não é um abrigo.");
+  if (!animal || animal.kind === "plot" || !def.accepts.includes(animal.kind))
+    return fail(`Esse bicho não mora no ${STRUCTURES[shelter.kind].name}.`);
+  const housed = shelter.housed ?? [];
+  if (housed.length >= def.slots) return fail(`O ${STRUCTURES[shelter.kind].name} está cheio.`);
+  const objects = state.objects
+    .filter((o) => o.id !== animalId)
+    .map((o) =>
+      o.id === shelterId
+        ? {
+            ...o,
+            housed: [...housed, animal.kind as StructureId],
+            // O primeiro bicho começa a contagem do abrigo.
+            lastCollect: housed.length === 0 ? now : o.lastCollect,
+          }
+        : o,
+    );
+  return reward({ ...state, objects }, 0, 0);
+}
+
+/** Solta de volta no terreno o bicho da vaga `slot`, no quadrado livre mais perto. */
+export function releaseAnimal(
+  state: GameState,
+  shelterId: string,
+  slot: number,
+  now: number,
+): Result {
+  const shelter = find(state, shelterId);
+  if (!shelter || shelter.kind === "plot" || !SHELTERS[shelter.kind])
+    return fail("Abrigo não encontrado.");
+  const housed = shelter.housed ?? [];
+  const kind = housed[slot];
+  if (!kind) return fail("Essa vaga está vazia.");
+  const spot = freeSpotNear(state, shelter);
+  if (!spot) return fail("Não há espaço livre no terreno para soltar.");
+  const animal: FarmObject = {
+    id: `o${state.nextId}`,
+    kind,
+    col: spot.col,
+    row: spot.row,
+    flip: false,
+    crop: null,
+    plantedAt: null,
+    lastCollect: now,
+    watered: false,
+  };
+  const left = housed.filter((_, i) => i !== slot);
+  return reward(
+    {
+      ...state,
+      nextId: state.nextId + 1,
+      objects: [
+        ...state.objects.map((o) =>
+          o.id === shelterId
+            ? { ...o, housed: left, lastCollect: left.length === 0 ? now : o.lastCollect }
+            : o,
+        ),
+        animal,
+      ],
+    },
+    0,
+    0,
+  );
 }
 
 function replace(state: GameState, id: string, patch: Partial<FarmObject>): FarmObject[] {
@@ -422,24 +556,51 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
   return res.ok ? { ...res, golden, ...(newStars > stars ? { mastery: newStars } : {}) } : res;
 }
 
-export function collect(state: GameState, id: string, now: number): Result {
+/**
+ * Coleta a produção pronta. Abrigos com bichos dentro somam o rendimento de todos e sorteiam um
+ * bônus (`roll` de 0 a 1): Ovo Misterioso no Galinheiro, chance de Potrinho no Estábulo.
+ */
+export function collect(state: GameState, id: string, now: number, roll = 1): Result {
   const obj = find(state, id);
   if (!obj || obj.kind === "plot") return fail("Nada para coletar aqui.");
   const produce = STRUCTURES[obj.kind].produce;
   if (!produce) return fail("Nada para coletar aqui.");
   if (produceProgress(obj, now) < 1) return fail("Ainda não está pronto.");
   const { combo, comboAt, bestCombo } = nextCombo(state, now);
-  return reward(
+  const { coins, xp } = yieldOf(obj);
+  let extraCoins = 0;
+  let extraXp = 0;
+  let cash = 0;
+  let egg: EggTier | undefined;
+  let foal = false;
+  let housed = obj.housed;
+  const shelter = SHELTERS[obj.kind];
+  if (shelter && housed?.length) {
+    if (obj.kind === "galinheiro") {
+      egg = eggFor(roll);
+      const prize = EGGS.find((e) => e.tier === egg)!;
+      extraCoins = prize.coins;
+      extraXp = prize.xp;
+      cash = prize.cash;
+    } else if (roll < FOAL_CHANCE) {
+      foal = true;
+      if (housed.length < shelter.slots) housed = [...housed, "potrinho"];
+      else extraCoins = Math.floor(STRUCTURES.potrinho.cost / 2);
+    }
+  }
+  const res = reward(
     {
       ...state,
       combo,
       comboAt,
-      objects: replace(state, id, { lastCollect: now }),
+      objects: replace(state, id, { lastCollect: now, ...(housed ? { housed } : {}) }),
       stats: { ...state.stats, bestCombo, collected: state.stats.collected + 1 },
     },
-    Math.round(produce.coins * (1 + comboBonus(combo))),
-    produce.xp,
+    Math.round(coins * (1 + comboBonus(combo))) + extraCoins,
+    xp + extraXp,
+    cash,
   );
+  return res.ok ? { ...res, ...(egg ? { egg } : {}), ...(foal ? { foal } : {}) } : res;
 }
 
 /** Rega a planta: adianta parte do tempo de crescer, uma vez por plantio. */

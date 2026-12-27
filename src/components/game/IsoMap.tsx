@@ -769,7 +769,15 @@ export function IsoMap({
               o.kind !== "plot" &&
               STRUCTURES[o.kind].tab === "construcoes" &&
               isReady(o, now, state.witherSince);
-            const icon = thirsty ? ASSETS.i_regador : crate ? ASSETS.i_caixa : null;
+            const eggs =
+              o.kind === "galinheiro" && !!o.housed?.length && isReady(o, now, state.witherSince);
+            const icon = thirsty
+              ? ASSETS.i_regador
+              : eggs
+                ? ASSETS.ovo_ouro
+                : crate
+                  ? ASSETS.i_caixa
+                  : null;
             if (!icon?.imageUrl) return null;
             const { w, h } = sizeOf(o.kind);
             const b = tileTop(o.col + w, o.row + h);

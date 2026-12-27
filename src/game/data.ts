@@ -25,6 +25,44 @@ export const START_CASH = 5;
 export const BOOST_CASH_COST = 1;
 export const BARN_BONUS = 0.1;
 
+/** Abrigos: o Galinheiro guarda aves e o Estábulo guarda cavalos. */
+export interface ShelterDef {
+  slots: number;
+  accepts: StructureId[];
+  /** Com bichos dentro, o abrigo fica pronto a cada este tempo. */
+  everyMs: number;
+}
+export const SHELTERS: Partial<Record<StructureId, ShelterDef>> = {
+  galinheiro: {
+    slots: 6,
+    accepts: ["galinha", "galinha_marrom", "galinha_dourada", "pato", "ganso", "peru", "avestruz"],
+    everyMs: 60_000,
+  },
+  estabulo: {
+    slots: 4,
+    accepts: ["cavalo", "cavalo_pintado", "cavalo_branco", "cavalo_preto", "potrinho"],
+    everyMs: 60_000,
+  },
+};
+
+/** Ovo Misterioso do Galinheiro: sorteado a cada coleta com aves dentro. */
+export type EggTier = "bronze" | "prata" | "ouro" | "diamante";
+export const EGGS: {
+  tier: EggTier;
+  name: string;
+  chance: number;
+  coins: number;
+  xp: number;
+  cash: number;
+}[] = [
+  { tier: "diamante", name: "Ovo de Diamante", chance: 0.02, coins: 300, xp: 80, cash: 1 },
+  { tier: "ouro", name: "Ovo de Ouro", chance: 0.1, coins: 100, xp: 40, cash: 0 },
+  { tier: "prata", name: "Ovo de Prata", chance: 0.28, coins: 50, xp: 15, cash: 0 },
+  { tier: "bronze", name: "Ovo de Bronze", chance: 0.6, coins: 20, xp: 5, cash: 0 },
+];
+/** Chance de nascer um Potrinho a cada coleta do Estábulo com cavalos dentro. */
+export const FOAL_CHANCE = 0.15;
+
 /** Visita ao vizinho, o Fazendeiro Zé: ajudas que recarregam com o tempo. */
 export const HELPS_MAX = 5;
 export const HELP_EVERY_MS = 5 * 60 * 1000;

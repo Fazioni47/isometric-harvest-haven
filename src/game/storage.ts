@@ -1,5 +1,6 @@
 import {
   CROPS,
+  SHELTERS,
   GRID_SIZE,
   LEGACY_SIZE,
   START_SIZE,
@@ -39,6 +40,15 @@ function parseObject(raw: unknown): FarmObject | null {
   if (typeof rawKind !== "string" || !(rawKind === "plot" || rawKind in STRUCTURES)) return null;
   // Itens do visual antigo viram o equivalente com arte nova (nada some do sítio).
   const kind = LEGACY_KIND[rawKind as StructureId] ?? rawKind;
+  const shelter = kind === "plot" ? undefined : SHELTERS[kind as StructureId];
+  const housed = Array.isArray(o["housed"])
+    ? o["housed"]
+        .filter(
+          (k): k is StructureId =>
+            typeof k === "string" && !!shelter?.accepts.includes(k as StructureId),
+        )
+        .slice(0, shelter?.slots ?? 0)
+    : [];
   const id = o["id"];
   if (typeof id !== "string") return null;
   const crop = o["crop"];
@@ -55,6 +65,7 @@ function parseObject(raw: unknown): FarmObject | null {
     plantedAt: validCrop && typeof plantedAt === "number" ? plantedAt : null,
     lastCollect: typeof lastCollect === "number" ? lastCollect : null,
     watered: !!validCrop && o["watered"] === true,
+    ...(shelter && housed.length ? { housed } : {}),
   };
 }
 
