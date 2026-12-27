@@ -10,11 +10,18 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as FazioniRouteImport } from './routes/fazioni'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SitioRouteImport } from './routes/sitio'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FazioniRoute = FazioniRouteImport.update({
+  id: '/fazioni',
+  path: '/fazioni',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
@@ -22,31 +29,44 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SitioRoute = SitioRouteImport.update({
+  id: '/sitio',
+  path: '/sitio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/fazioni': typeof FazioniRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sitio': typeof SitioRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/fazioni': typeof FazioniRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sitio': typeof SitioRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/fazioni': typeof FazioniRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sitio': typeof SitioRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sitemap.xml'
+  fullPaths: '/' | '/fazioni' | '/sitemap.xml' | '/sitio'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sitemap.xml'
-  id: '__root__' | '/' | '/sitemap.xml'
+  to: '/' | '/fazioni' | '/sitemap.xml' | '/sitio'
+  id: '__root__' | '/' | '/fazioni' | '/sitemap.xml' | '/sitio'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  FazioniRoute: typeof FazioniRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SitioRoute: typeof SitioRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -58,6 +78,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/fazioni': {
+      id: '/fazioni'
+      path: '/fazioni'
+      fullPath: '/fazioni'
+      preLoaderRoute: typeof FazioniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sitemap.xml': {
       id: '/sitemap.xml'
       path: '/sitemap.xml'
@@ -65,12 +92,21 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sitio': {
+      id: '/sitio'
+      path: '/sitio'
+      fullPath: '/sitio'
+      preLoaderRoute: typeof SitioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  FazioniRoute: FazioniRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SitioRoute: SitioRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -14,4 +14,11 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("serves the Sítio at /sitio and the Fazioni game at /fazioni", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/sitio").at(-1)?.routeId).toBe("/sitio");
+    expect(router.matchRoutes("/fazioni").at(-1)?.routeId).toBe("/fazioni");
+  });
 });

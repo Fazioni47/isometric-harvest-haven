@@ -42,3 +42,7 @@ use the editor.
 
 ## Sitemap architecture
 - Derive sitemap paths from router decisions with `src/lib/sitemap.ts`; every route must set `staticData.sitemap`. Why: public pages stay discoverable without manual URL inventories or exposing game saves.
+
+## Site layout
+- `/` is a picker with two games: `/sitio` (Sítio Pé de Vento, the React game) and `/fazioni` (Fazioni: Mercado e Assadão).
+- The Fazioni game is one self-contained HTML file, `src/games/fazioni.html`, served unchanged by the server route `src/routes/fazioni.ts`. Update it by replacing that file; it saves under its own localStorage key, so it never touches Sítio saves. Link to it with a plain `<a href="/fazioni">`, not `<Link>`, because it is a full page outside the React app.
