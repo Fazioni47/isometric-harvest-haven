@@ -128,9 +128,15 @@ export function parseSave(text: string): GameState | null {
   try {
     const raw = JSON.parse(text) as Record<string, unknown>;
     if (!raw || typeof raw !== "object" || raw["version"] !== SAVE_VERSION) return null;
-    const objects = Array.isArray(raw["objects"])
+    const parsed = Array.isArray(raw["objects"])
       ? raw["objects"].map(parseObject).filter((o): o is FarmObject => o !== null)
       : [];
+    // Uma vez só: as cercas rústicas soltas saem do terreno (a borda já tem cerca) e o preço
+    // delas volta inteiro em moedas.
+    const cleared = raw["fencesCleared"] === true;
+    const loose = cleared ? [] : parsed.filter((o) => o.kind === "cerca");
+    const objects = cleared ? parsed : parsed.filter((o) => o.kind !== "cerca");
+    const fenceRefund = loose.length * STRUCTURES.cerca.cost;
     const stats = emptyStats();
     const rawStats = (raw["stats"] ?? {}) as Record<string, unknown>;
     stats.plowed = num(rawStats["plowed"], 0);
@@ -164,7 +170,7 @@ export function parseSave(text: string): GameState | null {
     const dailyLast = raw["dailyLast"];
     return fillOrders({
       version: SAVE_VERSION,
-      coins: Math.max(0, num(raw["coins"], base.coins)),
+      coins: Math.max(0, num(raw["coins"], base.coins)) + fenceRefund,
       cash: Math.max(0, num(raw["cash"], base.cash)),
       xp,
       level: levelForXp(xp),
@@ -189,6 +195,7 @@ export function parseSave(text: string): GameState | null {
       neighbor: parseNeighbor(raw["neighbor"]),
       size: parseSize(raw["size"], objects),
       xpCurve: XP_CURVE,
+      fencesCleared: true,
     });
   } catch {
     return null;

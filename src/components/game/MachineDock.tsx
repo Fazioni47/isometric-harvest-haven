@@ -5,6 +5,9 @@ import { MACHINES, MACHINE_ORDER, type MachineId } from "@/game/data";
 interface Props {
   active: MachineId | null;
   level: number;
+  /** Combustível de agora e o máximo, mostrado aqui no celular (na barra de cima no computador). */
+  fuel: number;
+  fuelMax: number;
   onPick: (machine: MachineId) => void;
 }
 
@@ -15,12 +18,19 @@ const LOOK: Record<MachineId, { art: string | null }> = {
 };
 
 /** Máquinas 2x2, à esquerda, acima da barra de ferramentas. */
-export function MachineDock({ active, level, onPick }: Props) {
+export function MachineDock({ active, level, fuel, fuelMax, onPick }: Props) {
   return (
     <div
       aria-label="Máquinas"
       className="pointer-events-none absolute bottom-[calc(150px+env(safe-area-inset-bottom))] left-2 z-30 flex flex-col gap-1.5 sm:bottom-[140px] sm:left-4"
     >
+      <div
+        aria-label={`Combustível: ${fuel} de ${fuelMax}`}
+        className="glossy-soft pointer-events-auto flex w-[66px] items-center justify-center gap-1 rounded-full border-2 border-bar-deep bg-card py-0.5 font-display text-sm font-extrabold text-foreground sm:hidden"
+      >
+        <span aria-hidden="true">⛽</span>
+        {fuel}
+      </div>
       {MACHINE_ORDER.map((id) => {
         const def = MACHINES[id];
         const locked = level < def.level;

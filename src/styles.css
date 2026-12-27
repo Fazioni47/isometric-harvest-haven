@@ -320,6 +320,19 @@
   }
 }
 
+/* Brilho suave no quadrado tocado, que some sozinho. */
+.tap-glow {
+  animation: tap-glow 0.8s ease-out forwards;
+}
+@keyframes tap-glow {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 /* Animais vivos no pasto: respiram e dão um pulinho, cada um no seu tempo. */
 @utility animal-idle {
   animation: animal-idle 3.2s ease-in-out infinite;

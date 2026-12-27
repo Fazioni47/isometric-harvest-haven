@@ -5,6 +5,7 @@ import {
   BOOST_CASH_COST,
   COMBO_WINDOW_MS,
   CROPS,
+  fuelMax,
   EGGS,
   MACHINES,
   SHELTERS,
@@ -1116,6 +1117,8 @@ export function FarmGame() {
         <MachineDock
           active={isMachine(tool) ? tool : null}
           level={state.level}
+          fuel={fuelNow(state, now).fuel}
+          fuelMax={fuelMax(state.level)}
           onPick={chooseMachine}
         />
       )}

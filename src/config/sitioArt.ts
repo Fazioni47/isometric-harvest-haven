@@ -39,6 +39,8 @@ export const NEW_ART = {
   carrinho_mao: a("carrinho_mao", 0.8, -14),
   piquenique: a("piquenique", 1.005, 10),
   grama: a("grama", 1, 0),
+  // Cenário em volta da fazenda, enviado pelo Guilherme (fundo branco removido).
+  fundo: a("fundo", 1, 0),
   terra_arada: a("terra_arada", 1, 0),
   semeado: a("semeado", 1.25, 10),
   terra_seca: a("terra_seca", 1.258, 10),

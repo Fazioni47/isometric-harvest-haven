@@ -117,6 +117,8 @@ export interface GameState {
   size: number;
   /** Versão da curva de XP em que o XP foi contado. */
   xpCurve: number;
+  /** As cercas soltas do visual antigo já foram retiradas (e devolvidas em moedas). */
+  fencesCleared: boolean;
 }
 
 export interface NeighborVisit {
@@ -229,6 +231,7 @@ export function createInitialState(): GameState {
     neighbor: { helps: HELPS_MAX, helpsAt: 0, helpedIds: [] },
     size: START_SIZE,
     xpCurve: XP_CURVE,
+    fencesCleared: true,
   });
 }
 

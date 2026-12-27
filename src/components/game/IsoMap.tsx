@@ -78,11 +78,11 @@ const FIT_MIN_Z = 0.45;
 const MAX_Z = 2.2;
 const DRAG_PX = 6;
 const EARTH = 22;
-// Cenário pintado atrás do mapa: a clareira da imagem fica sob a grade.
-// A clareira acompanha o tamanho do terreno (desenhada para 12x12).
-const sceneryW = (size: number) => size * TILE_W * 1.8 * ASSETS.fundo.scale;
-const sceneryH = (size: number) => (sceneryW(size) * 941) / 1672;
-const SCENERY_CENTER = { x: 0.5, y: 0.53 };
+// Cenário pintado do Guilherme (864x1152): o gramado vazio do meio fica sob o terreno, que ocupa
+// 95% da largura da imagem; ela cresce junto com as expansões.
+const sceneryW = (size: number) => (size * TILE_W) / 0.95;
+const sceneryH = (size: number) => (sceneryW(size) * 1152) / 864;
+const SCENERY_CENTER = { x: 0.5, y: 556 / 1152 };
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 const depthOf = (o: FarmObject) => {
@@ -125,15 +125,48 @@ export function assetFor(obj: FarmObject, now: number, witherSince = 0): AssetKe
  * Pedaços da cerca da borda. Cada um fica num "quadrado" meio fora do terreno, com o centro em
  * cima da borda; as bordas de trás ficam atrás de tudo e as da frente, na frente.
  */
-function fenceOf(size: number) {
-  const out: { key: string; col: number; row: number; flip: boolean; z: number }[] = [];
+interface Deco {
+  key: string;
+  col: number;
+  row: number;
+  w?: number;
+  asset: AssetKey;
+  flip?: boolean;
+  z: number;
+}
+
+/** Na frente, no meio da borda da direita (do lado da estradinha do cenário), fica a porteira. */
+const gateCol = (size: number) => Math.floor(size / 2);
+
+/**
+ * Pedaços da cerca da borda. Cada um fica num "quadrado" meio fora do terreno, com o centro em
+ * cima da borda; as bordas de trás ficam atrás de tudo e as da frente, na frente.
+ */
+function fenceOf(size: number): Deco[] {
+  const out: Deco[] = [];
+  const front = (i: number) => 11 + 2 * (size - 1 + i);
   for (let i = 0; i < size; i++) {
-    out.push({ key: `cl${i}`, col: -0.5, row: i, flip: false, z: 5 });
-    out.push({ key: `rt${i}`, col: i, row: -0.5, flip: true, z: 5 });
-    out.push({ key: `rb${i}`, col: size - 0.5, row: i, flip: false, z: 11 + 2 * (size - 1 + i) });
-    out.push({ key: `lb${i}`, col: i, row: size - 0.5, flip: true, z: 11 + 2 * (size - 1 + i) });
+    out.push({ key: `cl${i}`, col: -0.5, row: i, asset: "cerca", z: 5 });
+    out.push({ key: `rt${i}`, col: i, row: -0.5, asset: "cerca", flip: true, z: 5 });
+    out.push({
+      key: `rb${i}`,
+      col: size - 0.5,
+      row: i,
+      asset: i === gateCol(size) ? "porteira" : "cerca",
+      z: front(i),
+    });
+    out.push({ key: `lb${i}`, col: i, row: size - 0.5, asset: "cerca", flip: true, z: front(i) });
   }
   return out;
+}
+
+/** Sombra de contato: tudo que fica em pé parece apoiado na grama. */
+const CONTACT_SHADOW = { filter: "drop-shadow(0px 6px 4px rgba(0,0,0,0.35))" };
+
+/** Número estável (0 a 1) a partir de um inteiro, para enfeites que não mudam a cada desenho. */
+function rand(n: number): number {
+  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return x - Math.floor(x);
 }
 
 /** Número estável (0 a 1) a partir do id, para cada animal ter o seu ritmo. */
@@ -176,15 +209,27 @@ const tilesOf = (size: number) =>
   }));
 
 const Ground = memo(function Ground({ size }: { size: number }) {
-  const TILES = tilesOf(size);
+  const top = tileTop(0, 0);
   const left = tileTop(0, size);
   const bottom = tileTop(size, size);
   const right = tileTop(size, 0);
   const center = farmCenter(size);
   const SCENERY_W = sceneryW(size);
   const SCENERY_H = sceneryH(size);
-  const grass = ASSETS.grama;
   const scenery = ASSETS.fundo;
+  const lawn = `${top.x},${top.y} ${right.x},${right.y} ${bottom.x},${bottom.y} ${left.x},${left.y}`;
+  // Tufos de capim espalhados de forma fixa, para o gramado não parecer liso nem quadriculado.
+  const tufts = tilesOf(size).flatMap(({ col, row }) =>
+    [0, 1].map((k) => {
+      const a = rand(col * 31 + row * 17 + k * 7);
+      const b = rand(col * 13 + row * 29 + k * 11);
+      return {
+        ...tileTop(col + 0.2 + a * 0.6, row + 0.2 + b * 0.6),
+        k: `${col}-${row}-${k}`,
+        s: a,
+      };
+    }),
+  );
   return (
     <>
       {scenery.imageUrl && (
@@ -195,7 +240,7 @@ const Ground = memo(function Ground({ size }: { size: number }) {
           fetchPriority="high"
           width={SCENERY_W}
           height={SCENERY_H}
-          className="scenery-fade pointer-events-none absolute max-w-none select-none"
+          className="pointer-events-none absolute max-w-none select-none"
           style={{
             left: center.x - SCENERY_W * SCENERY_CENTER.x,
             top: center.y - SCENERY_H * SCENERY_CENTER.y + scenery.offsetY,
@@ -210,53 +255,54 @@ const Ground = memo(function Ground({ size }: { size: number }) {
         className="pointer-events-none absolute left-0 top-0"
         aria-hidden="true"
       >
+        <defs>
+          <filter id="gramado" x="0" y="0" width="100%" height="100%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="7" />
+            <feColorMatrix values="0 0 0 0 0.25  0 0 0 0 0.45  0 0 0 0 0.05  0 0 0 0.9 -0.35" />
+          </filter>
+          <linearGradient id="gramado-luz" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#9fd04d" />
+            <stop offset="1" stopColor="#84b63c" />
+          </linearGradient>
+        </defs>
+        {/* Sem o cenário pintado, o próprio jogo desenha o gramado e a terra das laterais. */}
         {!scenery.imageUrl && (
           <>
-        <ellipse
-          cx={center.x}
-          cy={center.y + 40}
-          rx={size * HW + 30}
-          ry={size * HH + 30}
-          fill="var(--ink)"
-          opacity="0.12"
-        />
-        <polygon
-          points={`${left.x},${left.y} ${bottom.x},${bottom.y} ${bottom.x},${bottom.y + EARTH} ${left.x},${left.y + EARTH}`}
-          fill="var(--earth-l)"
-        />
-        <polygon
-          points={`${bottom.x},${bottom.y} ${right.x},${right.y} ${right.x},${right.y + EARTH} ${bottom.x},${bottom.y + EARTH}`}
-          fill="var(--earth-r)"
-        />
+            <ellipse
+              cx={center.x}
+              cy={center.y + 40}
+              rx={size * HW + 30}
+              ry={size * HH + 30}
+              fill="var(--ink)"
+              opacity="0.12"
+            />
+            {/* Terra das laterais do terreno */}
+            <polygon
+              points={`${left.x},${left.y} ${bottom.x},${bottom.y} ${bottom.x},${bottom.y + EARTH} ${left.x},${left.y + EARTH}`}
+              fill="var(--earth-l)"
+            />
+            <polygon
+              points={`${bottom.x},${bottom.y} ${right.x},${right.y} ${right.x},${right.y + EARTH} ${bottom.x},${bottom.y + EARTH}`}
+              fill="var(--earth-r)"
+            />
+            {/* Gramado inteiro, sem grade */}
+            <polygon points={lawn} fill="url(#gramado-luz)" />
+            <polygon points={lawn} filter="url(#gramado)" opacity="0.55" />
+            {tufts.map((t) => (
+              <path
+                key={t.k}
+                d={`M${t.x - 4},${t.y} l2,-6 l2,6 l2,-8 l2,8`}
+                fill="none"
+                stroke={t.s > 0.5 ? "#6fa232" : "#b6e06a"}
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                opacity="0.8"
+              />
+            ))}
           </>
         )}
-        {!grass.imageUrl &&
-          TILES.map(({ col, row }) => (
-            <polygon
-              key={`${col}-${row}`}
-              points={diamondPoints(col, row)}
-              fill={(col + row) % 2 === 0 ? "var(--grass)" : "var(--grass-alt)"}
-              stroke="var(--grass-line)"
-              strokeWidth="1"
-              strokeOpacity="0.55"
-            />
-          ))}
       </svg>
-      {grass.imageUrl &&
-        TILES.map(({ col, row }) => {
-          const t = tileTop(col, row);
-          const width = TILE_W * grass.scale;
-          return (
-            <img
-              key={`${col}-${row}`}
-              src={grass.imageUrl ?? ""}
-              alt=""
-              draggable={false}
-              className="pointer-events-none absolute max-w-none select-none"
-              style={{ left: t.x - width / 2, top: t.y + grass.offsetY, width }}
-            />
-          );
-        })}
     </>
   );
 });
@@ -343,6 +389,8 @@ export function IsoMap({
   centerRef.current = { ...farmCenter(state.size), size: state.size };
   const [ready, setReady] = useState(false);
   const [hover, setHover] = useState<{ col: number; row: number } | null>(null);
+  /** Quadrado tocado com o dedo: brilha e some devagar. */
+  const [tapped, setTapped] = useState<{ col: number; row: number; at: number } | null>(null);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{
     startX: number;
@@ -524,9 +572,7 @@ export function IsoMap({
         const { wx, wy } = toWorld(e.clientX, e.clientY);
         const t = worldToTile(wx, wy);
         const next = inBounds(t.col, t.row, state.size) ? t : null;
-        setHover((prev) =>
-          prev?.col === next?.col && prev?.row === next?.row ? prev : next,
-        );
+        setHover((prev) => (prev?.col === next?.col && prev?.row === next?.row ? prev : next));
       }
       return;
     }
@@ -559,6 +605,7 @@ export function IsoMap({
       gesture.current = null;
       if (click && g && !g.moved) {
         const p = pick(e.clientX, e.clientY);
+        if (e.pointerType !== "mouse") setTapped({ col: p.col, row: p.row, at: Date.now() });
         onTileClick({
           ...p,
           inBounds: inBounds(p.col, p.row, state.size),
@@ -674,10 +721,26 @@ export function IsoMap({
             {hover && !ghost && (
               <polygon
                 points={diamondPoints(hover.col, hover.row, 1, 1, 1)}
-                fill="var(--trim)"
-                fillOpacity="0.22"
-                stroke="var(--trim)"
+                fill="white"
+                fillOpacity="0.2"
+                stroke="white"
+                strokeOpacity="0.85"
                 strokeWidth="2"
+                strokeLinejoin="round"
+                style={{ filter: "drop-shadow(0 0 5px rgba(255,255,255,0.9))" }}
+              />
+            )}
+            {tapped && !ghost && inBounds(tapped.col, tapped.row, state.size) && (
+              <polygon
+                key={tapped.at}
+                className="tap-glow"
+                points={diamondPoints(tapped.col, tapped.row, 1, 1, 1)}
+                fill="white"
+                fillOpacity="0.25"
+                stroke="white"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                style={{ filter: "drop-shadow(0 0 6px rgba(255,255,255,0.95))" }}
               />
             )}
           </svg>
@@ -720,7 +783,10 @@ export function IsoMap({
               >
                 <div className="absolute bottom-0 left-0 -translate-x-1/2">
                   <div className={anim}>
-                    <div className={life ? "animal-idle" : undefined} style={life?.style}>
+                    <div
+                      className={life ? "animal-idle" : undefined}
+                      style={{ ...life?.style, ...(o.kind === "plot" ? {} : CONTACT_SHADOW) }}
+                    >
                       <Sprite assetKey={key} tiles={w} flip={life ? life.flip : o.flip} />
                     </div>
                   </div>
@@ -729,17 +795,18 @@ export function IsoMap({
             );
           })}
 
-          {/* Cerca de madeira contornando a borda do terreno (acompanha as expansões) */}
+          {/* Cerca contínua na borda, com a porteira na frente */}
           {fenceOf(state.size).map((f) => {
-            const b = tileTop(f.col + 1, f.row + 1);
+            const w = f.w ?? 1;
+            const b = tileTop(f.col + w, f.row + w);
             return (
               <div
                 key={f.key}
                 className="pointer-events-none absolute"
                 style={{ left: b.x, top: b.y, zIndex: f.z }}
               >
-                <div className="absolute bottom-0 left-0 -translate-x-1/2">
-                  <Sprite assetKey="cerca" tiles={1} flip={f.flip} />
+                <div className="absolute bottom-0 left-0 -translate-x-1/2" style={CONTACT_SHADOW}>
+                  <Sprite assetKey={f.asset} tiles={w} flip={!!f.flip} />
                 </div>
               </div>
             );

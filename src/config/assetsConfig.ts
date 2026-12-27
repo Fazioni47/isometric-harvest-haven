@@ -233,6 +233,7 @@ const NEW_ART_FOR: Partial<Record<AssetKey, NewArtName>> = {
   icone_enxada: "i_enxada",
   icone_mover: "i_mover",
   icone_loja: "i_barraca",
+  fundo: "fundo",
 };
 for (const [key, name] of Object.entries(NEW_ART_FOR) as [AssetKey, NewArtName][]) {
   const art = NEW_ART[name];

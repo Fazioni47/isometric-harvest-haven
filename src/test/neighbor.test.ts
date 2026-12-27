@@ -90,3 +90,22 @@ describe("itens do visual antigo", () => {
     expect(STRUCTURES.arvore.hidden).toBe(true);
   });
 });
+
+describe("cercas soltas do visual antigo", () => {
+  it("saem uma vez só e o preço volta em moedas", () => {
+    const raw = JSON.parse(serializeSave(createInitialState())) as Record<string, unknown>;
+    raw["coins"] = 100;
+    raw["objects"] = [
+      { id: "o1", kind: "cerca", col: 3, row: 3 },
+      { id: "o2", kind: "cerca", col: 4, row: 3 },
+      { id: "o3", kind: "porteira", col: 5, row: 3 },
+    ];
+    delete raw["fencesCleared"];
+    const loaded = parseSave(JSON.stringify(raw))!;
+    expect(loaded.objects.map((o) => o.kind)).toEqual(["porteira"]);
+    expect(loaded.coins).toBe(100 + 2 * STRUCTURES.cerca.cost);
+    const again = parseSave(serializeSave(loaded))!;
+    expect(again.coins).toBe(loaded.coins);
+    expect(STRUCTURES.cerca.hidden).toBe(true);
+  });
+});

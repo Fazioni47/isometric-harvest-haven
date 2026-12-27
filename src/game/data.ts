@@ -694,6 +694,8 @@ const NEW_STRUCTURES: StructureDef[] = [
   ),
 ];
 for (const id of Object.keys(LEGACY_KIND) as BaseStructureId[]) BASE_STRUCTURES[id].hidden = true;
+// A cerca rústica agora contorna o terreno sozinha; os pedaços soltos saem da loja.
+BASE_STRUCTURES.cerca.hidden = true;
 
 /** Cada coleta rende 25% do preço de compra: o item se paga em 4 coletas. */
 export const COLLECT_SHARE = 0.25;
@@ -845,9 +847,13 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: "cerca1",
-    title: "Compre 1 Cerca",
+    title: "Compre 1 decoração",
     goal: 1,
-    progress: (s) => s.bought.cerca,
+    progress: (s) =>
+      Object.entries(s.bought).reduce(
+        (sum, [id, n]) => sum + (STRUCTURES[id as StructureId]?.tab === "decoracoes" ? n : 0),
+        0,
+      ),
     coins: 40,
     xp: 5,
     cash: 1,
