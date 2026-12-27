@@ -53,6 +53,14 @@ export function AccountPanel() {
             Painel do mestre
           </Link>
         )}
+        {master && (
+          <a
+            href="/fazioni?teste=1"
+            className="mt-2 ml-2 inline-block rounded-xl bg-orange-500 px-4 py-2 font-body text-sm font-extrabold text-white"
+          >
+            Fazioni em modo teste
+          </a>
+        )}
         <button
           type="button"
           onClick={signOut}

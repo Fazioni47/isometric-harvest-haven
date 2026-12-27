@@ -27,6 +27,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #stars{display:flex;gap:1px;font-size:17px;color:#f5b71f;text-shadow:0 1px 0 #a36d00;letter-spacing:-1px}
 #stars .off{color:#dccfb5;text-shadow:none}
 .ibtn{width:40px;height:40px;border-radius:50%;background:linear-gradient(#fff,#f1e4c8);border:3px solid #fff;box-shadow:0 3px 0 rgba(60,35,10,.35),0 0 0 2px rgba(120,80,30,.3) inset;font-weight:700;font-size:15px;display:grid;place-items:center}
+.ibtn.dev{background:linear-gradient(#ffd27a,#f28a1a);border-color:#fff;color:#fff}
+.devgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:6px 0 10px}.devgrid .btn{min-width:0;padding:0}
 .ibtn:focus-visible,.fbtn:focus-visible,.btn:focus-visible{outline:3px solid #2a6fdb;outline-offset:2px}
 #hint{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--hudh,56px) + 4px);max-width:min(560px,calc(100vw - 20px));background:rgba(42,28,12,.82);color:#fff;border-radius:14px;padding:6px 12px;font-size:14px;text-align:center;pointer-events:none;transition:opacity .3s}
 #hint:empty{opacity:0}
@@ -113,6 +115,7 @@ h3{font-size:15px;margin:12px 0 6px;color:var(--soft);font-weight:600}
   <button id="bPause" class="ibtn" aria-label="Pausar">II</button>
   <button id="bSpeed" class="ibtn" aria-label="Velocidade">1x</button>
   <button id="bSound" class="ibtn" aria-label="Som">♪</button>
+  <button id="bDev" class="ibtn dev" aria-label="Modo teste" hidden>🛠</button>
 </header>
 <div id="hint"></div>
 <div id="toasts"></div>
@@ -137,6 +140,7 @@ h3{font-size:15px;margin:12px 0 6px;color:var(--soft);font-weight:600}
 <script>
 {
 'use strict';
+const TEST=/[?&]teste=1(&|$)/.test(location.search||''); // modo teste da conta mestre: save separado
 const $=i=>document.getElementById(i);
 const cv=$('cv'),ctx=cv.getContext('2d');
 if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};}
@@ -1107,6 +1111,15 @@ function renderModal(){if(!MD)return;const {kind,data}=MD;let h='';
   h=`<h2>Fim do dia ${S.day}</h2><p>${WD[S.wd]}, a loja fechou.</p><div class="sum"><span>Vendas</span><b>${brl(d.sales)}</b><span>Clientes</span><b>${d.custs}</b><span>Saíram satisfeitos</span><b class="ok">${d.happy}</b><span>Saíram sem algo</span><b class="bad">${d.sad}</b><span>Encomendas entregues</span><b>${d.enc}</b><span>Salários extras</span><b>−${brl(data.wages)}</b><span>Luz, gás e contas</span><b>−${brl(data.bills)}</b><span class="tot">Resultado do dia</span><b class="tot ${lucro>=0?'ok':'bad'}">${brl(lucro)}</b></div>`;
   if(data.left.length)h+=`<p class="note">Sobrou e foi para doação: ${data.left.map(x=>x.q+' '+ITEMS[x.i].n.toLowerCase()).join(', ')}.</p>`;
   h+=`<p class="note">Os cortes do açougue e as gôndolas continuam para amanhã.</p><button class="btn big" data-act="next">Abrir ${WD[(S.wd+1)%7].toLowerCase()}</button>`;}
+ else if(kind==='dev'){h=`<h2>Modo teste</h2><p class="note">Este jogo de teste fica separado: nada aqui mexe no seu progresso de verdade nem aparece no painel dos jogadores.</p>
+  <h3>Ir para o nível</h3><div class="devgrid">${[1,2,3,4,5,6,7,8,9].map(l=>`<button class="btn ${l===S.lvl?'o':''}" data-act="devlv" data-l="${l}">${l}</button>`).join('')}</div>
+  <button class="btn big o" data-act="devall">Liberar tudo: nível 9, melhorias e decoração</button>
+  <button class="btn big" data-act="devmoney">Ganhar R$ 10.000</button>
+  <button class="btn big" data-act="devfill">Encher gôndolas e balcões</button>
+  <button class="btn big" data-act="devhour">Pular 1 hora</button>
+  <button class="btn big" data-act="devwc">Sujar os sanitários (para testar)</button>
+  <button class="btn big" data-act="devreset">Recomeçar o teste do zero</button>
+  <button class="btn big o" data-act="devexit">Sair do modo teste</button>`;}
  else if(kind==='reset'){h='<h2>Começar do zero?</h2><p>O dinheiro, o nível e as melhorias voltam ao início.</p><button class="btn big o" data-act="resetok">Sim, recomeçar</button><button class="btn big" data-act="close">Cancelar</button>';}
  mBody.innerHTML=h;$('mClose').hidden=kind==='dia';}
 mBody.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
@@ -1116,15 +1129,29 @@ mBody.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)
   buildWalls();sfx('coin');toast(it.n+': pronto!','good');save();renderModal();}
  else if(a==='sep'){separar(+b.dataset.id);renderModal();}
  else if(a==='close'){closeModal();}
+ else if(TEST&&a.startsWith('dev'))devAct(a,b);
  else if(a==='next'){MD=null;modal.hidden=true;pausedByModal=false;startNextDay();}
  else if(a==='reset'){MD.kind='reset';renderModal();}
  else if(a==='resetok'){S=fresh();S.today=newToday();custs=[];restockQ=[];pendingR={};FILA=[];for(const k of CAIXAS)k.c=null;for(const ck in SERV)SERV[ck]=[];staff=fixedStaff();buildWalls();save();MD=null;modal.hidden=true;paused=false;pausedByModal=false;}
 });
+function devRefresh(msg){staff=staff.filter(s=>s.role==='repo').concat(fixedStaff());buildWalls();setTimeout(fitCam,50);hudSig='';save();toast(msg,'good');renderModal();}
+function devSetLevel(l){S.lvl=l;S.xp=0;S.flags.juca=l;S.flags.cooked=1;S.flags.side=1;if(S.flags.jt===1)S.flags.jt=2;JQ=[];jucaClose();}
+function devAct(a,b){
+ if(a==='devlv'){devSetLevel(+b.dataset.l);devRefresh('Nível '+S.lvl+' no jogo de teste');}
+ else if(a==='devall'){devSetLevel(9);for(const u of UPG)S.upg[u.id]=1;for(const d of DECOR)S.decor[d.id]=1;S.money+=50000;devFill();devRefresh('Tudo liberado no jogo de teste');}
+ else if(a==='devmoney'){S.money+=10000;devRefresh('+ R$ 10.000');}
+ else if(a==='devfill'){devFill();devRefresh('Gôndolas e balcões cheios');}
+ else if(a==='devhour'){S.t=Math.min(S.t+60,closeAt(S.wd)-1);devRefresh('Passou 1 hora');}
+ else if(a==='devwc'){if(S.lvl<9){toast('Os sanitários abrem no nível 9.','bad');return;}S.wc=1.2;S.wcCl=0;devRefresh('Sanitários sujos');}
+ else if(a==='devreset'){S=fresh();S.today=newToday();custs=[];restockQ=[];pendingR={};FILA=[];for(const k of CAIXAS)k.c=null;for(const ck in SERV)SERV[ck]=[];JQ=[];jucaClose();staff=fixedStaff();buildWalls();save();renderModal();toast('Teste recomeçado','good');}
+ else if(a==='devexit'){save();try{window.top.location.href='/fazioni';}catch(e){location.href='/fazioni';}}}
+function devFill(){for(const k in SHELF)S.sh[k]=SHELF[k].max;for(const k in ITEMS)S.stock[k]=Math.max(S.stock[k]||0,12);}
 $('mClose').onclick=closeModal;
 modal.addEventListener('click',e=>{if(e.target===modal)closeModal();});
 document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>{closeSheet();openModal(b.dataset.open);}));
 $('bPause').onclick=()=>{if(S.ended)return;paused=!paused;pausedByModal=false;hudSig='';};
 $('bSpeed').onclick=()=>{S.speed=S.speed===1?2:S.speed===2?3:1;hudSig='';};
+if(TEST){const bd=$('bDev');bd.hidden=false;bd.onclick=()=>{closeSheet();openModal('dev');};}
 $('bSound').onclick=()=>{S.sound=S.sound?0:1;hudSig='';};
 
 // ================= câmera e toques
@@ -1181,7 +1208,7 @@ function frame(now){const dtR=Math.min((now-last)/1000,.25);last=now;t+=dtR;
  step(dtR);draw();uiT+=dtR;if(uiT>.25){uiT=0;hud();hint();renderSheet();if(MD&&MD.kind==='enc'){const sg=JSON.stringify(S.enc.map(e=>e.st+e.items.every(x=>S.stock[x.i]>=x.q)));if(sg!==encSig){encSig=sg;renderModal();}}}
  jucaTick(dtR);saveT+=dtR;if(saveT>5){saveT=0;save();}
  requestAnimationFrame(frame);}
-const KEY='fazioni-mercado-assadao-v1';
+const KEY=TEST?'fazioni-mercado-assadao-teste':'fazioni-mercado-assadao-v1';
 function snap(){return JSON.parse(JSON.stringify(S));}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 function load(d){
@@ -1194,6 +1221,7 @@ function start(d){
  buildStatic();buildWalls();staff=fixedStaff();resize();fitCam();
  window.claude?.hot?.snapshot?.(()=>snap());
  if(isNew)openModal('ajuda');
+ if(TEST)setTimeout(()=>toast('Modo teste: este jogo fica separado do seu progresso.','good'),700);
  jucaStart(isNew);
  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>buildStatic());
  requestAnimationFrame(t0=>{last=t0;frame(t0);});
