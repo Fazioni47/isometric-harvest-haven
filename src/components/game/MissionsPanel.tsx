@@ -31,10 +31,7 @@ export function MissionsPanel({ state, onClaim, onDeliver, onSwap, open, onOpenC
     );
 
   return (
-    <aside
-      className="pointer-events-none absolute left-2 top-[88px] z-20 w-52 sm:left-3 sm:top-[84px] sm:w-60"
-      aria-label="Missões e pedidos"
-    >
+    <aside className="pointer-events-none mt-1 w-52 sm:w-60" aria-label="Missões e pedidos">
       <div className="pointer-events-auto flex gap-1.5">
         <button
           type="button"

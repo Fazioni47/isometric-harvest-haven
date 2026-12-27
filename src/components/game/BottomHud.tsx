@@ -96,10 +96,10 @@ export function BottomHud(props: Props) {
       {/* Amigos, numa moldura de madeira clara */}
       <div className="pointer-events-auto min-w-0 flex-1 rounded-2xl border-[3px] border-[#7a4f22] bg-gradient-to-b from-[#e0b273] to-[#b9844a] p-1 shadow-[inset_0_2px_0_rgba(255,255,255,0.4),0_3px_0_#4d2f10] sm:p-1.5">
         <ul className="flex gap-1 overflow-x-auto sm:gap-1.5" aria-label="Amigos">
-          {friends.map((f) => {
+          {friends.map((f, i) => {
             const here = f.id === "voce" ? !visiting : f.id === "ze" ? visiting : false;
             return (
-              <li key={f.id} className="shrink-0">
+              <li key={f.id} className={`shrink-0 ${i >= 3 ? "hidden sm:block" : ""}`}>
                 <button
                   type="button"
                   onClick={() => props.onFriend(f.id)}

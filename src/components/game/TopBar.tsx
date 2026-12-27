@@ -11,6 +11,8 @@ interface Props {
   visiting: boolean;
   onSettings: () => void;
   onToggleSound: () => void;
+  /** O que vem logo abaixo de "Minha Fazenda" (o botão de Missões), no mesmo fluxo, sem sobrepor. */
+  children?: React.ReactNode;
 }
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
@@ -51,7 +53,15 @@ function LevelStar({ level }: { level: number }) {
  * com contorno preto. XP ciano terminando na estrela do nível; moedas, notas e combustível ao
  * lado; embaixo, o nome da fazenda (o botão de Missões fica logo abaixo dele).
  */
-export function TopBar({ state, fuel, fuelNextMs, visiting, onSettings, onToggleSound }: Props) {
+export function TopBar({
+  state,
+  fuel,
+  fuelNextMs,
+  visiting,
+  onSettings,
+  onToggleSound,
+  children,
+}: Props) {
   const max = fuelMax(state.level);
   const base = xpForLevel(state.level);
   const need = xpForLevel(state.level + 1) - base;
@@ -131,6 +141,7 @@ export function TopBar({ state, fuel, fuelNextMs, visiting, onSettings, onToggle
         <h1 className="hud-text font-display text-base font-black leading-tight text-white sm:text-xl">
           {visiting ? "Fazenda do Zé" : "Minha Fazenda"}
         </h1>
+        {children}
       </div>
 
       <div className="flex shrink-0 gap-1.5">

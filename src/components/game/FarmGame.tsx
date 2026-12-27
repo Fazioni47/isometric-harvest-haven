@@ -1064,19 +1064,20 @@ export function FarmGame() {
         fuelNextMs={fuelNextIn(state, now)}
         onSettings={() => setSettingsOpen(true)}
         onToggleSound={toggleSound}
-      />
+      >
+        {!visiting && (
+          <MissionsPanel
+            state={state}
+            onClaim={claim}
+            onDeliver={deliver}
+            onSwap={swap}
+            open={missionsOpen}
+            onOpenChange={setMissionsOpen}
+          />
+        )}
+      </TopBar>
       <Ambient onBalloon={catchBalloon} />
       {comboActive && <ComboMeter combo={state.combo} comboAt={state.comboAt} />}
-      {!visiting && (
-        <MissionsPanel
-          state={state}
-          onClaim={claim}
-          onDeliver={deliver}
-          onSwap={swap}
-          open={missionsOpen}
-          onOpenChange={setMissionsOpen}
-        />
-      )}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[148px]">
         {saveFailed && (
