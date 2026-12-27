@@ -1,5 +1,6 @@
 import { MousePointer2, Move, Shovel, Store } from "lucide-react";
 import type { ReactNode } from "react";
+import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { HoeIcon } from "./icons";
 
 export type Tool = "select" | "hoe" | "shovel" | "move";
@@ -12,34 +13,42 @@ interface Props {
 }
 
 const ICON = "size-6 sm:size-8";
+const ART = "size-8 object-contain drop-shadow-[0_2px_0_var(--ink)] sm:size-11";
+
+/** Usa o desenho do assetsConfig quando existe; senão, o ícone provisório. */
+function ToolArt({ assetKey, fallback }: { assetKey: AssetKey; fallback: ReactNode }) {
+  const url = ASSETS[assetKey].imageUrl;
+  if (!url) return <>{fallback}</>;
+  return <img src={url} alt="" draggable={false} className={ART} />;
+}
 const TOOLS: { id: Tool; label: string; hint: string; color: string; icon: ReactNode }[] = [
   {
     id: "select",
     label: "Seta",
     hint: "Selecionar, plantar, colher e interagir (1)",
     color: "bg-tool-select",
-    icon: <MousePointer2 className={ICON} />,
+    icon: <ToolArt assetKey="icone_seta" fallback={<MousePointer2 className={ICON} />} />,
   },
   {
     id: "hoe",
     label: "Enxada",
     hint: "Arar terreno: 5 moedas por canteiro (2)",
     color: "bg-tool-hoe",
-    icon: <HoeIcon className={ICON} />,
+    icon: <ToolArt assetKey="icone_enxada" fallback={<HoeIcon className={ICON} />} />,
   },
   {
     id: "shovel",
     label: "Pá",
     hint: "Remover canteiro ou vender objeto (3)",
     color: "bg-tool-shovel",
-    icon: <Shovel className={ICON} />,
+    icon: <ToolArt assetKey="icone_pa" fallback={<Shovel className={ICON} />} />,
   },
   {
     id: "move",
     label: "Mover",
     hint: "Mover e girar objetos (4)",
     color: "bg-tool-move",
-    icon: <Move className={ICON} />,
+    icon: <ToolArt assetKey="icone_mover" fallback={<Move className={ICON} />} />,
   },
 ];
 
@@ -76,7 +85,7 @@ export function ToolBar({ tool, shopOpen, onTool, onShop }: Props) {
           onClick={onShop}
           className={`${BTN} bg-tool-shop ${shopOpen ? "-translate-y-2 ring-4 ring-accent" : ""}`}
         >
-          <Store className={ICON} />
+          <ToolArt assetKey="icone_loja" fallback={<Store className={ICON} />} />
           <span className="text-outline">Loja</span>
         </button>
       </div>

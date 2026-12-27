@@ -543,7 +543,7 @@ export function FarmGame() {
         ].map((d) => d.name);
 
   return (
-    <main className="sky-bg fixed inset-0 overflow-hidden">
+    <main className="jungle-bg fixed inset-0 overflow-hidden">
       <IsoMap
         state={state}
         now={now}

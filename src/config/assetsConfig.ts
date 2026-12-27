@@ -5,6 +5,7 @@
  *   { imageUrl, fallbackEmoji, scale, offsetY }
  *
  * - imageUrl: null  -> o jogo desenha o visual provisório (emoji ou desenho simples).
+ * - imageUrl: img("nome") -> usa o desenho de `src/assets/sprites/nome.asset.json`.
  * - imageUrl: "/sprites/trigo_4.png" (ou import de imagem) -> o jogo desenha um <img>
  *   apoiado na ponta de baixo do losango, sem mudar nada na lógica.
  * - scale: multiplica o tamanho (1 = largura do losango ocupado).
@@ -43,77 +44,83 @@ export type AssetKey =
   | "cogumelos"
   | "moeda"
   | "nota_verde"
-  | "estrela_xp";
+  | "estrela_xp"
+  | "fundo"
+  | "icone_seta"
+  | "icone_enxada"
+  | "icone_pa"
+  | "icone_mover"
+  | "icone_loja";
+
+/**
+ * Desenhos guardados em `src/assets/sprites/<nome>.asset.json`.
+ * Para trocar um desenho basta substituir o arquivo de mesmo nome;
+ * se o arquivo não existir, o jogo volta ao visual provisório.
+ */
+const SPRITE_URLS = import.meta.glob<string>("../assets/sprites/*.asset.json", {
+  eager: true,
+  import: "url",
+});
+const img = (name: string): string | null =>
+  SPRITE_URLS[`../assets/sprites/${name}.asset.json`] ?? null;
 
 export const ASSETS: Record<AssetKey, AssetDef> = {
   // Chão
-  grama: { imageUrl: null, fallbackEmoji: "🟩", scale: 1, offsetY: 0 },
-  terra_arada: { imageUrl: null, fallbackEmoji: "🟫", scale: 1, offsetY: 0 },
+  grama: { imageUrl: img("grama"), fallbackEmoji: "🟩", scale: 1, offsetY: 0 },
+  terra_arada: { imageUrl: img("terra_arada"), fallbackEmoji: "🟫", scale: 1, offsetY: 0 },
+  // Fundo do cenário (scale = largura em múltiplos do losango do mapa inteiro)
+  fundo: { imageUrl: img("fundo"), fallbackEmoji: "🌳", scale: 1, offsetY: 0 },
 
-  // Trigo
-  trigo_1: { imageUrl: null, fallbackEmoji: "🌰", scale: 0.45, offsetY: -16 },
-  trigo_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.7, offsetY: -14 },
-  trigo_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.9, offsetY: -12 },
-  trigo_4: { imageUrl: null, fallbackEmoji: "🌾", scale: 1.1, offsetY: -12 },
+  // trigo
+  trigo_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  trigo_2: { imageUrl: img("trigo_2"), fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  trigo_3: { imageUrl: img("trigo_3"), fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  trigo_4: { imageUrl: img("trigo_4"), fallbackEmoji: "🌾", scale: 0.75, offsetY: -10 },
 
-  // Morango
-  morango_1: { imageUrl: null, fallbackEmoji: "🌰", scale: 0.45, offsetY: -16 },
-  morango_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.7, offsetY: -14 },
-  morango_3: { imageUrl: null, fallbackEmoji: "☘️", scale: 0.9, offsetY: -12 },
-  morango_4: { imageUrl: null, fallbackEmoji: "🍓", scale: 1.05, offsetY: -12 },
+  // morango
+  morango_1: { imageUrl: img("morango_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  morango_2: { imageUrl: img("morango_2"), fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  morango_3: { imageUrl: img("morango_3"), fallbackEmoji: "☘️", scale: 0.8, offsetY: -10 },
+  morango_4: { imageUrl: img("morango_4"), fallbackEmoji: "🍓", scale: 0.9, offsetY: -10 },
 
-  // Milho
-  milho_1: { imageUrl: null, fallbackEmoji: "🌰", scale: 0.45, offsetY: -16 },
-  milho_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.7, offsetY: -14 },
-  milho_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 1, offsetY: -12 },
-  milho_4: { imageUrl: null, fallbackEmoji: "🌽", scale: 1.15, offsetY: -12 },
+  // milho
+  milho_1: { imageUrl: img("milho_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  milho_2: { imageUrl: img("milho_2"), fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  milho_3: { imageUrl: img("milho_3"), fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  milho_4: { imageUrl: img("milho_4"), fallbackEmoji: "🌽", scale: 0.7, offsetY: -10 },
 
-  // Tomate
-  tomate_1: { imageUrl: null, fallbackEmoji: "🌰", scale: 0.45, offsetY: -16 },
-  tomate_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.7, offsetY: -14 },
-  tomate_3: { imageUrl: null, fallbackEmoji: "🪴", scale: 0.95, offsetY: -12 },
-  tomate_4: { imageUrl: null, fallbackEmoji: "🍅", scale: 1.05, offsetY: -12 },
+  // tomate
+  tomate_1: { imageUrl: img("tomate_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  tomate_2: { imageUrl: img("tomate_2"), fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  tomate_3: { imageUrl: img("tomate_3"), fallbackEmoji: "🪴", scale: 0.62, offsetY: -10 },
+  tomate_4: { imageUrl: img("tomate_4"), fallbackEmoji: "🍅", scale: 0.72, offsetY: -10 },
 
-  // Abóbora
-  abobora_1: { imageUrl: null, fallbackEmoji: "🌰", scale: 0.45, offsetY: -16 },
-  abobora_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.7, offsetY: -14 },
-  abobora_3: { imageUrl: null, fallbackEmoji: "🍃", scale: 0.95, offsetY: -12 },
-  abobora_4: { imageUrl: null, fallbackEmoji: "🎃", scale: 1.15, offsetY: -12 },
+  // abobora
+  abobora_1: { imageUrl: img("abobora_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  abobora_2: { imageUrl: img("abobora_2"), fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  abobora_3: { imageUrl: img("abobora_3"), fallbackEmoji: "🍃", scale: 0.85, offsetY: -10 },
+  abobora_4: { imageUrl: img("abobora_4"), fallbackEmoji: "🎃", scale: 0.95, offsetY: -10 },
 
   // Estruturas e decorações
-  cerca: { imageUrl: null, fallbackEmoji: "🪵", scale: 1, offsetY: 0, fallbackShape: "cerca" },
-  arvore: { imageUrl: null, fallbackEmoji: "🌳", scale: 1.9, offsetY: -16 },
-  arvore_frutos: {
-    imageUrl: null,
-    fallbackEmoji: "🌳",
-    scale: 1.9,
-    offsetY: -16,
-    fallbackBadge: "🍎",
-  },
-  galinheiro: {
-    imageUrl: null,
-    fallbackEmoji: "🐔",
-    scale: 1,
-    offsetY: 0,
-    fallbackShape: "galinheiro",
-  },
-  galinheiro_ovos: {
-    imageUrl: null,
-    fallbackEmoji: "🐔",
-    scale: 1,
-    offsetY: 0,
-    fallbackShape: "galinheiro",
-    fallbackBadge: "🥚",
-  },
-  celeiro: { imageUrl: null, fallbackEmoji: "🏠", scale: 1, offsetY: 0, fallbackShape: "celeiro" },
-  flores: { imageUrl: null, fallbackEmoji: "🌷", scale: 0.95, offsetY: -12 },
-  pinheiro: { imageUrl: null, fallbackEmoji: "🌲", scale: 1.6, offsetY: -16 },
-  cogumelos: { imageUrl: null, fallbackEmoji: "🍄", scale: 0.8, offsetY: -12 },
+  cerca: { imageUrl: img("cerca"), fallbackEmoji: "🪵", scale: 0.9, offsetY: -4, fallbackShape: "cerca" },
+  arvore: { imageUrl: img("arvore"), fallbackEmoji: "🌳", scale: 1.5, offsetY: -14 },
+  arvore_frutos: { imageUrl: img("arvore_frutos"), fallbackEmoji: "🌳", scale: 1.5, offsetY: -14, fallbackBadge: "🍎" },
+  galinheiro: { imageUrl: img("galinheiro"), fallbackEmoji: "🐔", scale: 0.85, offsetY: -8, fallbackShape: "galinheiro" },
+  galinheiro_ovos: { imageUrl: img("galinheiro_ovos"), fallbackEmoji: "🐔", scale: 0.85, offsetY: -8, fallbackShape: "galinheiro", fallbackBadge: "🥚" },
+  celeiro: { imageUrl: img("celeiro"), fallbackEmoji: "🏠", scale: 0.98, offsetY: -4, fallbackShape: "celeiro" },
+  flores: { imageUrl: img("flores"), fallbackEmoji: "🌷", scale: 0.8, offsetY: -10 },
+  pinheiro: { imageUrl: img("pinheiro"), fallbackEmoji: "🌲", scale: 1, offsetY: -12 },
+  cogumelos: { imageUrl: img("cogumelos"), fallbackEmoji: "🍄", scale: 0.6, offsetY: -12 },
 
   // Ícones da interface
-  moeda: { imageUrl: null, fallbackEmoji: "🟡", scale: 1, offsetY: 0 },
-  nota_verde: { imageUrl: null, fallbackEmoji: "💵", scale: 1, offsetY: 0 },
-  estrela_xp: { imageUrl: null, fallbackEmoji: "⭐", scale: 1, offsetY: 0 },
+  moeda: { imageUrl: img("moeda"), fallbackEmoji: "🟡", scale: 1, offsetY: 0 },
+  nota_verde: { imageUrl: img("nota_verde"), fallbackEmoji: "💵", scale: 1, offsetY: 0 },
+  estrela_xp: { imageUrl: img("estrela_xp"), fallbackEmoji: "⭐", scale: 1, offsetY: 0 },
+  icone_seta: { imageUrl: img("icone_seta"), fallbackEmoji: "👆", scale: 1, offsetY: 0 },
+  icone_enxada: { imageUrl: img("icone_enxada"), fallbackEmoji: "⛏️", scale: 1, offsetY: 0 },
+  icone_pa: { imageUrl: img("icone_pa"), fallbackEmoji: "🧹", scale: 1, offsetY: 0 },
+  icone_mover: { imageUrl: img("icone_mover"), fallbackEmoji: "✥", scale: 1, offsetY: 0 },
+  icone_loja: { imageUrl: img("icone_loja"), fallbackEmoji: "🏪", scale: 1, offsetY: 0 },
 };
 
 export function getAsset(key: AssetKey): AssetDef {

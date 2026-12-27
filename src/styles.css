@@ -137,6 +137,8 @@
   /* Cenário */
   --sky-top: oklch(0.74 0.13 235);
   --sky-bottom: oklch(0.92 0.08 190);
+  --jungle: oklch(0.36 0.11 150);
+  --jungle-deep: oklch(0.24 0.08 155);
   --grass: oklch(0.78 0.21 135);
   --grass-alt: oklch(0.75 0.21 137);
   --grass-line: oklch(0.64 0.18 140);
@@ -229,6 +231,15 @@
   text-shadow:
     0 1px 0 var(--ink),
     0 2px 3px color-mix(in oklab, var(--ink) 55%, transparent);
+}
+
+@utility jungle-bg {
+  background-image: radial-gradient(ellipse at center, var(--jungle) 0%, var(--jungle-deep) 100%);
+}
+
+/* Bordas do cenário pintado se dissolvem na mata escura ao redor. */
+@utility scenery-fade {
+  mask-image: radial-gradient(ellipse closest-side, #000 82%, transparent 100%);
 }
 
 @utility sky-bg {

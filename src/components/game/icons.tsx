@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 export function CoinIcon({ className }: { className?: string }) {
   const asset = ASSETS.moeda;
-  if (asset.imageUrl) return <img src={asset.imageUrl} alt="" className={cn("size-5", className)} />;
+  if (asset.imageUrl) return <img src={asset.imageUrl} alt="" draggable={false} className={cn("size-5 shrink-0 object-contain", className)} />;
   return (
     <span
       aria-hidden="true"
@@ -18,7 +18,7 @@ export function CoinIcon({ className }: { className?: string }) {
 
 export function CashIcon({ className }: { className?: string }) {
   const asset = ASSETS.nota_verde;
-  if (asset.imageUrl) return <img src={asset.imageUrl} alt="" className={cn("size-5", className)} />;
+  if (asset.imageUrl) return <img src={asset.imageUrl} alt="" draggable={false} className={cn("size-5 shrink-0 object-contain", className)} />;
   return (
     <span
       aria-hidden="true"
@@ -34,7 +34,7 @@ export function CashIcon({ className }: { className?: string }) {
 
 export function XpIcon({ className }: { className?: string }) {
   const asset = ASSETS.estrela_xp;
-  if (asset.imageUrl) return <img src={asset.imageUrl} alt="" className={cn("size-5", className)} />;
+  if (asset.imageUrl) return <img src={asset.imageUrl} alt="" draggable={false} className={cn("size-5 shrink-0 object-contain", className)} />;
   return <Star aria-hidden="true" className={cn("size-5 shrink-0 fill-xp text-xp-deep", className)} />;
 }
 

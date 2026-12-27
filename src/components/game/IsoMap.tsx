@@ -65,6 +65,10 @@ const MIN_Z = 0.45;
 const MAX_Z = 2.2;
 const DRAG_PX = 6;
 const EARTH = 22;
+// Cenário pintado atrás do mapa: a clareira da imagem fica sob a grade.
+const SCENERY_W = GRID * TILE_W * 1.8 * ASSETS.fundo.scale;
+const SCENERY_H = (SCENERY_W * 941) / 1672;
+const SCENERY_CENTER = { x: 0.5, y: 0.53 };
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 const depthOf = (o: FarmObject) => {
@@ -73,11 +77,12 @@ const depthOf = (o: FarmObject) => {
 };
 
 function liftOf(kind: ObjKind): number {
-  if (kind === "plot") return 40;
-  if (kind === "celeiro") return 125;
-  if (kind === "galinheiro") return 80;
-  if (kind === "arvore" || kind === "pinheiro") return 70;
-  return 40;
+  if (kind === "plot") return 45;
+  if (kind === "celeiro") return 110;
+  if (kind === "galinheiro") return 95;
+  if (kind === "arvore") return 120;
+  if (kind === "pinheiro") return 105;
+  return 50;
 }
 
 export function assetFor(obj: FarmObject, now: number): AssetKey | null {
@@ -105,14 +110,34 @@ const Ground = memo(function Ground() {
   const bottom = tileTop(GRID, GRID);
   const right = tileTop(GRID, 0);
   const grass = ASSETS.grama;
+  const scenery = ASSETS.fundo;
   return (
     <>
+      {scenery.imageUrl && (
+        <img
+          src={scenery.imageUrl}
+          alt=""
+          draggable={false}
+          fetchPriority="high"
+          width={SCENERY_W}
+          height={SCENERY_H}
+          className="scenery-fade pointer-events-none absolute max-w-none select-none"
+          style={{
+            left: MAP_CENTER.x - SCENERY_W * SCENERY_CENTER.x,
+            top: MAP_CENTER.y - SCENERY_H * SCENERY_CENTER.y + scenery.offsetY,
+            width: SCENERY_W,
+            height: SCENERY_H,
+          }}
+        />
+      )}
       <svg
         width={WORLD_W}
         height={WORLD_H}
         className="pointer-events-none absolute left-0 top-0"
         aria-hidden="true"
       >
+        {!scenery.imageUrl && (
+          <>
         <ellipse
           cx={MAP_CENTER.x}
           cy={MAP_CENTER.y + 40}
@@ -129,6 +154,8 @@ const Ground = memo(function Ground() {
           points={`${bottom.x},${bottom.y} ${right.x},${right.y} ${right.x},${right.y + EARTH} ${bottom.x},${bottom.y + EARTH}`}
           fill="var(--earth-r)"
         />
+          </>
+        )}
         {!grass.imageUrl &&
           TILES.map(({ col, row }) => (
             <polygon
@@ -162,7 +189,17 @@ const Ground = memo(function Ground() {
 
 function PlotGround({ obj, ready }: { obj: FarmObject; ready: boolean }) {
   const soil = ASSETS.terra_arada;
-  if (soil.imageUrl) return null;
+  if (soil.imageUrl) {
+    return ready ? (
+      <polygon
+        points={diamondPoints(obj.col, obj.row, 1, 1, 2)}
+        fill="none"
+        stroke="var(--gold)"
+        strokeWidth="3"
+        strokeLinejoin="round"
+      />
+    ) : null;
+  }
   const t = tileTop(obj.col, obj.row);
   const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, k: number) => ({
     x: a.x + (b.x - a.x) * k,

@@ -1,4 +1,4 @@
 # Trabalho atual
-- [x] Criar a Terra ilustrada e a viagem para a região do visitante.
-- [x] Permitir recusa, pausa, movimento reduzido e entrada direta sem localização.
-- [x] Verificar os fluxos no navegador e os testes, preservando o jogo.
+- [x] Trazer do repositório MiniFazenda os desenhos prontos (chão, ícones da barra, fundo, galinha).
+- [x] Desenhar plantações, construções e decorações no mesmo estilo e ligar tudo em `assetsConfig.ts`.
+- [x] Conferir o jogo no navegador (computador e celular) e rodar os testes.
