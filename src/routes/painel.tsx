@@ -80,6 +80,12 @@ function Painel() {
                 Atualizar
               </button>
             )}
+            <a
+              href="/fazioni?teste=1"
+              className="rounded-xl bg-orange-500 px-4 py-2 font-body text-sm font-extrabold text-white"
+            >
+              Jogar em modo teste
+            </a>
             <Link
               to="/"
               className="rounded-xl bg-white/80 px-4 py-2 font-body text-sm font-extrabold text-sky-900"
