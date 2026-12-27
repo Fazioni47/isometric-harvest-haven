@@ -1,11 +1,15 @@
 import {
   CROPS,
+  LEGACY_KIND,
   FUEL_MAX,
+  HELPS_MAX,
+  NEIGHBOR_FARM,
   NEIGHBORS,
   STRUCTURES,
   VISIBLE_ORDERS,
   levelForXp,
   type CropId,
+  type StructureId,
 } from "./data";
 import {
   SAVE_VERSION,
@@ -27,8 +31,10 @@ const num = (v: unknown, fallback: number) =>
 function parseObject(raw: unknown): FarmObject | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
-  const kind = o["kind"];
-  if (typeof kind !== "string" || !(kind === "plot" || kind in STRUCTURES)) return null;
+  const rawKind = o["kind"];
+  if (typeof rawKind !== "string" || !(rawKind === "plot" || rawKind in STRUCTURES)) return null;
+  // Itens do visual antigo viram o equivalente com arte nova (nada some do sítio).
+  const kind = LEGACY_KIND[rawKind as StructureId] ?? rawKind;
   const id = o["id"];
   if (typeof id !== "string") return null;
   const crop = o["crop"];
@@ -72,6 +78,19 @@ function parseOrder(raw: unknown): Order | null {
   };
 }
 
+/** Visita ao Zé. Fazendas de antes do vizinho chegam com as 5 ajudas prontas. */
+function parseNeighbor(raw: unknown): GameState["neighbor"] {
+  const n = (raw ?? {}) as Record<string, unknown>;
+  const ids = new Set(NEIGHBOR_FARM.map((p) => p.id));
+  return {
+    helps: Math.min(HELPS_MAX, count(n["helps"], HELPS_MAX)),
+    helpsAt: num(n["helpsAt"], Date.now()),
+    helpedIds: Array.isArray(n["helpedIds"])
+      ? n["helpedIds"].filter((id): id is string => typeof id === "string" && ids.has(id))
+      : [],
+  };
+}
+
 /** Lê um progresso salvo (ou uma cópia guardada). Devolve null se o texto não for uma fazenda válida. */
 export function parseSave(text: string): GameState | null {
   const base = createInitialState();
@@ -89,6 +108,7 @@ export function parseSave(text: string): GameState | null {
     stats.bestCombo = count(rawStats["bestCombo"]);
     stats.orders = count(rawStats["orders"]);
     stats.watered = count(rawStats["watered"]);
+    stats.helped = count(rawStats["helped"]);
     const harvested = (rawStats["harvested"] ?? {}) as Record<string, unknown>;
     const bought = (rawStats["bought"] ?? {}) as Record<string, unknown>;
     for (const k of Object.keys(stats.harvested) as (keyof typeof stats.harvested)[]) {
@@ -133,6 +153,7 @@ export function parseSave(text: string): GameState | null {
       // Fazendas de antes das máquinas começam com o tanque cheio.
       fuel: Math.min(FUEL_MAX, count(raw["fuel"], FUEL_MAX)),
       fuelAt: num(raw["fuelAt"], Date.now()),
+      neighbor: parseNeighbor(raw["neighbor"]),
     });
   } catch {
     return null;

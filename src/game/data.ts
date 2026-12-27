@@ -8,6 +8,71 @@ export const START_CASH = 5;
 export const BOOST_CASH_COST = 1;
 export const BARN_BONUS = 0.1;
 
+/** Visita ao vizinho, o Fazendeiro Zé: ajudas que recarregam com o tempo. */
+export const HELPS_MAX = 5;
+export const HELP_EVERY_MS = 5 * 60 * 1000;
+export const HELP_COINS = 15;
+export const HELP_XP = 5;
+/** Bônus ao completar as 5 ajudas de uma rodada. */
+export const HELP_BONUS = { coins: 60, xp: 20, cash: 1 };
+
+export interface NeighborPiece {
+  id: string;
+  kind: "plot" | StructureId;
+  col: number;
+  row: number;
+  crop?: CropId;
+  /** Quanto a plantação já cresceu (0 a 1), para a fazenda dele estar sempre bonita. */
+  grown?: number;
+  flip?: boolean;
+}
+
+/** Fazenda pronta do Zé: plantações e animais para ajudar, e o resto para enfeitar. */
+export const NEIGHBOR_FARM: NeighborPiece[] = [
+  ...(
+    [
+      ["trigo", 0.7],
+      ["trigo", 0.4],
+      ["milho", 0.6],
+      ["morango", 0.75],
+      ["morango", 0.3],
+      ["milho", 0.25],
+      ["cenoura", 0.6],
+      ["tomate", 0.45],
+      ["trigo", 0.8],
+    ] as const
+  ).map(([crop, grown], i) => ({
+    id: `ze-p${i}`,
+    kind: "plot" as const,
+    col: 2 + (i % 3),
+    row: 2 + Math.floor(i / 3),
+    crop,
+    grown,
+  })),
+  { id: "ze-vaca", kind: "vaca", col: 7, row: 2 },
+  { id: "ze-galinha", kind: "galinha", col: 8, row: 3 },
+  { id: "ze-ovelha", kind: "ovelha", col: 9, row: 2 },
+  { id: "ze-porco", kind: "porco", col: 7, row: 4 },
+  { id: "ze-cavalo", kind: "cavalo", col: 9, row: 4, flip: true },
+  { id: "ze-pato", kind: "pato", col: 6, row: 3 },
+  { id: "ze-laranjeira", kind: "laranjeira", col: 1, row: 7 },
+  { id: "ze-mangueira", kind: "mangueira", col: 2, row: 9 },
+  { id: "ze-casa", kind: "casa", col: 7, row: 7 },
+  { id: "ze-celeiro", kind: "celeiro", col: 4, row: 7 },
+  { id: "ze-poco", kind: "poco", col: 6, row: 10 },
+  { id: "ze-espantalho", kind: "espantalho", col: 5, row: 3 },
+  { id: "ze-moinho", kind: "moinho", col: 9, row: 9 },
+  { id: "ze-feno", kind: "feno", col: 10, row: 6 },
+  { id: "ze-rosas", kind: "rosas", col: 6, row: 7 },
+  { id: "ze-margaridas", kind: "margaridas", col: 6, row: 8 },
+  ...[0, 1, 2, 3, 4].map((i) => ({
+    id: `ze-cerca${i}`,
+    kind: "cerca_branca" as const,
+    col: 6 + i,
+    row: 0,
+  })),
+];
+
 /** Combustível das máquinas 2x2: cada uso gasta 1 e ele volta sozinho com o tempo. */
 export const FUEL_MAX = 20;
 export const FUEL_EVERY_MS = 6_000;
@@ -217,7 +282,16 @@ export interface StructureDef {
   tab: ShopSection;
   asset: AssetKey;
   produce?: ProduceDef;
+  /** Item do visual antigo: some da loja, e o que estiver salvo vira o equivalente novo. */
+  hidden?: boolean;
 }
+
+/** Itens do visual antigo sem arte nova e o que viram ao abrir a fazenda. */
+export const LEGACY_KIND: Partial<Record<StructureId, StructureId>> = {
+  arvore: "laranjeira",
+  pinheiro: "cerejeira_flor",
+  cogumelos: "rosas",
+};
 
 type BaseStructureId =
   | "cerca"
@@ -563,6 +637,8 @@ const NEW_STRUCTURES: StructureDef[] = [
     3,
   ),
 ];
+for (const id of Object.keys(LEGACY_KIND) as BaseStructureId[]) BASE_STRUCTURES[id].hidden = true;
+
 export const STRUCTURES = {
   ...BASE_STRUCTURES,
   ...Object.fromEntries(NEW_STRUCTURES.map((def) => [def.id, def])),
@@ -599,6 +675,8 @@ export interface Stats {
   bestCombo: number;
   orders: number;
   watered: number;
+  /** Ajudas dadas na fazenda do vizinho. */
+  helped: number;
 }
 
 const TITLES: [number, string][] = [
@@ -655,8 +733,8 @@ export interface MissionDef {
 export const MISSIONS: MissionDef[] = [
   {
     id: "arar3",
-    title: "Are 3 canteiros",
-    goal: 3,
+    title: "Are 4 canteiros",
+    goal: 4,
     progress: (s) => s.plowed,
     coins: 30,
     xp: 10,
@@ -664,11 +742,24 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: "trigo5",
-    title: "Colha 5 Trigos",
-    goal: 5,
+    title: "Colha 3 Trigos",
+    goal: 3,
     progress: (s) => s.harvested.trigo,
     coins: 60,
     xp: 20,
+    cash: 0,
+  },
+  {
+    id: "animal1",
+    title: "Compre 1 animal",
+    goal: 1,
+    progress: (s) =>
+      Object.entries(s.bought).reduce(
+        (sum, [id, n]) => sum + (STRUCTURES[id as StructureId]?.tab === "animais" ? n : 0),
+        0,
+      ),
+    coins: 60,
+    xp: 15,
     cash: 0,
   },
   {
@@ -708,6 +799,15 @@ export const MISSIONS: MissionDef[] = [
     cash: 0,
   },
   {
+    id: "ze5",
+    title: "Ajude o Fazendeiro Zé 5 vezes",
+    goal: 5,
+    progress: (s) => s.helped,
+    coins: 100,
+    xp: 25,
+    cash: 1,
+  },
+  {
     id: "regar10",
     title: "Regue 10 plantas",
     goal: 10,
@@ -727,9 +827,13 @@ export const MISSIONS: MissionDef[] = [
   },
   {
     id: "arvore1",
-    title: "Plante 1 Árvore Frutífera",
+    title: "Plante 1 árvore frutífera",
     goal: 1,
-    progress: (s) => s.bought.arvore,
+    progress: (s) =>
+      Object.entries(s.bought).reduce(
+        (sum, [id, n]) => sum + (STRUCTURES[id as StructureId]?.tab === "arvores" ? n : 0),
+        0,
+      ),
     coins: 100,
     xp: 20,
     cash: 1,
@@ -783,7 +887,11 @@ export const MISSIONS: MissionDef[] = [
     id: "enfeites5",
     title: "Compre 5 enfeites",
     goal: 5,
-    progress: (s) => s.bought.flores + s.bought.cogumelos + s.bought.pinheiro,
+    progress: (s) =>
+      Object.entries(s.bought).reduce(
+        (sum, [id, n]) => sum + (STRUCTURES[id as StructureId]?.tab === "decoracoes" ? n : 0),
+        0,
+      ),
     coins: 200,
     xp: 60,
     cash: 1,

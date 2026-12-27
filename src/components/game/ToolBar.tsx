@@ -13,6 +13,9 @@ interface Props {
   onShop: () => void;
   /** Ferramenta que os primeiros passos pedem para tocar. */
   attention?: Tool | null;
+  /** Na fazenda do vizinho a barra mostra só o botão de voltar. */
+  visiting: boolean;
+  onVisit: () => void;
 }
 
 const ICON = "size-6 sm:size-8";
@@ -63,40 +66,61 @@ const TOOLS: { id: Tool; label: string; hint: string; color: string; icon: React
 ];
 
 const BTN =
-  "glossy flex size-[52px] flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-ink/50 font-display text-[10px] font-extrabold leading-none text-tool-foreground transition-transform hover:-translate-y-1 active:translate-y-0 sm:size-20 sm:text-sm";
+  "glossy flex size-12 flex-col items-center justify-center gap-0.5 rounded-2xl border-2 border-ink/50 font-display text-[10px] font-extrabold leading-none text-tool-foreground transition-transform hover:-translate-y-1 active:translate-y-0 sm:size-20 sm:text-sm";
 
-export function ToolBar({ tool, shopOpen, onTool, onShop, attention }: Props) {
+export function ToolBar({ tool, shopOpen, onTool, onShop, attention, visiting, onVisit }: Props) {
   return (
     <nav
       aria-label="Ferramentas"
       className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex justify-center p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]"
     >
-      <div className="glossy pointer-events-auto flex items-end gap-1 rounded-3xl border-2 border-wood-dark bg-wood px-1.5 py-2 sm:gap-3 sm:px-4">
-        {TOOLS.map((t) => {
-          const active = tool === t.id && !shopOpen;
-          return (
+      <div className="glossy pointer-events-auto flex items-end gap-0.5 rounded-3xl border-2 border-wood-dark bg-wood px-1.5 py-2 sm:gap-3 sm:px-4">
+        {!visiting &&
+          TOOLS.map((t) => {
+            const active = tool === t.id && !shopOpen;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                title={t.hint}
+                aria-pressed={active}
+                onClick={() => onTool(t.id)}
+                className={`${BTN} ${t.color} ${active ? "-translate-y-2 ring-4 ring-accent" : attention === t.id ? "animate-nudge" : ""}`}
+              >
+                {t.icon}
+                <span className="text-outline">{t.label}</span>
+              </button>
+            );
+          })}
+        {!visiting && (
+          <>
+            <div className="mx-0.5 h-12 w-0.5 rounded-full bg-wood-dark sm:h-16" />
             <button
-              key={t.id}
               type="button"
-              title={t.hint}
-              aria-pressed={active}
-              onClick={() => onTool(t.id)}
-              className={`${BTN} ${t.color} ${active ? "-translate-y-2 ring-4 ring-accent" : attention === t.id ? "animate-nudge" : ""}`}
+              title="Abrir a loja (6)"
+              onClick={onShop}
+              className={`${BTN} bg-tool-shop ${shopOpen ? "-translate-y-2 ring-4 ring-accent" : ""}`}
             >
-              {t.icon}
-              <span className="text-outline">{t.label}</span>
+              <ToolArt assetKey="icone_loja" fallback={<Store className={ICON} />} />
+              <span className="text-outline">Loja</span>
             </button>
-          );
-        })}
-        <div className="mx-0.5 h-14 w-0.5 rounded-full bg-wood-dark sm:h-16" />
+          </>
+        )}
         <button
           type="button"
-          title="Abrir a loja (6)"
-          onClick={onShop}
-          className={`${BTN} bg-tool-shop ${shopOpen ? "-translate-y-2 ring-4 ring-accent" : ""}`}
+          title={
+            visiting ? "Voltar para a Minha Fazenda (V)" : "Visitar o vizinho, Fazendeiro Zé (V)"
+          }
+          onClick={onVisit}
+          className={`${visiting ? BTN.replace("size-12", "h-12 px-4").replace("sm:size-20", "sm:h-20 sm:px-6") : BTN} bg-tool-move`}
         >
-          <ToolArt assetKey="icone_loja" fallback={<Store className={ICON} />} />
-          <span className="text-outline">Loja</span>
+          <ToolArt
+            assetKey={visiting ? "casa" : "i_vizinho"}
+            fallback={<Store className={ICON} />}
+          />
+          <span className="text-outline whitespace-nowrap">
+            {visiting ? "Minha Fazenda" : "Vizinho"}
+          </span>
         </button>
       </div>
     </nav>

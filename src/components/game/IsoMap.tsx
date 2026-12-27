@@ -64,6 +64,8 @@ interface Props {
   canSweep: (obj: FarmObject) => boolean;
   onSweep: (info: TileClick) => void;
   renderBubble: (obj: FarmObject, pinned: boolean) => ReactNode;
+  /** Ícones próprios sobre os objetos (na fazenda do vizinho), no lugar dos avisos comuns. */
+  marks?: Record<string, string | null>;
 }
 
 interface View {
@@ -283,6 +285,7 @@ export function IsoMap({
   canSweep,
   onSweep,
   renderBubble,
+  marks,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
@@ -664,6 +667,23 @@ export function IsoMap({
 
           {/* Avisos: regador nas plantas sem água, caixote nas construções com produção pronta */}
           {sorted.map((o) => {
+            if (marks) {
+              const url = marks[o.id];
+              if (!url) return null;
+              const { w, h } = sizeOf(o.kind);
+              const b = tileTop(o.col + w, o.row + h);
+              const lift = o.kind === "plot" ? HH * 2 + 10 : liftOf(o.kind) + HH * w;
+              return (
+                <img
+                  key={`aviso-${o.id}`}
+                  src={url}
+                  alt=""
+                  draggable={false}
+                  className="pointer-events-none absolute max-w-none select-none animate-ready drop-shadow-[0_2px_0_var(--ink)]"
+                  style={{ left: b.x - 15, top: b.y - lift, width: 30, zIndex: 450 }}
+                />
+              );
+            }
             const thirsty = needsWater(o, now);
             const crate =
               o.kind !== "plot" &&

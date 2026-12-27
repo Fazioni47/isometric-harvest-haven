@@ -44,7 +44,16 @@ export function MissionsPanel({ state, onClaim, onDeliver, onSwap, giftReady, on
           aria-expanded={open}
           className="glossy flex min-w-0 flex-1 items-center gap-2 rounded-2xl border-2 border-wood-dark bg-wood px-3 py-1.5 font-display text-base font-extrabold text-tool-foreground"
         >
-          <ScrollText className="size-4" />
+          {ASSETS.i_prancheta.imageUrl ? (
+            <img
+              src={ASSETS.i_prancheta.imageUrl}
+              alt=""
+              draggable={false}
+              className="-my-1 size-7 object-contain"
+            />
+          ) : (
+            <ScrollText className="size-4" />
+          )}
           <span className="text-outline flex-1 text-left">Tarefas</span>
           {badge(ready + deliveries)}
           <ChevronDown className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} />
@@ -134,9 +143,16 @@ export function MissionsPanel({ state, onClaim, onDeliver, onSwap, giftReady, on
                           type="button"
                           onClick={(e) => onClaim(m.id, e.clientX, e.clientY)}
                           aria-label={`Resgatar: ${m.title}`}
-                          className="glossy animate-pop rounded-lg border-2 border-ink/40 bg-primary px-2 py-0.5 font-display text-xs font-extrabold text-primary-foreground"
+                          className="glossy animate-pop inline-flex items-center gap-1 rounded-lg border-2 border-ink/40 bg-primary px-2 py-0.5 font-display text-xs font-extrabold text-primary-foreground"
                         >
-                          Resgatar
+                          {ASSETS.i_presente_aberto.imageUrl && (
+                            <img
+                              src={ASSETS.i_presente_aberto.imageUrl}
+                              alt=""
+                              className="size-4 object-contain"
+                            />
+                          )}
+                          Resgatar recompensa
                         </button>
                       )}
                     </div>

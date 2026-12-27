@@ -27,6 +27,7 @@ import {
   createInitialState,
   cropProgress,
   deliverOrder,
+  helpNeighbor,
   fuelNextIn,
   fuelNow,
   harvest,
@@ -65,6 +66,7 @@ import { Floaters, type Fx } from "./Floaters";
 import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
 import { LevelUpBanner } from "./LevelUpBanner";
 import { MachineDock } from "./MachineDock";
+import { NeighborView } from "./NeighborView";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type ShopTab } from "./ShopDialog";
@@ -138,6 +140,8 @@ export function FarmGame() {
   const [fx, setFx] = useState<Fx[]>([]);
   const fxId = useRef(0);
   const [dailyOpen, setDailyOpen] = useState(false);
+  /** Visitando a fazenda do vizinho, o Fazendeiro Zé. */
+  const [visiting, setVisiting] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
 
   // Carrega o progresso salvo (só no navegador) e liga o relógio do jogo.
@@ -498,6 +502,32 @@ export function FarmGame() {
     ],
   );
 
+  const toggleVisit = () => {
+    sfx.click();
+    cancelModes();
+    setTool("select");
+    setShopOpen(false);
+    setVisiting((v) => !v);
+  };
+
+  const toggleVisitRef = useRef(toggleVisit);
+  toggleVisitRef.current = toggleVisit;
+
+  const help = (pieceId: string, x: number, y: number) => {
+    const res = apply((s) => helpNeighbor(s, pieceId, Date.now()));
+    if (!res.ok) return;
+    if (res.bonus) {
+      sfx.levelUp();
+      toast.success("As 5 ajudas da rodada! O Zé deixou um presente: moedas, XP e 1 Nota Verde.", {
+        id: "presente",
+        icon: ASSETS.i_presente_aberto.imageUrl ? (
+          <img src={ASSETS.i_presente_aberto.imageUrl} alt="" className="size-6 object-contain" />
+        ) : undefined,
+      });
+    } else sfx.water();
+    spawnGain(x, y, res.coins, res.xp, !!res.bonus);
+  };
+
   const pickSeed = (id: CropId) => {
     if (tool === "semeadeira") {
       setShopOpen(false);
@@ -628,6 +658,7 @@ export function FarmGame() {
       else if (e.key === "7") chooseMachine("trator");
       else if (e.key === "8") chooseMachine("semeadeira");
       else if (e.key === "9") chooseMachine("colheitadeira");
+      else if (e.key.toLowerCase() === "v") toggleVisitRef.current();
       else if (e.key.toLowerCase() === "r") rotateMoving();
     };
     window.addEventListener("keydown", onKey);
@@ -932,20 +963,24 @@ export function FarmGame() {
 
   return (
     <main className="jungle-bg fixed inset-0 overflow-hidden">
-      <IsoMap
-        state={state}
-        now={now}
-        ghost={ghost}
-        selectedId={movingId}
-        pinnedId={popup?.id ?? null}
-        pickSprites={
-          !placing && tool !== "hoe" && !isMachine(tool) && !(tool === "move" && !!movingId)
-        }
-        onTileClick={handleTile}
-        canSweep={canSweep}
-        onSweep={sweep}
-        renderBubble={renderBubble}
-      />
+      {visiting ? (
+        <NeighborView state={state} now={now} onHelp={help} />
+      ) : (
+        <IsoMap
+          state={state}
+          now={now}
+          ghost={ghost}
+          selectedId={movingId}
+          pinnedId={popup?.id ?? null}
+          pickSprites={
+            !placing && tool !== "hoe" && !isMachine(tool) && !(tool === "move" && !!movingId)
+          }
+          onTileClick={handleTile}
+          canSweep={canSweep}
+          onSweep={sweep}
+          renderBubble={renderBubble}
+        />
+      )}
 
       <TopBar
         state={state}
@@ -956,17 +991,19 @@ export function FarmGame() {
       />
       <Ambient onBalloon={catchBalloon} />
       {comboActive && <ComboMeter combo={state.combo} comboAt={state.comboAt} />}
-      <MissionsPanel
-        state={state}
-        onClaim={claim}
-        onDeliver={deliver}
-        onSwap={swap}
-        giftReady={giftReady}
-        onGift={() => {
-          sfx.click();
-          setDailyOpen(true);
-        }}
-      />
+      {!visiting && (
+        <MissionsPanel
+          state={state}
+          onClaim={claim}
+          onDeliver={deliver}
+          onSwap={swap}
+          giftReady={giftReady}
+          onGift={() => {
+            sfx.click();
+            setDailyOpen(true);
+          }}
+        />
+      )}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(92px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[112px]">
         {saveFailed && (
@@ -978,7 +1015,7 @@ export function FarmGame() {
             perder a fazenda.
           </div>
         )}
-        {tutorial && !placing && (
+        {tutorial && !placing && !visiting && (
           <div
             data-testid="primeiros-passos"
             className="pointer-events-auto flex max-w-[17rem] items-start gap-2 rounded-2xl border-2 border-gold-deep bg-card px-3 py-2 text-xs font-bold shadow-lg sm:max-w-sm sm:text-sm"
@@ -998,7 +1035,7 @@ export function FarmGame() {
             </button>
           </div>
         )}
-        {hint && (
+        {hint && !visiting && (
           <div
             role="status"
             className="pointer-events-auto flex items-center gap-2 rounded-full border-2 border-wood-dark bg-card px-3 py-1 text-xs font-bold shadow-lg sm:text-sm"
@@ -1018,16 +1055,20 @@ export function FarmGame() {
         )}
       </div>
 
-      <MachineDock
-        active={isMachine(tool) ? tool : null}
-        level={state.level}
-        onPick={chooseMachine}
-      />
+      {!visiting && (
+        <MachineDock
+          active={isMachine(tool) ? tool : null}
+          level={state.level}
+          onPick={chooseMachine}
+        />
+      )}
       <ToolBar
         tool={tool}
         shopOpen={shopOpen}
         onTool={chooseTool}
         attention={tutorial && !placing && tutorial.tool !== tool ? tutorial.tool : null}
+        visiting={visiting}
+        onVisit={toggleVisit}
         onShop={() => {
           sfx.click();
           openShop(shopTab, null);

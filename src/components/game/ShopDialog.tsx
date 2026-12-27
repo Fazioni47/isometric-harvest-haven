@@ -123,7 +123,7 @@ export function ShopDialog({
   onPickStructure,
 }: Props) {
   const structures = (which: ShopSection) =>
-    STRUCTURE_ORDER.filter((id) => STRUCTURES[id].tab === which).map((id) => {
+    STRUCTURE_ORDER.filter((id) => STRUCTURES[id].tab === which && !STRUCTURES[id].hidden).map((id) => {
       const def = STRUCTURES[id];
       return (
         <ItemCard

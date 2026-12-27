@@ -6,6 +6,11 @@ import {
   COMBO_WINDOW_MS,
   CROPS,
   CROP_ORDER,
+  HELPS_MAX,
+  HELP_BONUS,
+  HELP_COINS,
+  HELP_EVERY_MS,
+  HELP_XP,
   FUEL_EVERY_MS,
   FUEL_MAX,
   MACHINES,
@@ -16,6 +21,7 @@ import {
   MASTERY_BONUS,
   MISSIONS,
   NEIGHBORS,
+  NEIGHBOR_FARM,
   PLOW_COST,
   PLOW_XP,
   START_CASH,
@@ -31,6 +37,7 @@ import {
   masteryStars,
   type CropId,
   type MachineId,
+  type NeighborPiece,
   type Stats,
   type StructureId,
 } from "./data";
@@ -94,6 +101,16 @@ export interface GameState {
   /** Combustível das máquinas e a hora de onde conta a próxima recarga. */
   fuel: number;
   fuelAt: number;
+  /** Visita ao Fazendeiro Zé. */
+  neighbor: NeighborVisit;
+}
+
+export interface NeighborVisit {
+  /** Ajudas guardadas e a hora de onde conta a próxima recarga. */
+  helps: number;
+  helpsAt: number;
+  /** O que já foi ajudado nesta rodada de 5 (a rodada recomeça ao ganhar o bônus). */
+  helpedIds: string[];
 }
 
 export type Result =
@@ -108,6 +125,8 @@ export type Result =
       mastery?: number;
       /** Quantos canteiros a máquina trabalhou. */
       count?: number;
+      /** A ajuda fechou a rodada de 5 na fazenda do vizinho. */
+      bonus?: boolean;
     }
   | { ok: false; reason: string };
 
@@ -121,6 +140,7 @@ export function emptyStats(): Stats {
     bestCombo: 0,
     orders: 0,
     watered: 0,
+    helped: 0,
   };
 }
 
@@ -188,6 +208,7 @@ export function createInitialState(): GameState {
     witherSince: 0,
     fuel: FUEL_MAX,
     fuelAt: 0,
+    neighbor: { helps: HELPS_MAX, helpsAt: 0, helpedIds: [] },
   });
 }
 
@@ -668,6 +689,57 @@ export function runMachine(
     count,
     ...(mastery ? { mastery } : {}),
   };
+}
+
+/** Ajudas de agora, somando as que voltaram com o tempo. */
+export function helpsNow(state: GameState, now: number): { helps: number; helpsAt: number } {
+  const n = state.neighbor;
+  if (n.helps >= HELPS_MAX) return { helps: HELPS_MAX, helpsAt: now };
+  const gained = Math.max(0, Math.floor((now - n.helpsAt) / HELP_EVERY_MS));
+  const helps = Math.min(HELPS_MAX, n.helps + gained);
+  return { helps, helpsAt: helps >= HELPS_MAX ? now : n.helpsAt + gained * HELP_EVERY_MS };
+}
+
+export function helpNextIn(state: GameState, now: number): number {
+  const h = helpsNow(state, now);
+  return h.helps >= HELPS_MAX ? 0 : h.helpsAt + HELP_EVERY_MS - now;
+}
+
+/** Só plantações e animais do Zé aceitam ajuda (regar ou alimentar). */
+export function canHelp(piece: NeighborPiece): boolean {
+  if (piece.kind === "plot") return !!piece.crop;
+  return STRUCTURES[piece.kind].tab === "animais";
+}
+
+/**
+ * Rega ou alimenta algo na fazenda do Zé. Cada ajuda gasta 1 das 5 e rende moedas e XP; a quinta
+ * da rodada traz o bônus e libera tudo para ser ajudado de novo.
+ */
+export function helpNeighbor(state: GameState, pieceId: string, now: number): Result {
+  const piece = NEIGHBOR_FARM.find((p) => p.id === pieceId);
+  if (!piece || !canHelp(piece)) return fail("Aqui não precisa de ajuda.");
+  if (state.neighbor.helpedIds.includes(pieceId))
+    return fail("Você já ajudou aqui. Escolha outra plantação ou animal.");
+  const tank = helpsNow(state, now);
+  if (tank.helps < 1) return fail("Suas ajudas acabaram. Elas voltam com o tempo.");
+  const helpedIds = [...state.neighbor.helpedIds, pieceId];
+  const bonus = helpedIds.length >= HELPS_MAX;
+  const left = tank.helps - 1;
+  const res = reward(
+    {
+      ...state,
+      neighbor: {
+        helps: left,
+        helpsAt: tank.helps >= HELPS_MAX ? now : tank.helpsAt,
+        helpedIds: bonus ? [] : helpedIds,
+      },
+      stats: { ...state.stats, helped: state.stats.helped + 1 },
+    },
+    HELP_COINS + (bonus ? HELP_BONUS.coins : 0),
+    HELP_XP + (bonus ? HELP_BONUS.xp : 0),
+    bonus ? HELP_BONUS.cash : 0,
+  );
+  return res.ok ? { ...res, bonus } : res;
 }
 
 export const orderReady = (order: Order) => order.items.every((i) => i.have >= i.need);
