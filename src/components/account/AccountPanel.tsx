@@ -1,6 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Link } from "@tanstack/react-router";
 import { authErrorMessage, cloud, cloudConfigured, useSession } from "@/lib/cloud";
 import { flushAndClear } from "@/lib/cloudSave";
+import { isAdmin } from "@/lib/admin";
 
 type Mode = "entrar" | "criar";
 
@@ -13,6 +15,20 @@ export function AccountPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [master, setMaster] = useState(false);
+  const userId = session?.user.id;
+
+  useEffect(() => {
+    setMaster(false);
+    if (!userId) return;
+    let alive = true;
+    isAdmin().then((v) => {
+      if (alive) setMaster(v);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
 
   if (!cloudConfigured || !ready) return null;
 
@@ -29,11 +45,19 @@ export function AccountPanel() {
           Você entrou como <span className="font-extrabold">{session.user.email}</span>. O progresso
           dos dois jogos fica salvo na sua conta.
         </p>
+        {master && (
+          <Link
+            to="/painel"
+            className="mt-2 inline-block rounded-xl bg-sky-700 px-4 py-2 font-body text-sm font-extrabold text-white"
+          >
+            Painel do mestre
+          </Link>
+        )}
         <button
           type="button"
           onClick={signOut}
           disabled={busy}
-          className="mt-2 font-body text-sm font-extrabold text-sky-800 underline disabled:opacity-60"
+          className="mt-2 block w-full font-body text-sm font-extrabold text-sky-800 underline disabled:opacity-60"
         >
           {busy ? "Saindo…" : "Sair"}
         </button>

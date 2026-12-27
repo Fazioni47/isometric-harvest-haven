@@ -22,4 +22,10 @@ describe("App routing", () => {
     expect(router.matchRoutes("/fazioni").at(-1)?.routeId).toBe("/fazioni");
     expect(router.matchRoutes("/jogos/fazioni").at(-1)?.routeId).toBe("/jogos/fazioni");
   });
+
+  it("serves the master panel at /painel", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    expect(router.matchRoutes("/painel").at(-1)?.routeId).toBe("/painel");
+  });
 });
