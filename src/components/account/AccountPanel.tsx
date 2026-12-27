@@ -70,14 +70,14 @@ export function AccountPanel() {
     "w-full rounded-xl border-2 border-sky-200 bg-white px-4 py-2.5 font-body text-base font-bold text-sky-950 outline-none focus:border-sky-500";
 
   return (
-    <section className="w-full max-w-sm rounded-3xl bg-white/90 p-5 shadow-lg">
+    <section className="w-full max-w-sm rounded-3xl bg-white/90 p-4 shadow-lg sm:p-5">
       <h2 className="text-center font-display text-xl font-extrabold text-sky-950">
         {mode === "entrar" ? "Entre para salvar seu progresso" : "Crie sua conta"}
       </h2>
       <p className="mt-1 text-center font-body text-xs font-bold text-sky-900/75">
         Com a conta, você continua o jogo em qualquer aparelho.
       </p>
-      <form onSubmit={submit} className="mt-4 grid gap-3">
+      <form onSubmit={submit} className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3">
         <label className="grid gap-1 font-body text-sm font-extrabold text-sky-950">
           E-mail
           <input
