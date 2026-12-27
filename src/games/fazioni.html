@@ -173,7 +173,7 @@ const STN={
  rotis:{n:'Máquinas de frango',em:'nas máquinas de frango',go:'Ir para as máquinas de frango',sub:'4 máquinas de frango inteiro. O atendente tira na bandejinha, na estufa do frango',base:4,rec:[
   {i:'frango',t:50,y:6,c:110,l:1,b:50},{i:'frango_r',t:60,y:6,c:170,l:3,b:50}]},
  grill:{n:'Churrasqueira',em:'na churrasqueira',go:'Ir para a churrasqueira',sub:'Espetos na churrasqueira. O pessoal assa e atende no balcão do assadão',base:2,rec:[
-  {i:'linguica_a',t:20,y:8,c:55,l:1,b:30},{i:'maminha',t:60,y:5,c:160,l:2,b:50},{i:'leitao',t:150,y:8,c:420,l:6,b:80}]},
+  {i:'linguica_a',t:20,y:8,c:55,l:1,b:30},{i:'maminha',t:60,y:5,c:160,l:2,b:50},{i:'leitao',t:150,y:8,c:420,l:6,b:80,enc:1}]},
  maq:{n:'Assadão de carne',em:'nas máquinas do assadão',go:'Ir para as máquinas do assadão',sub:'3 máquinas na calçada coberta. As carnes saem no papel alumínio para o balcão do assadão',base:3,rec:[
   {i:'carne',t:70,y:6,c:150,l:1,b:60},{i:'costela',t:80,y:6,c:165,l:1,b:60},{i:'pernil',t:90,y:5,c:170,l:2,b:60}]},
  stove:{n:'Cozinha',em:'na cozinha',go:'Ir para a cozinha',sub:'Arroz, farofa e marmitas vão para a estufa quente; maionese e salpicão, para a estufa gelada',base:2,rec:[
@@ -644,7 +644,7 @@ function buildSteps(pr){
   case 'padaria':add('pao',ri(1,2));if(Math.random()<.4)shelves.push('laticinios');if(Math.random()<.3)shelves.push('leite');if(Math.random()<.2)shelves.push('biscoitos');if(Math.random()<.25)add(pick(['bolo','cuca']));break;
   case 'frango':{add(unl('frango_r')&&Math.random()<.3?'frango_r':'frango',Math.random()<.25?2:1);const sd=['maionese','farofa'].filter(unl);if(Math.random()<.6&&sd.length)add(pick(sd));break;}
   case 'agua':shelves.push('agua');if(Math.random()<.4)add('pao');break;
-  case 'almoco':{const main=pick(['frango','frango','carne','costela','costela','pernil','maminha','leitao','linguica_a'].filter(unl));add(main||'frango',Math.random()<.2?2:1);
+  case 'almoco':{const main=pick(['frango','frango','carne','costela','costela','pernil','maminha','linguica_a'].filter(unl));add(main||'frango',Math.random()<.2?2:1);
    const sides=['maionese','arroz','farofa','salpicao'].filter(unl);for(let k=0,n=ri(1,2);k<n&&sides.length;k++)add(sides.splice(ri(0,sides.length-1),1)[0]);if(Math.random()<.4)shelves.push('refri');break;}
   case 'marmita':add('marmita',Math.random()<.3?2:1);if(Math.random()<.45)shelves.push('refri');break;
   case 'casa':shelves.push(pick(['limpeza','higiene','mercearia']));if(Math.random()<.6)shelves.push(pick(['limpeza','higiene','racao','leite','mercearia']));break;
@@ -901,7 +901,7 @@ function renderSheet(){if(!UI)return;const {kind,id}=UI;let title='',sub='',ic='
    html+=`<button class="slot ${state==='cook'?'':state}" data-act="collect"><img src="${ICON[s.i]}" alt=""><span style="flex:1"><b>${esc(ITEMS[s.i].n)}</b><small>${lbl}</small><div class="bar"><i data-prog="${id}:${k}"></i></div></span></button>`;}
    html+='</div><h3>O que fazer</h3><div class="list">';
    st.rec.forEach((r,i)=>{const lock=S.lvl<r.l,free=sl.slice(0,n).filter(Boolean).length<n;const can=!lock&&free&&S.money>=r.c;sig+=(lock?'L':'')+(can?'C':'');
-    html+=`<div class="row ${lock?'lock':''}"><img src="${ICON[r.i]}" alt=""><div class="t"><b>${esc(ITEMS[r.i].n)}</b><small>${lock?'Libera no nível '+r.l:`${r.t} min · rende ${r.y} · custa ${brl(r.c)} · vende a ${brl(ITEMS[r.i].p)}`}</small></div><button class="btn" data-act="cook" data-r="${i}" ${can?'':'disabled'}>${lock?'Nível '+r.l:'Fazer'}</button></div>`;});
+    html+=`<div class="row ${lock?'lock':''}"><img src="${ICON[r.i]}" alt=""><div class="t"><b>${esc(ITEMS[r.i].n)}</b><small>${lock?'Libera no nível '+r.l:`${r.t} min · rende ${r.y} · custa ${brl(r.c)} · vende a ${brl(ITEMS[r.i].p)}${r.enc?' · só por encomenda':''}`}</small></div><button class="btn" data-act="cook" data-r="${i}" ${can?'':'disabled'}>${lock?'Nível '+r.l:'Fazer'}</button></div>`;});
    html+='</div>';}}
  else if(kind==='ctr'){const c=CTR[id];title=c.n;ic=c.st[0];sub=c.served?'Um atendente serve os clientes com o que tiver no balcão':'Os clientes se servem sozinhos';
   if(!ctrOpen(id)){html=`<p class="note">Este balcão abre na Loja, a partir do nível 3.</p><button class="btn big o" data-act="openshop">Ver na Loja</button>`;sig+='closed';}
@@ -945,7 +945,7 @@ function renderModal(){if(!MD)return;const {kind,data}=MD;let h='';
    h+=`<div class="row"><div class="t"><b>${esc(e.who)} · retira às ${hhmm(e.time)}</b><small>${e.items.map(x=>x.q+' '+ITEMS[x.i].n).join(', ')} · ${brl(e.val)}</small></div>${e.st==='wait'?`<button class="btn" data-act="sep" data-id="${e.id}" ${ok?'':'disabled'}>${ok?'Separar':'Falta'}</button>`:e.st==='sep'?'<b class="ok">Separada</b>':e.st==='ok'?'<b class="ok">Retirada</b>':'<b class="bad">Perdida</b>'}</div>`;}h+='</div>';}}
  else if(kind==='ajuda'){h=`<h2>Fazioni: Mercado e Assadão</h2><p>Você toca a loja da abertura, às 6h, até fechar a porta. As quatro linhas são o assadão de frango, o assadão de carne, a coxinha e a padaria.</p><ol class="how">
   <li><b>Assadão de frango:</b> as 4 máquinas de frango inteiro ficam na área coberta da frente, e o atendente tira o frango na bandejinha, na estufa do frango.</li>
-  <li><b>Assadão de carne:</b> linguiça e maminha nos espetos da churrasqueira; carne assada, costela e pernil nas 3 máquinas da calçada, que saem no papel alumínio. Tudo vai para o balcão do assadão. Retire na hora certa ou queima.</li>
+  <li><b>Assadão de carne:</b> linguiça e maminha nos espetos da churrasqueira; carne assada, costela e pernil nas 3 máquinas da calçada, que saem no papel alumínio. Tudo vai para o balcão do assadão. O leitão sai só por encomenda. Retire na hora certa ou queima.</li>
   <li><b>Cozinha, coxinha e padaria</b>, no corredor atrás da churrasqueira: arroz branco, farofa e marmitas vão para a <b>estufa quente</b>; maionese e salpicão, para a <b>estufa gelada</b>. Coxinhas fritas na hora, pão francês, bolo e cuca.</li>
   <li><b>Açougue:</b> corte linguiça, alcatra e picanha na bancada para a vitrine.</li>
   <li><b>Gôndolas e geladeiras:</b> cesta básica e arroz, limpeza e higiene pessoal, ração, congelados, cervejas, sucos e refrigerantes, frios, iogurtes, biscoitos, leite e café, chocolates, adega, hortifrúti e gelo. Quando aparecer o sinal de atenção, toque para o repositor buscar no depósito.</li>
