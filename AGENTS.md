@@ -45,6 +45,7 @@ use the editor.
 
 ## Site layout
 - `/` is a picker with two games and the login panel: `/sitio` (Sítio Pé de Vento, the React game) and `/fazioni` (Fazioni: Mercado e Assadão).
+- Each game has its own address, and `/` shows only that game: sitiopedevento.online (and www) shows only the Sítio, jogo.fazioni.app only the Fazioni game, any other host (Lovable preview, localhost) both. The host list is `siteForHost` in `src/lib/site.ts` (tested); the index loader reads the host with `currentHost` (`src/lib/host.ts`), so the first server render is already right. `/sitio`, `/fazioni` and `/painel` still open on every host; only the links are hidden.
 - The Fazioni game is one self-contained HTML file, `src/games/fazioni.html`, served at `/jogos/fazioni` by the server route `src/routes/jogos.fazioni.ts` and shown full screen in an iframe by `/fazioni`. The route which adds `[hidden]{display:none!important}` (`src/lib/fazioni.ts`): the game hides its panels with the `hidden` attribute and its own CSS would otherwise keep them on screen. Update it by replacing that file; it saves under its own localStorage key, so it never touches Sítio saves. Link to it with a plain `<a href="/fazioni">`.
 
 ## Accounts and cloud saves

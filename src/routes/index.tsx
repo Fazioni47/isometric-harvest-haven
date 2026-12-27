@@ -1,22 +1,42 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AccountPanel } from "@/components/account/AccountPanel";
+import { currentHost } from "@/lib/host";
+import { siteForHost, type Site } from "@/lib/site";
 
-const TITLE = "Jogos de navegador — Sítio Pé de Vento e Fazioni: Mercado e Assadão";
-const DESCRIPTION =
-  "Escolha seu jogo: cuide da fazenda no Sítio Pé de Vento ou toque o dia no Fazioni: Mercado e Assadão. Grátis, com o progresso salvo na sua conta.";
+const TEXT: Record<Site, { title: string; description: string }> = {
+  todos: {
+    title: "Jogos de navegador — Sítio Pé de Vento e Fazioni: Mercado e Assadão",
+    description:
+      "Escolha seu jogo: cuide da fazenda no Sítio Pé de Vento ou toque o dia no Fazioni: Mercado e Assadão. Grátis, com o progresso salvo na sua conta.",
+  },
+  sitio: {
+    title: "Sítio Pé de Vento — jogo de fazenda no navegador",
+    description:
+      "Are a terra, plante, colha e decore sua fazenda isométrica. Grátis, com o progresso salvo na sua conta.",
+  },
+  fazioni: {
+    title: "Fazioni: Mercado e Assadão — jogo do mercado no navegador",
+    description:
+      "Toque o dia no Mercado e Assadão Fazioni: asse frangos e carnes, cuide da padaria e entregue as encomendas. Grátis, com o progresso salvo na sua conta.",
+  },
+};
 
 export const Route = createFileRoute("/")({
   staticData: { sitemap: true },
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      { name: "description", content: DESCRIPTION },
-      { property: "og:title", content: TITLE },
-      { property: "og:description", content: DESCRIPTION },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+  loader: () => ({ site: siteForHost(currentHost()) }),
+  head: ({ loaderData }) => {
+    const t = TEXT[loaderData?.site ?? "todos"];
+    return {
+      meta: [
+        { title: t.title },
+        { name: "description", content: t.description },
+        { property: "og:title", content: t.title },
+        { property: "og:description", content: t.description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+    };
+  },
   component: GamePicker,
 });
 
@@ -26,67 +46,80 @@ const cardBase =
 // The site's body does not scroll (the games need a fixed screen), so this page is its own
 // scroll container and keeps clear of the phone's notch and the browser bars.
 function GamePicker() {
+  const { site } = Route.useLoaderData();
+  const both = site === "todos";
   return (
     <main className="fixed inset-0 overflow-y-auto overscroll-contain bg-gradient-to-b from-sky-300 via-sky-200 to-lime-200">
       <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col items-center justify-center gap-5 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.5rem))] sm:gap-8">
         <header className="text-center">
           <h1 className="font-display text-3xl font-extrabold text-sky-950 drop-shadow-[0_2px_0_rgba(255,255,255,0.7)] sm:text-5xl">
-            Escolha seu jogo
+            {site === "sitio"
+              ? "Sítio Pé de Vento"
+              : site === "fazioni"
+                ? "Fazioni: Mercado e Assadão"
+                : "Escolha seu jogo"}
           </h1>
           <p className="mt-1 font-body text-sm font-bold text-sky-900/80 sm:mt-2 sm:text-base">
             Grátis. Entre com seu e-mail para guardar o progresso na sua conta.
           </p>
         </header>
 
-        <nav aria-label="Jogos" className="grid w-full gap-3 sm:grid-cols-2 sm:gap-5">
-          <Link
-            to="/sitio"
-            className={`${cardBase} border-lime-700 bg-gradient-to-b from-lime-300 to-green-500 text-green-950`}
-          >
-            <span
-              aria-hidden
-              className="text-4xl transition-transform group-hover:scale-110 sm:text-6xl"
+        <nav
+          aria-label="Jogos"
+          className={`grid w-full gap-3 sm:gap-5 ${both ? "sm:grid-cols-2" : "max-w-md"}`}
+        >
+          {site !== "fazioni" && (
+            <Link
+              to="/sitio"
+              className={`${cardBase} border-lime-700 bg-gradient-to-b from-lime-300 to-green-500 text-green-950`}
             >
-              🌾
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:items-center sm:gap-2">
-              <span className="font-display text-xl font-extrabold leading-tight sm:text-3xl">
-                Sítio Pé de Vento
+              <span
+                aria-hidden
+                className="text-4xl transition-transform group-hover:scale-110 sm:text-6xl"
+              >
+                🌾
               </span>
-              <span className="font-body text-xs font-bold opacity-85 sm:text-sm">
-                Are a terra, plante, colha e decore sua fazenda.
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:items-center sm:gap-2">
+                <span className="font-display text-xl font-extrabold leading-tight sm:text-3xl">
+                  Sítio Pé de Vento
+                </span>
+                <span className="font-body text-xs font-bold opacity-85 sm:text-sm">
+                  Are a terra, plante, colha e decore sua fazenda.
+                </span>
               </span>
-            </span>
-            <span className="shrink-0 rounded-full bg-white/85 px-4 py-2 font-display text-base font-extrabold sm:px-5 sm:text-lg">
-              Jogar
-            </span>
-          </Link>
+              <span className="shrink-0 rounded-full bg-white/85 px-4 py-2 font-display text-base font-extrabold sm:px-5 sm:text-lg">
+                Jogar
+              </span>
+            </Link>
+          )}
 
-          <a
-            href="/fazioni"
-            className={`${cardBase} border-orange-700 bg-gradient-to-b from-orange-300 to-orange-500 text-orange-950`}
-          >
-            <span
-              aria-hidden
-              className="text-4xl transition-transform group-hover:scale-110 sm:text-6xl"
+          {site !== "sitio" && (
+            <a
+              href="/fazioni"
+              className={`${cardBase} border-orange-700 bg-gradient-to-b from-orange-300 to-orange-500 text-orange-950`}
             >
-              🍗
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:items-center sm:gap-2">
-              <span className="font-display text-xl font-extrabold leading-tight sm:text-3xl">
-                Fazioni: Mercado e Assadão
+              <span
+                aria-hidden
+                className="text-4xl transition-transform group-hover:scale-110 sm:text-6xl"
+              >
+                🍗
               </span>
-              <span className="font-body text-xs font-bold opacity-85 sm:text-sm">
-                Atenda os clientes, asse os frangos e entregue as encomendas.
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:items-center sm:gap-2">
+                <span className="font-display text-xl font-extrabold leading-tight sm:text-3xl">
+                  Fazioni: Mercado e Assadão
+                </span>
+                <span className="font-body text-xs font-bold opacity-85 sm:text-sm">
+                  Atenda os clientes, asse os frangos e entregue as encomendas.
+                </span>
               </span>
-            </span>
-            <span className="shrink-0 rounded-full bg-white/85 px-4 py-2 font-display text-base font-extrabold sm:px-5 sm:text-lg">
-              Jogar
-            </span>
-          </a>
+              <span className="shrink-0 rounded-full bg-white/85 px-4 py-2 font-display text-base font-extrabold sm:px-5 sm:text-lg">
+                Jogar
+              </span>
+            </a>
+          )}
         </nav>
 
-        <AccountPanel />
+        <AccountPanel site={site} />
       </div>
     </main>
   );

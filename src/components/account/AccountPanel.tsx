@@ -3,11 +3,12 @@ import { Link } from "@tanstack/react-router";
 import { authErrorMessage, cloud, cloudConfigured, useSession } from "@/lib/cloud";
 import { flushAndClear } from "@/lib/cloudSave";
 import { isAdmin } from "@/lib/admin";
+import type { Site } from "@/lib/site";
 
 type Mode = "entrar" | "criar";
 
 /** Sign in, create an account or sign out, so progress is kept in the player's account. */
-export function AccountPanel() {
+export function AccountPanel({ site = "todos" }: { site?: Site }) {
   const { ready, session } = useSession();
   const [mode, setMode] = useState<Mode>("entrar");
   const [email, setEmail] = useState("");
@@ -42,8 +43,8 @@ export function AccountPanel() {
     return (
       <section className="w-full max-w-3xl rounded-3xl bg-white/85 px-5 py-4 text-center shadow-lg">
         <p className="font-body text-sm font-bold text-sky-950">
-          Você entrou como <span className="font-extrabold">{session.user.email}</span>. O progresso
-          dos dois jogos fica salvo na sua conta.
+          Você entrou como <span className="font-extrabold">{session.user.email}</span>.{" "}
+          {site === "todos" ? "O progresso dos dois jogos" : "O progresso"} fica salvo na sua conta.
         </p>
         {master && (
           <Link
@@ -53,7 +54,7 @@ export function AccountPanel() {
             Painel do mestre
           </Link>
         )}
-        {master && (
+        {master && site !== "sitio" && (
           <a
             href="/fazioni?teste=1"
             className="mt-2 ml-2 inline-block rounded-xl bg-orange-500 px-4 py-2 font-body text-sm font-extrabold text-white"
