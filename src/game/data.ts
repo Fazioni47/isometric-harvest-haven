@@ -17,25 +17,69 @@ export const GOLDEN_CHANCE = 0.04;
 export const GOLDEN_MULTIPLIER = 3;
 
 export type CropId =
-  | "trigo"
-  | "morango"
-  | "milho"
-  | "cenoura"
-  | "tomate"
-  | "abobora"
-  | "girassol"
-  | "melancia";
-export type StructureId =
-  | "cerca"
-  | "arvore"
-  | "galinheiro"
-  | "celeiro"
-  | "flores"
-  | "pinheiro"
-  | "cogumelos"
-  | "vaca"
-  | "moinho"
-  | "espantalho";
+  "trigo" | "morango" | "milho" | "cenoura" | "tomate" | "abobora" | "girassol" | "melancia";
+export type StructureId = BaseStructureId | TreeId | AnimalId | BuildingId | DecorId;
+
+// Itens novos (folhas de arte de 27/12/2026), com preços, tempos e níveis do catálogo do Guilherme.
+export type TreeId =
+  | "laranjeira"
+  | "limoeiro"
+  | "bananeira"
+  | "cerejeira"
+  | "coqueiro"
+  | "mangueira"
+  | "pessegueiro"
+  | "abacateiro";
+export type AnimalId =
+  | "galinha"
+  | "coelho"
+  | "pato"
+  | "ovelha"
+  | "cabra"
+  | "cachorro"
+  | "gato"
+  | "porco"
+  | "peru"
+  | "colmeia"
+  | "cavalo"
+  | "galinha_marrom"
+  | "coelho_marrom"
+  | "ganso"
+  | "galinha_dourada"
+  | "ovelha_negra"
+  | "porco_preto"
+  | "vaca_marrom"
+  | "avestruz"
+  | "potrinho"
+  | "cavalo_pintado"
+  | "cavalo_branco"
+  | "cavalo_preto";
+export type BuildingId =
+  | "poco"
+  | "casinha_cachorro"
+  | "barraca_feira"
+  | "caixa_dagua"
+  | "silo"
+  | "casa"
+  | "estabulo"
+  | "trator"
+  | "colheitadeira";
+export type DecorId =
+  | "cerca_branca"
+  | "porteira"
+  | "cerca_canto"
+  | "piso_pedra"
+  | "caminho_terra"
+  | "lagoa"
+  | "ponte"
+  | "feno"
+  | "carrinho_mao"
+  | "piquenique"
+  | "margaridas"
+  | "rosas"
+  | "cerejeira_flor";
+
+export type ShopSection = "arvores" | "animais" | "construcoes" | "decoracoes";
 
 export interface CropDef {
   id: CropId;
@@ -49,7 +93,15 @@ export interface CropDef {
 
 export const CROPS: Record<CropId, CropDef> = {
   trigo: { id: "trigo", name: "Trigo", growMs: 15_000, cost: 10, coins: 25, xp: 5, level: 1 },
-  morango: { id: "morango", name: "Morango", growMs: 45_000, cost: 25, coins: 60, xp: 12, level: 2 },
+  morango: {
+    id: "morango",
+    name: "Morango",
+    growMs: 45_000,
+    cost: 25,
+    coins: 60,
+    xp: 12,
+    level: 2,
+  },
   milho: { id: "milho", name: "Milho", growMs: 120_000, cost: 50, coins: 120, xp: 25, level: 3 },
   cenoura: {
     id: "cenoura",
@@ -60,7 +112,15 @@ export const CROPS: Record<CropId, CropDef> = {
     xp: 34,
     level: 4,
   },
-  tomate: { id: "tomate", name: "Tomate", growMs: 300_000, cost: 100, coins: 250, xp: 50, level: 5 },
+  tomate: {
+    id: "tomate",
+    name: "Tomate",
+    growMs: 300_000,
+    cost: 100,
+    coins: 250,
+    xp: 50,
+    level: 5,
+  },
   abobora: {
     id: "abobora",
     name: "Abóbora",
@@ -124,12 +184,24 @@ export interface StructureDef {
   level: number;
   w: number;
   h: number;
-  tab: "animais" | "decoracoes";
+  tab: ShopSection;
   asset: AssetKey;
   produce?: ProduceDef;
 }
 
-export const STRUCTURES: Record<StructureId, StructureDef> = {
+type BaseStructureId =
+  | "cerca"
+  | "arvore"
+  | "galinheiro"
+  | "celeiro"
+  | "flores"
+  | "pinheiro"
+  | "cogumelos"
+  | "vaca"
+  | "moinho"
+  | "espantalho";
+
+const BASE_STRUCTURES: Record<BaseStructureId, StructureDef> = {
   cerca: {
     id: "cerca",
     name: "Cerca de Madeira",
@@ -182,7 +254,7 @@ export const STRUCTURES: Record<StructureId, StructureDef> = {
     level: 6,
     w: 2,
     h: 2,
-    tab: "decoracoes",
+    tab: "construcoes",
     asset: "celeiro",
   },
   arvore: {
@@ -193,7 +265,7 @@ export const STRUCTURES: Record<StructureId, StructureDef> = {
     level: 2,
     w: 1,
     h: 1,
-    tab: "animais",
+    tab: "arvores",
     asset: "arvore",
     produce: { everyMs: 90_000, coins: 30, xp: 6, label: "Frutos", readyAsset: "arvore_frutos" },
   },
@@ -229,7 +301,7 @@ export const STRUCTURES: Record<StructureId, StructureDef> = {
     level: 8,
     w: 2,
     h: 2,
-    tab: "animais",
+    tab: "construcoes",
     asset: "moinho",
     produce: {
       everyMs: 300_000,
@@ -251,18 +323,193 @@ export const STRUCTURES: Record<StructureId, StructureDef> = {
     asset: "espantalho",
   },
 };
-export const STRUCTURE_ORDER: StructureId[] = [
-  "arvore",
-  "galinheiro",
-  "vaca",
-  "moinho",
-  "espantalho",
-  "cerca",
-  "flores",
-  "cogumelos",
-  "pinheiro",
-  "celeiro",
+const sec = (s: number) => s * 1000;
+
+function tree(
+  id: TreeId,
+  name: string,
+  fruit: string,
+  cost: number,
+  level: number,
+  coins: number,
+  xp: number,
+  every: number,
+): StructureDef {
+  return {
+    id,
+    name,
+    description: `Dá ${fruit.toLowerCase()} a cada ${formatTime(sec(every))}.`,
+    cost,
+    level,
+    w: 1,
+    h: 1,
+    tab: "arvores",
+    asset: id,
+    produce: { everyMs: sec(every), coins, xp, label: fruit, readyAsset: id },
+  };
+}
+
+function animal(
+  id: AnimalId,
+  name: string,
+  label: string,
+  cost: number,
+  level: number,
+  coins: number,
+  xp: number,
+  every: number,
+): StructureDef {
+  return {
+    id,
+    name,
+    description: `${label} a cada ${formatTime(sec(every))}.`,
+    cost,
+    level,
+    w: 1,
+    h: 1,
+    tab: "animais",
+    asset: id,
+    produce: { everyMs: sec(every), coins, xp, label, readyAsset: id },
+  };
+}
+
+function thing(
+  id: BuildingId | DecorId,
+  tab: "construcoes" | "decoracoes",
+  name: string,
+  description: string,
+  cost: number,
+  level: number,
+  size = 1,
+): StructureDef {
+  return { id, name, description, cost, level, w: size, h: size, tab, asset: id };
+}
+
+const NEW_STRUCTURES: StructureDef[] = [
+  tree("laranjeira", "Laranjeira", "Laranjas", 220, 2, 55, 12, 55),
+  tree("limoeiro", "Limoeiro", "Limões", 260, 2, 65, 14, 60),
+  tree("bananeira", "Bananeira", "Bananas", 320, 3, 80, 18, 70),
+  tree("cerejeira", "Cerejeira", "Cerejas", 400, 4, 100, 22, 85),
+  tree("coqueiro", "Coqueiro", "Cocos", 450, 4, 110, 24, 90),
+  tree("mangueira", "Mangueira", "Mangas", 500, 5, 125, 26, 95),
+  tree("pessegueiro", "Pessegueiro", "Pêssegos", 550, 5, 140, 28, 100),
+  tree("abacateiro", "Abacateiro", "Abacates", 600, 6, 150, 30, 110),
+
+  animal("galinha", "Galinha Branca", "Ovos", 100, 1, 25, 6, 30),
+  animal("galinha_marrom", "Galinha Marrom", "Ovos", 130, 1, 35, 8, 35),
+  animal("coelho", "Coelho Branco", "Filhotes", 140, 1, 35, 8, 35),
+  animal("pato", "Pato", "Ovos", 160, 1, 40, 10, 40),
+  animal("coelho_marrom", "Coelho Marrom", "Filhotes", 170, 2, 45, 10, 40),
+  animal("ovelha", "Ovelha Branca", "Novelos de lã", 220, 2, 55, 12, 45),
+  animal("ganso", "Ganso Branco", "Ovos", 240, 2, 60, 14, 48),
+  animal("cabra", "Cabra", "Queijos", 260, 2, 65, 14, 50),
+  animal("cachorro", "Cachorro", "Ossos achados", 300, 2, 75, 15, 50),
+  animal("gato", "Gato Laranja", "Ronrons", 300, 2, 75, 15, 50),
+  animal("porco", "Porco Rosa", "Petiscos", 350, 3, 90, 18, 60),
+  animal("galinha_dourada", "Galinha Dourada", "Ovos dourados", 380, 3, 95, 20, 55),
+  animal("peru", "Peru", "Ovos", 400, 3, 100, 20, 65),
+  animal("ovelha_negra", "Ovelha Negra", "Novelos de lã", 420, 3, 105, 22, 60),
+  animal("colmeia", "Colmeia", "Potes de mel", 450, 3, 115, 22, 70),
+  animal("porco_preto", "Porco Preto", "Petiscos", 480, 3, 120, 24, 65),
+  animal("vaca_marrom", "Vaca Marrom", "Baldes de leite", 600, 4, 155, 30, 80),
+  animal("avestruz", "Avestruz", "Ovos", 720, 4, 185, 34, 85),
+  animal("potrinho", "Potrinho", "Passeios", 750, 4, 190, 35, 85),
+  animal("cavalo", "Cavalo Marrom", "Passeios", 800, 4, 200, 35, 90),
+  animal("cavalo_pintado", "Cavalo Pintado", "Passeios", 950, 5, 240, 42, 95),
+  animal("cavalo_branco", "Cavalo Branco", "Passeios", 1100, 5, 280, 48, 100),
+  animal("cavalo_preto", "Garanhão Negro", "Passeios", 1350, 6, 340, 55, 110),
+
+  thing(
+    "casinha_cachorro",
+    "construcoes",
+    "Casinha do Cachorro",
+    "Para o cachorro descansar.",
+    120,
+    1,
+  ),
+  thing("poco", "construcoes", "Poço", "Água fresquinha para a fazenda.", 200, 1),
+  thing(
+    "barraca_feira",
+    "construcoes",
+    "Barraca de Feira",
+    "Para vender a colheita na porteira.",
+    350,
+    2,
+  ),
+  thing(
+    "caixa_dagua",
+    "construcoes",
+    "Caixa-d'água",
+    "Torre de madeira com água para as plantas.",
+    400,
+    2,
+  ),
+  thing("silo", "construcoes", "Silo", "Guarda os grãos da colheita.", 750, 3),
+  thing("casa", "construcoes", "Casa do Sítio", "Ocupa 2x2. A casinha da família.", 1000, 3, 2),
+  thing(
+    "estabulo",
+    "construcoes",
+    "Estábulo",
+    "Ocupa 2x2. Abrigo com feno para os animais.",
+    900,
+    4,
+    2,
+  ),
+  thing("trator", "construcoes", "Trator", "O trator vermelho do sítio.", 1500, 5),
+  thing(
+    "colheitadeira",
+    "construcoes",
+    "Colheitadeira",
+    "Ocupa 2x2. Máquina para as grandes colheitas.",
+    2000,
+    6,
+    2,
+  ),
+
+  thing(
+    "caminho_terra",
+    "decoracoes",
+    "Caminho de Terra",
+    "Trilha batida entre os canteiros.",
+    15,
+    1,
+  ),
+  thing("piso_pedra", "decoracoes", "Piso de Pedra", "Calçamento de pedras.", 20, 1),
+  thing("margaridas", "decoracoes", "Canteiro de Margaridas", "Flores brancas e alegres.", 25, 1),
+  thing("cerca_canto", "decoracoes", "Canto de Cerca", "Fecha a cerca nas esquinas.", 30, 1),
+  thing(
+    "cerca_branca",
+    "decoracoes",
+    "Cerca Branca",
+    "Cerquinha pintada de branco. Gire para mudar a direção.",
+    35,
+    1,
+  ),
+  thing("rosas", "decoracoes", "Roseiral", "Rosas vermelhas.", 35, 1),
+  thing("porteira", "decoracoes", "Porteira", "A entrada da fazenda.", 60, 1),
+  thing("carrinho_mao", "decoracoes", "Carrinho de Mão", "Cheio de legumes da horta.", 70, 1),
+  thing("feno", "decoracoes", "Fardos de Feno", "Feno empilhado.", 90, 1),
+  thing("piquenique", "decoracoes", "Mesa de Piquenique", "Para o lanche da tarde.", 120, 2),
+  thing("ponte", "decoracoes", "Pontezinha", "Ponte de madeira sobre o riacho.", 200, 3),
+  thing("lagoa", "decoracoes", "Lagoa", "Laguinho com taboas e vitórias-régias.", 280, 2),
+  thing(
+    "cerejeira_flor",
+    "decoracoes",
+    "Cerejeira em Flor",
+    "Árvore florida, só para enfeitar.",
+    300,
+    3,
+  ),
 ];
+export const STRUCTURES = {
+  ...BASE_STRUCTURES,
+  ...Object.fromEntries(NEW_STRUCTURES.map((def) => [def.id, def])),
+} as Record<StructureId, StructureDef>;
+
+/** Ordem da loja e das estatísticas: por nível e depois por preço. */
+export const STRUCTURE_ORDER: StructureId[] = (Object.keys(STRUCTURES) as StructureId[]).sort(
+  (a, b) => STRUCTURES[a].level - STRUCTURES[b].level || STRUCTURES[a].cost - STRUCTURES[b].cost,
+);
 
 // XP total necessário para alcançar cada nível (índice 0 = nível 1).
 const LEVEL_XP = [0, 40, 110, 230, 420, 700, 1100, 1650, 2400, 3400];
@@ -343,7 +590,15 @@ export interface MissionDef {
 
 // As 3 primeiras são as missões iniciais; as seguintes aparecem conforme são resgatadas.
 export const MISSIONS: MissionDef[] = [
-  { id: "arar3", title: "Are 3 canteiros", goal: 3, progress: (s) => s.plowed, coins: 30, xp: 10, cash: 0 },
+  {
+    id: "arar3",
+    title: "Are 3 canteiros",
+    goal: 3,
+    progress: (s) => s.plowed,
+    coins: 30,
+    xp: 10,
+    cash: 0,
+  },
   {
     id: "trigo5",
     title: "Colha 5 Trigos",
@@ -389,7 +644,15 @@ export const MISSIONS: MissionDef[] = [
     xp: 20,
     cash: 0,
   },
-  { id: "arar10", title: "Are 10 canteiros", goal: 10, progress: (s) => s.plowed, coins: 100, xp: 30, cash: 0 },
+  {
+    id: "arar10",
+    title: "Are 10 canteiros",
+    goal: 10,
+    progress: (s) => s.plowed,
+    coins: 100,
+    xp: 30,
+    cash: 0,
+  },
   {
     id: "arvore1",
     title: "Plante 1 Árvore Frutífera",
@@ -417,7 +680,15 @@ export const MISSIONS: MissionDef[] = [
     xp: 50,
     cash: 2,
   },
-  { id: "arar25", title: "Are 25 canteiros", goal: 25, progress: (s) => s.plowed, coins: 200, xp: 60, cash: 0 },
+  {
+    id: "arar25",
+    title: "Are 25 canteiros",
+    goal: 25,
+    progress: (s) => s.plowed,
+    coins: 200,
+    xp: 60,
+    cash: 0,
+  },
   {
     id: "coletar10",
     title: "Colete frutos ou ovos 10 vezes",

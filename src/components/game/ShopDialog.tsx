@@ -17,13 +17,14 @@ import {
   formatTime,
   masteryStars,
   type CropId,
+  type ShopSection,
   type StructureId,
 } from "@/game/data";
 import type { GameState } from "@/game/logic";
 import { Sprite } from "./Sprite";
 import { CoinIcon, XpIcon } from "./icons";
 
-export type ShopTab = "sementes" | "animais" | "decoracoes";
+export type ShopTab = "sementes" | ShopSection;
 
 interface Props {
   open: boolean;
@@ -121,7 +122,7 @@ export function ShopDialog({
   onPickSeed,
   onPickStructure,
 }: Props) {
-  const structures = (which: "animais" | "decoracoes") =>
+  const structures = (which: ShopSection) =>
     STRUCTURE_ORDER.filter((id) => STRUCTURES[id].tab === which).map((id) => {
       const def = STRUCTURES[id];
       return (
@@ -166,11 +167,13 @@ export function ShopDialog({
           </DialogDescription>
         </DialogHeader>
         <Tabs value={tab} onValueChange={(v) => onTabChange(v as ShopTab)}>
-          <TabsList className="grid h-auto w-full grid-cols-3 rounded-2xl bg-muted p-1">
+          <TabsList className="grid h-auto w-full grid-cols-3 gap-1 rounded-2xl bg-muted p-1 sm:grid-cols-5">
             {(
               [
                 ["sementes", "Sementes"],
-                ["animais", "Árvores/Animais"],
+                ["arvores", "Árvores"],
+                ["animais", "Animais"],
+                ["construcoes", "Construções"],
                 ["decoracoes", "Decorações"],
               ] as const
             ).map(([value, label]) => (
@@ -216,9 +219,11 @@ export function ShopDialog({
               })}
             </ul>
           </TabsContent>
-          <TabsContent value="animais">
-            <ul className={GRID_CLASS}>{structures("animais")}</ul>
-          </TabsContent>
+          {(["arvores", "animais", "construcoes"] as const).map((section) => (
+            <TabsContent key={section} value={section}>
+              <ul className={GRID_CLASS}>{structures(section)}</ul>
+            </TabsContent>
+          ))}
           <TabsContent value="decoracoes">
             <ul className={GRID_CLASS}>{structures("decoracoes")}</ul>
           </TabsContent>

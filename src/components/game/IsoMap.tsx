@@ -89,6 +89,11 @@ function liftOf(kind: ObjKind): number {
   if (kind === "moinho") return 130;
   if (kind === "espantalho") return 80;
   if (kind === "vaca") return 65;
+  const def = STRUCTURES[kind];
+  if (def.w === 2) return 115;
+  if (def.tab === "arvores") return 115;
+  if (def.tab === "construcoes") return 95;
+  if (def.tab === "animais") return 60;
   return 50;
 }
 

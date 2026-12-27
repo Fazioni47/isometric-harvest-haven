@@ -15,6 +15,8 @@
  * - fallbackShape: desenho vetorial simples no lugar do emoji.
  * - fallbackBadge: emoji pequeno sobreposto (ex.: frutos prontos).
  */
+import { NEW_ART, type NewArtName } from "./sitioArt";
+
 export type AssetShape =
   | "cerca"
   | "celeiro"
@@ -81,7 +83,8 @@ export type AssetKey =
   | "icone_enxada"
   | "icone_pa"
   | "icone_mover"
-  | "icone_loja";
+  | "icone_loja"
+  | NewArtName;
 
 /**
  * Desenhos guardados em `src/assets/sprites/<nome>.asset.json`.
@@ -95,7 +98,17 @@ const SPRITE_URLS = import.meta.glob<string>("../assets/sprites/*.asset.json", {
 const img = (name: string): string | null =>
   SPRITE_URLS[`../assets/sprites/${name}.asset.json`] ?? null;
 
+// Cada arte nova vira um visual próprio (usado pelos itens novos da loja); as chaves que já
+// existiam recebem a arte nova logo abaixo, em NEW_ART_FOR.
+const NEW_ASSETS = Object.fromEntries(
+  (Object.keys(NEW_ART) as NewArtName[]).map((name) => [
+    name,
+    { imageUrl: NEW_ART[name].url, fallbackEmoji: "🌿", scale: NEW_ART[name].scale, offsetY: NEW_ART[name].offsetY },
+  ]),
+) as Record<NewArtName, AssetDef>;
+
 export const ASSETS: Record<AssetKey, AssetDef> = {
+  ...NEW_ASSETS,
   // Chão
   grama: { imageUrl: img("grama"), fallbackEmoji: "🟩", scale: 1, offsetY: 0 },
   terra_arada: { imageUrl: img("terra_arada"), fallbackEmoji: "🟫", scale: 1, offsetY: 0 },
@@ -179,6 +192,52 @@ export const ASSETS: Record<AssetKey, AssetDef> = {
   icone_mover: { imageUrl: img("icone_mover"), fallbackEmoji: "✥", scale: 1, offsetY: 0 },
   icone_loja: { imageUrl: img("icone_loja"), fallbackEmoji: "🏪", scale: 1, offsetY: 0 },
 };
+
+/** Visuais antigos que passam a usar as artes novas (o resto continua como estava). */
+const NEW_ART_FOR: Partial<Record<AssetKey, NewArtName>> = {
+  grama: "grama",
+  terra_arada: "terra_arada",
+  trigo_1: "semeado",
+  trigo_2: "trigo_a",
+  trigo_3: "trigo_b",
+  trigo_4: "trigo_c",
+  morango_1: "semeado",
+  morango_2: "morango_a",
+  morango_3: "morango_c",
+  morango_4: "morango_d",
+  milho_1: "semeado",
+  milho_2: "morango_a",
+  cenoura_1: "semeado",
+  cenoura_2: "morango_a",
+  tomate_1: "semeado",
+  tomate_2: "morango_a",
+  abobora_1: "semeado",
+  abobora_2: "morango_a",
+  girassol_1: "semeado",
+  girassol_2: "morango_a",
+  melancia_1: "semeado",
+  melancia_2: "morango_a",
+  cerca: "cerca",
+  celeiro: "celeiro",
+  galinheiro: "galinheiro",
+  galinheiro_ovos: "galinheiro",
+  moinho: "moinho",
+  moinho_farinha: "moinho",
+  vaca: "vaca",
+  vaca_leite: "vaca",
+  espantalho: "espantalho",
+  flores: "tulipas",
+  moeda: "i_moeda",
+  nota_verde: "i_dinheiro",
+  estrela_xp: "i_estrela",
+  icone_enxada: "i_enxada",
+  icone_mover: "i_mover",
+  icone_loja: "i_barraca",
+};
+for (const [key, name] of Object.entries(NEW_ART_FOR) as [AssetKey, NewArtName][]) {
+  const art = NEW_ART[name];
+  ASSETS[key] = { ...ASSETS[key], imageUrl: art.url, scale: art.scale, offsetY: art.offsetY };
+}
 
 export function getAsset(key: AssetKey): AssetDef {
   return ASSETS[key];
