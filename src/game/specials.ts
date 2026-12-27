@@ -1,4 +1,5 @@
 import type { AssetKey } from "@/config/assetsConfig";
+import { THEME_SCENES } from "@/config/sitioArt";
 
 /**
  * Itens especiais da loja (pagos em reais pelo Pix). Só mudam o visual: não dão moedas, XP,
@@ -21,8 +22,12 @@ export interface Special {
   target: "cenario" | string;
   /** Desenho usado na vitrine. */
   preview: AssetKey;
-  /** Filtro CSS aplicado ao desenho (ou ao cenário, nos temas). */
+  /** Filtro CSS aplicado ao desenho (ou ao cenário, nos temas), quando não há arte própria. */
   filter: string;
+  /** Arte própria do item (estilos e bichos): desenhada no lugar da arte normal. */
+  art?: AssetKey;
+  /** Fundo próprio do tema. */
+  scene?: string;
   /** Enfeite por cima do cenário, só nos temas. */
   overlay?: "neve" | "bandeirinhas" | "sol";
 }
@@ -37,6 +42,7 @@ export const SPECIAL_PRICES: Record<SpecialKind, number> = {
 export const SPECIALS: Special[] = [
   {
     id: "tema_inverno",
+    scene: THEME_SCENES.tema_inverno,
     kind: "tema",
     name: "Fazenda de Inverno",
     desc: "Cenário frio com neve caindo.",
@@ -48,6 +54,7 @@ export const SPECIALS: Special[] = [
   },
   {
     id: "tema_junina",
+    scene: THEME_SCENES.tema_junina,
     kind: "tema",
     name: "Festa Junina",
     desc: "Bandeirinhas coloridas e luz de fim de tarde.",
@@ -59,6 +66,7 @@ export const SPECIALS: Special[] = [
   },
   {
     id: "tema_praia",
+    scene: THEME_SCENES.tema_praia,
     kind: "tema",
     name: "Fazenda na Praia",
     desc: "Sol forte e cores de verão.",
@@ -70,9 +78,10 @@ export const SPECIALS: Special[] = [
   },
   {
     id: "estilo_celeiro_azul",
+    art: "celeiro_azul",
     kind: "estilo",
     name: "Celeiro Azul",
-    desc: "O seu celeiro pintado de azul.",
+    desc: "O seu celeiro azul, com telhado branco.",
     priceCents: SPECIAL_PRICES.estilo,
     target: "celeiro",
     preview: "celeiro",
@@ -80,9 +89,10 @@ export const SPECIALS: Special[] = [
   },
   {
     id: "estilo_casa_pedra",
+    art: "casa_pedra",
     kind: "estilo",
     name: "Casa de Pedra",
-    desc: "A casa da fazenda em tons de pedra.",
+    desc: "A casa da fazenda feita de pedra, com flores na janela.",
     priceCents: SPECIAL_PRICES.estilo,
     target: "casa",
     preview: "casa",
@@ -90,9 +100,10 @@ export const SPECIALS: Special[] = [
   },
   {
     id: "estilo_moinho_colorido",
+    art: "moinho_arco_iris",
     kind: "estilo",
-    name: "Moinho Colorido",
-    desc: "Um moinho com cores de festa.",
+    name: "Moinho Arco-Íris",
+    desc: "Um moinho com pás de arco-íris.",
     priceCents: SPECIAL_PRICES.estilo,
     target: "moinho",
     preview: "moinho",
@@ -100,6 +111,7 @@ export const SPECIALS: Special[] = [
   },
   {
     id: "bicho_vaca_dourada",
+    art: "vaca_dourada",
     kind: "bicho",
     name: "Vaca Dourada",
     desc: "Suas vacas ficam douradas. Rendem o mesmo de sempre.",
@@ -110,6 +122,7 @@ export const SPECIALS: Special[] = [
   },
   {
     id: "bicho_ovelha_rosa",
+    art: "ovelha_rosa",
     kind: "bicho",
     name: "Ovelha Rosa",
     desc: "Suas ovelhas ficam cor-de-rosa. Rendem o mesmo de sempre.",
@@ -120,6 +133,7 @@ export const SPECIALS: Special[] = [
   },
   {
     id: "bicho_galinha_azul",
+    art: "galinha_azul",
     kind: "bicho",
     name: "Galinha Azul",
     desc: "Suas galinhas ficam azuis. Rendem o mesmo de sempre.",
@@ -130,6 +144,7 @@ export const SPECIALS: Special[] = [
   },
   {
     id: "bicho_cavalo_prateado",
+    art: "cavalo_prateado",
     kind: "bicho",
     name: "Cavalo Prateado",
     desc: "Seus cavalos ficam prateados. Rendem o mesmo de sempre.",
@@ -168,11 +183,16 @@ export function toggleLook(looks: string[], id: string): string[] {
   return [...looks.filter((l) => SPECIAL_BY_ID[l]?.target !== special.target), id];
 }
 
+export interface KindLook {
+  art?: AssetKey;
+  filter?: string;
+}
+
 export interface Looks {
   /** Tema do cenário em uso (já comprado), ou null. */
   theme: Special | null;
-  /** Filtro de cor por tipo de objeto. */
-  kinds: Record<string, string>;
+  /** Visual por tipo de objeto: arte própria ou, sem ela, um filtro de cor. */
+  kinds: Record<string, KindLook>;
 }
 
 export const NO_LOOKS: Looks = { theme: null, kinds: {} };
@@ -184,7 +204,7 @@ export function activeLooks(looks: string[], owned: readonly string[]): Looks {
     const s = SPECIAL_BY_ID[id];
     if (!s || !owned.includes(id)) continue;
     if (s.target === "cenario") out.theme = s;
-    else out.kinds[s.target] = s.filter;
+    else out.kinds[s.target] = s.art ? { art: s.art } : { filter: s.filter };
   }
   return out;
 }

@@ -233,9 +233,11 @@ const tilesOf = (size: number) =>
 const Ground = memo(function Ground({
   size,
   sceneFilter,
+  sceneUrl,
 }: {
   size: number;
   sceneFilter?: string | undefined;
+  sceneUrl?: string | undefined;
 }) {
   const top = tileTop(0, 0);
   const left = tileTop(0, size);
@@ -262,7 +264,7 @@ const Ground = memo(function Ground({
     <>
       {scenery.imageUrl && (
         <img
-          src={scenery.imageUrl}
+          src={sceneUrl ?? scenery.imageUrl}
           alt=""
           draggable={false}
           fetchPriority="high"
@@ -711,12 +713,12 @@ export function IsoMap({
       {/* Mesma paisagem, desfocada, preenche a tela além das bordas do cenário. */}
       {ASSETS.fundo.imageUrl && (
         <img
-          src={ASSETS.fundo.imageUrl}
+          src={looks.theme?.scene ?? ASSETS.fundo.imageUrl}
           alt=""
           draggable={false}
           className="scenery-backdrop pointer-events-none absolute inset-0 size-full select-none object-cover"
           style={
-            looks.theme
+            looks.theme && !looks.theme.scene
               ? { filter: `blur(28px) saturate(0.9) brightness(0.8) ${looks.theme.filter}` }
               : undefined
           }
@@ -741,7 +743,11 @@ export function IsoMap({
             visibility: ready ? "visible" : "hidden",
           }}
         >
-          <Ground size={state.size} sceneFilter={looks.theme?.filter} />
+          <Ground
+            size={state.size}
+            sceneUrl={looks.theme?.scene}
+            sceneFilter={looks.theme?.scene ? undefined : looks.theme?.filter}
+          />
 
           {/* Canteiros (chão) */}
           <svg
@@ -784,8 +790,10 @@ export function IsoMap({
 
           {/* Objetos, do fundo para a frente */}
           {sorted.map((o) => {
-            const key = assetFor(o, now, state.witherSince);
-            if (!key) return null;
+            const base = assetFor(o, now, state.witherSince);
+            if (!base) return null;
+            const look = looks.kinds[o.kind];
+            const key = look?.art ?? base;
             const { w, h } = sizeOf(o.kind);
             const b = tileTop(o.col + w, o.row + h);
             const anim =
@@ -812,7 +820,7 @@ export function IsoMap({
                         tiles={w}
                         flip={life ? life.flip : o.flip}
                         sunken={o.kind === "plot"}
-                        tint={looks.kinds[o.kind]}
+                        tint={look?.art ? undefined : look?.filter}
                       />
                     </div>
                   </div>

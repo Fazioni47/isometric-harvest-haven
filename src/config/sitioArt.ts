@@ -109,6 +109,49 @@ export const NEW_ART = {
   coelho_marrom: a("coelho_marrom", 0.48, -18),
   ganso: a("ganso", 0.55, -18),
   avestruz: a("avestruz", 0.7, -16),
+  // Gerados no ElevenLabs (Nano Banana) em 27/12/2026 com as folhas dele como referência.
+  estufa: a("estufa", 1.003, 19),
+  celeiro_azul: a("celeiro_azul", 1.003, 19),
+  casa_pedra: a("casa_pedra", 1.003, 19),
+  moinho_arco_iris: a("moinho_arco_iris", 1.005, 19),
+  vaca_dourada: a("vaca_dourada", 0.85, -16),
+  ovelha_rosa: a("ovelha_rosa", 0.72, -16),
+  galinha_azul: a("galinha_azul", 0.5, -18),
+  cavalo_prateado: a("cavalo_prateado", 0.9, -16),
+} as const;
+
+/** Fundos dos temas especiais, no mesmo enquadramento do fundo.webp. */
+export const THEME_SCENES = {
+  tema_inverno: "/sitio-arte/fundo_inverno.webp",
+  tema_junina: "/sitio-arte/fundo_junina.webp",
+  tema_praia: "/sitio-arte/fundo_praia.webp",
+} as const;
+
+/**
+ * Frutas da Estufa de Cruzamento (ícones), guardadas para quando o sistema de cruzamento for
+ * montado. Ordem: iniciais, híbridas, raras e lendárias.
+ */
+export const FRUIT_ART = {
+  morango: "/sitio-arte/frutas/morango.webp",
+  abacaxi: "/sitio-arte/frutas/abacaxi.webp",
+  banana: "/sitio-arte/frutas/banana.webp",
+  laranja: "/sitio-arte/frutas/laranja.webp",
+  uva: "/sitio-arte/frutas/uva.webp",
+  melancia: "/sitio-arte/frutas/melancia.webp",
+  moranxi: "/sitio-arte/frutas/moranxi.webp",
+  morana: "/sitio-arte/frutas/morana.webp",
+  bananja: "/sitio-arte/frutas/bananja.webp",
+  laruva: "/sitio-arte/frutas/laruva.webp",
+  uvancia: "/sitio-arte/frutas/uvancia.webp",
+  abacancia: "/sitio-arte/frutas/abacancia.webp",
+  arco_iris: "/sitio-arte/frutas/arco_iris.webp",
+  fogo: "/sitio-arte/frutas/fogo.webp",
+  mel: "/sitio-arte/frutas/mel.webp",
+  cristal: "/sitio-arte/frutas/cristal.webp",
+  lua: "/sitio-arte/frutas/lua.webp",
+  dourada: "/sitio-arte/frutas/dourada.webp",
+  estrela: "/sitio-arte/frutas/estrela.webp",
+  vento: "/sitio-arte/frutas/vento.webp",
 } as const;
 
 export type NewArtName = keyof typeof NEW_ART;

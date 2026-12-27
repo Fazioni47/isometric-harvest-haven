@@ -177,12 +177,12 @@ function SpecialPreview({ special }: { special: Special }) {
   if (special.target === "cenario") {
     return (
       <div className="relative h-16 w-24 overflow-hidden rounded-xl border-2 border-[#e2c88f] sm:h-20 sm:w-28">
-        {ASSETS.fundo.imageUrl && (
+        {(special.scene ?? ASSETS.fundo.imageUrl) && (
           <img
-            src={ASSETS.fundo.imageUrl}
+            src={special.scene ?? ASSETS.fundo.imageUrl ?? ""}
             alt=""
             className="size-full object-cover"
-            style={{ filter: special.filter }}
+            style={special.scene ? undefined : { filter: special.filter }}
           />
         )}
         {special.overlay && (
@@ -194,7 +194,11 @@ function SpecialPreview({ special }: { special: Special }) {
   const big = special.kind === "estilo";
   return (
     <div style={{ zoom: big ? 0.42 : 0.6 }}>
-      <Sprite assetKey={special.preview} tiles={big ? 2 : 1} tint={special.filter} />
+      <Sprite
+        assetKey={special.art ?? special.preview}
+        tiles={big ? 2 : 1}
+        tint={special.art ? undefined : special.filter}
+      />
     </div>
   );
 }

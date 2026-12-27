@@ -36,6 +36,15 @@ describe("itens especiais (só visual)", () => {
     }
   });
 
+  it("cada item especial tem a sua arte no jogo", async () => {
+    const { existsSync } = await import("node:fs");
+    for (const s of SPECIALS) {
+      const file = s.scene ?? `/sitio-arte/${s.art}.webp`;
+      expect(s.scene ?? s.art).toBeTruthy();
+      expect(existsSync(`public${file}`)).toBe(true);
+    }
+  });
+
   it("formata o preço em reais", () => {
     expect(formatBRL(990)).toBe("R$ 9,90");
     expect(formatBRL(290)).toBe("R$ 2,90");
@@ -52,7 +61,8 @@ describe("itens especiais (só visual)", () => {
     expect(activeLooks(looks, []).kinds).toEqual({});
     const on = activeLooks(looks, ["tema_praia", "bicho_vaca_dourada"]);
     expect(on.theme?.id).toBe("tema_praia");
-    expect(on.kinds["vaca"]).toContain("sepia");
+    expect(on.kinds["vaca"]).toEqual({ art: "vaca_dourada" });
+    expect(on.theme?.scene).toBe("/sitio-arte/fundo_praia.webp");
   });
 
   it("o save guarda os visuais escolhidos e limpa o que não existe", () => {
