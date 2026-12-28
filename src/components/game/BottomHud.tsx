@@ -241,14 +241,18 @@ export function BottomHud(props: Props) {
                   "Mover, regador e máquinas",
                   classic && !moreActive
                     ? icon("icone_mover", "bauAberto")
-                    : img(
-                        tool in MACHINES
-                          ? (tool as AssetKey)
-                          : tool === "water"
-                            ? "i_regador"
-                            : "icone_mover",
-                        ICON,
-                      ),
+                    : classic && tool === "water"
+                      ? icon("i_regador", "regador")
+                      : classic && tool === "move"
+                        ? icon("icone_mover", "mover")
+                        : img(
+                            tool in MACHINES
+                              ? (tool as AssetKey)
+                              : tool === "water"
+                                ? "i_regador"
+                                : "icone_mover",
+                            ICON,
+                          ),
                   () => setToolsOpen((o) => !o),
                   moreActive || toolsOpen,
                   false,
@@ -311,14 +315,18 @@ export function BottomHud(props: Props) {
                   "Mover, regador e máquinas",
                   classic && !moreActive
                     ? icon("icone_mover", "bauAberto")
-                    : img(
-                        tool in MACHINES
-                          ? (tool as AssetKey)
-                          : tool === "water"
-                            ? "i_regador"
-                            : "icone_mover",
-                        ICON,
-                      ),
+                    : classic && tool === "water"
+                      ? icon("i_regador", "regador")
+                      : classic && tool === "move"
+                        ? icon("icone_mover", "mover")
+                        : img(
+                            tool in MACHINES
+                              ? (tool as AssetKey)
+                              : tool === "water"
+                                ? "i_regador"
+                                : "icone_mover",
+                            ICON,
+                          ),
                   () => setToolsOpen((o) => !o),
                   moreActive || toolsOpen,
                   false,
@@ -340,14 +348,14 @@ export function BottomHud(props: Props) {
                 {green(
                   "mover",
                   "Mover e girar (5)",
-                  img("icone_mover", ICON),
+                  icon("icone_mover", "mover"),
                   pick(() => props.onTool("move")),
                   tool === "move",
                 )}
                 {green(
                   "regar",
                   "Regador (3)",
-                  img("i_regador", ICON),
+                  icon("i_regador", "regador"),
                   pick(() => props.onTool("water")),
                   tool === "water",
                 )}

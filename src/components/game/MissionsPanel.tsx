@@ -4,6 +4,7 @@ import { ASSETS } from "@/config/assetsConfig";
 import { MISSIONS, VISIBLE_MISSIONS } from "@/game/data";
 import { orderReady, type GameState } from "@/game/logic";
 import { OrdersList } from "./OrdersList";
+import { HUD_ART } from "./hudArt";
 import type { GoodId } from "@/game/fx";
 import { CashIcon, CoinIcon, XpIcon } from "./icons";
 
@@ -56,9 +57,9 @@ export function MissionsPanel({
           aria-expanded={open}
           className="glossy flex items-center gap-2 rounded-2xl border-2 border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] px-3 py-1 font-display text-sm font-black text-black shadow-[0_3px_0_#4d2f10] sm:text-base"
         >
-          {ASSETS.i_prancheta.imageUrl ? (
+          {HUD_ART.prancheta ? (
             <img
-              src={ASSETS.i_prancheta.imageUrl}
+              src={HUD_ART.prancheta}
               alt=""
               draggable={false}
               className="-my-1 size-7 object-contain"

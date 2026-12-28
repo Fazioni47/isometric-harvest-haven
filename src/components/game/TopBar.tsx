@@ -225,16 +225,12 @@ const xpShort = (n: number) =>
 /** Balãozinho de fala amarelo, ao lado do nome da fazenda. */
 function Balloon() {
   return (
-    <svg viewBox="0 0 20 18" className="size-4 shrink-0 sm:size-5" aria-hidden="true">
-      <path
-        d="M3 1.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4.5 4v-4H3a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"
-        fill="#ffc533"
-        stroke="#7a4a00"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <path d="M4.5 4.5h11M4.5 8h7" stroke="#b86e00" strokeWidth="1.6" strokeLinecap="round" />
-    </svg>
+    <img
+      src={HUD_ART.balao}
+      alt=""
+      aria-hidden="true"
+      className="size-4 shrink-0 object-contain drop-shadow-[0_1px_0_rgba(0,0,0,0.5)] sm:size-5"
+    />
   );
 }
 
