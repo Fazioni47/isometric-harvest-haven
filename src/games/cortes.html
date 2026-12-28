@@ -15,6 +15,12 @@
   .score { font-size: 34px; font-weight: 800; line-height: 1; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
   .score small { display: block; font-size: 14px; font-weight: 700; opacity: .85; margin-top: 4px; }
   .lives { display: flex; gap: 6px; font-size: 26px; }
+  .meter { position: fixed; left: 50%; top: calc(env(safe-area-inset-top) + 14px); transform: translateX(-50%); width: min(46vw, 260px); text-align: center; pointer-events: none; }
+  .meter .bar { height: 14px; border-radius: 999px; background: rgba(0,0,0,.35); border: 3px solid #fff; overflow: hidden; }
+  .meter i { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #ffb13b, #ff4d1a); transition: width .15s; }
+  .meter.on i { background: linear-gradient(90deg, #2ee6ff, #2f7bff); }
+  @media (max-width: 640px) { .meter { top: calc(env(safe-area-inset-top) + 66px); width: 62vw; } }
+  .meter b { display: block; font-size: 13px; font-weight: 800; margin-top: 3px; text-shadow: 0 2px 0 rgba(0,0,0,.4); letter-spacing: .5px; }
   .lives span { transition: opacity .2s, transform .2s; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
   .lives span.off { opacity: .22; transform: scale(.8); }
   .pause { pointer-events: auto; margin-left: 10px; width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff; background: rgba(0,0,0,.25); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; }
@@ -35,8 +41,9 @@
 </head>
 <body>
 <canvas id="c"></canvas>
+<div class="meter" id="meter"><div class="bar"><i id="meterFill"></i></div><b id="meterTx">FOGO ALTO</b></div>
 <div class="hud">
-  <div class="score"><span id="pts">0</span><small id="best">Recorde 0</small></div>
+  <div class="score"><span id="pts">0</span><small id="best">Recorde 0</small><small id="phase">Fase 1</small></div>
   <div class="right"><div class="lives" id="lives"></div><button class="pause" id="pauseBtn" aria-label="Pausar">II</button></div>
 </div>
 
@@ -45,6 +52,7 @@
     <h1>NINJA ASSADOS</h1>
     <p>Os assados saem voando da churrasqueira. Deslize o dedo para cortar cada um antes que caia.</p>
     <div class="menu" id="menu" aria-hidden="true"></div>
+    <p class="note">Cada corte enche a barra do FOGO ALTO: a churrasqueira do Fazioni acende e os pontos dobram. O espeto de ouro enche a barra de uma vez e o sal grosso deixa tudo mais lento.</p>
     <p class="note">Cuidado com a brasa: cortar o carvão aceso tira uma vida. Deixar um assado cair também.</p>
     <button class="btn" id="playBtn">Jogar</button>
     <a class="link" href="/">Voltar para a entrada</a>
@@ -119,6 +127,7 @@
     sizzle: function () { noise(0.35, 5200, 0.08); },
     miss: function () { tone(220, 0.25, 0.12, "sawtooth"); },
     burn: function () { noise(0.4, 300, 0.5); tone(110, 0.4, 0.15, "square"); },
+    fire: function () { noise(0.6, 700, 0.3); [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { tone(f, 0.25, 0.1, "square"); }, i * 90); }); },
     combo: function (n) { for (var i = 0; i < Math.min(n, 5); i++) (function (j) { setTimeout(function () { tone(660 + j * 110, 0.12, 0.08); }, j * 60); })(i); },
   };
 
@@ -245,6 +254,30 @@
   var items = [], halves = [], bits = [], pops = [], trail = [];
   var score = 0, lives = 3, running = false, paused = false, over = false;
   var tGame = 0, nextWave = 0.6, level = 0, cut = 0, bestCombo = 0;
+  // Fogo Alto: a barra enche com os cortes; cheia, a churrasqueira do Fazioni acende por FIRE_SECS.
+  var meter = 0, fire = 0, slow = 0, phase = 1, fires = 0;
+  var FIRE_SECS = 8, SLOW_SECS = 5;
+  var PHASES = [0, 120, 300, 550, 900, 1350, 1900, 2600, 3500, 4600];
+  var OURO = { id: "ouro", pts: 50, r: 46, color: "#ffd84a", special: true };
+  var SAL = { id: "sal", pts: 5, r: 40, color: "#ffffff", special: true };
+  var meterEl = document.getElementById("meter"), meterFill = document.getElementById("meterFill"), meterTx = document.getElementById("meterTx"), phaseEl = document.getElementById("phase");
+  function drawMeter() {
+    meterEl.className = fire > 0 ? "meter on" : "meter";
+    meterFill.style.width = Math.round((fire > 0 ? fire / FIRE_SECS : meter) * 100) + "%";
+    meterTx.textContent = fire > 0 ? "FOGO ALTO! PONTOS x2" : slow > 0 ? "SAL GROSSO: TUDO MAIS LENTO" : "FOGO ALTO";
+  }
+  function startFire() {
+    fire = FIRE_SECS; meter = 0; fires += 1;
+    sfx.fire(); flash = 0.35; flashColor = "60,170,255";
+    pops.push({ x: W / 2, y: H * 0.42, txt: "FOGO ALTO!", c: "#7fe8ff", life: 1.6, big: true });
+    nextWave = Math.min(nextWave, tGame + 0.3);
+    drawMeter();
+  }
+  function addMeter(v) { if (fire > 0) return; meter = Math.min(1, meter + v); if (meter >= 1) startFire(); drawMeter(); }
+  function checkPhase() {
+    var p = 1; for (var i = 1; i < PHASES.length; i++) if (score >= PHASES[i]) p = i + 1;
+    if (p > phase) { phase = p; phaseEl.textContent = "Fase " + phase; sfx.combo(4); pops.push({ x: W / 2, y: H * 0.55, txt: "Fase " + phase + "!", c: "#ffd84a", life: 1.4, big: true }); }
+  }
   var G = 900; // gravidade, em pontos por segundo ao quadrado
   var livesEl = document.getElementById("lives"), ptsEl = document.getElementById("pts"), bestEl = document.getElementById("best");
 
@@ -258,25 +291,28 @@
     items.push({ k: kind, x: x, y: H + 60 * S, vx: vx, vy: vy, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 5, dead: false });
   }
   function wave() {
-    level = Math.min(10, Math.floor(tGame / 18));
+    level = Math.min(10, phase - 1 + Math.floor(tGame / 40));
     var n = 1 + Math.floor(Math.random() * (2 + Math.min(4, level)));
-    var bomb = tGame > 6 && Math.random() < 0.18 + level * 0.02;
+    if (fire > 0) n += 2;
+    var bomb = fire <= 0 && tGame > 6 && Math.random() < 0.18 + level * 0.02;
+    var special = fire <= 0 && tGame > 8 ? (Math.random() < 0.08 ? OURO : phase >= 2 && Math.random() < 0.07 ? SAL : null) : null;
     var peakMin = H * 0.18, peakMax = H * 0.42;
     for (var i = 0; i < n + (bomb ? 1 : 0); i++) {
       var x = W * (0.18 + Math.random() * 0.64);
       var peak = peakMin + Math.random() * (peakMax - peakMin);
       var vy = -Math.sqrt(2 * G * (H + 60 * S - peak));
       var vx = (W / 2 - x) * (0.4 + Math.random() * 0.5) + (Math.random() - 0.5) * 120;
-      var kind = bomb && i === n ? { id: "brasa", pts: 0, r: 44, color: "#ff8a1e" } : pickKind();
+      var kind = bomb && i === n ? { id: "brasa", pts: 0, r: 44, color: "#ff8a1e" } : special && i === 0 ? special : pickKind();
       (function (k, xx, vvx, vvy, d) { setTimeout(function () { if (running && !over) launch(k, xx, vvx, vvy); }, d); })(kind, x, vx, vy, i * (180 - level * 10));
     }
-    nextWave = tGame + Math.max(0.9, 2.3 - level * 0.13) + Math.random() * 0.6;
+    nextWave = tGame + (fire > 0 ? 0.75 : Math.max(0.9, 2.3 - level * 0.13) + Math.random() * 0.6);
   }
 
   function start() {
     audio();
     items = []; halves = []; bits = []; pops = []; trail = [];
     score = 0; lives = 3; tGame = 0; nextWave = 0.5; level = 0; cut = 0; bestCombo = 0;
+    meter = 0; fire = 0; slow = 0; phase = 1; fires = 0; phaseEl.textContent = "Fase 1"; drawMeter();
     running = true; paused = false; over = false;
     document.getElementById("start").hidden = true;
     document.getElementById("over").hidden = true;
@@ -294,6 +330,8 @@
     document.getElementById("finalInfo").textContent =
       cut + (cut === 1 ? " assado cortado" : " assados cortados") +
       (bestCombo >= 3 ? ", melhor combo de " + bestCombo : "") +
+      ", chegou à fase " + phase +
+      (fires ? ", acendeu o Fogo Alto " + fires + (fires === 1 ? " vez" : " vezes") : "") +
       ". Recorde: " + best + ".";
     setTimeout(function () { document.getElementById("over").hidden = false; }, 600);
     drawScore();
@@ -316,6 +354,8 @@
       loseLife();
       return;
     }
+    if (it.k.id === "sal") { slow = SLOW_SECS; drawMeter(); pops.push({ x: it.x, y: it.y - 20, txt: "Sal grosso! Tudo mais lento", c: "#ffffff", life: 1.3 }); }
+    if (it.k.id === "ouro") pops.push({ x: it.x, y: it.y - 50, txt: "Espeto de ouro!", c: "#ffd84a", life: 1.3 });
     cut += 1; swipeCuts += 1; swipeTimer = 0.25;
     sfx.cut(swipeCuts); if (Math.random() < 0.5) sfx.sizzle();
     var nx = Math.cos(ang + Math.PI / 2), ny = Math.sin(ang + Math.PI / 2);
@@ -323,9 +363,10 @@
       halves.push({ k: it.k, x: it.x, y: it.y, vx: it.vx * 0.6 + s * nx * 140, vy: Math.min(it.vy, 0) * 0.3 + s * ny * 140 - 120, a: it.a, va: it.va + s * 3, cut: ang - it.a, side: s, life: 2.4 });
     });
     for (var j = 0; j < 14; j++) bits.push(spark(it.x, it.y, it.k.color, 300));
-    var pts = it.k.pts;
-    score += pts; drawScore();
-    pops.push({ x: it.x, y: it.y - 20, txt: "+" + pts, c: "#fff", life: 0.9 });
+    var pts = it.k.pts * (fire > 0 ? 2 : 1);
+    score += pts; drawScore(); checkPhase();
+    pops.push({ x: it.x, y: it.y - 20, txt: "+" + pts, c: fire > 0 ? "#7fe8ff" : "#fff", life: 0.9 });
+    if (it.k.id === "ouro") { meter = 1; addMeter(0); } else addMeter(0.07 + Math.min(4, swipeCuts - 1) * 0.02);
   }
   function spark(x, y, c, sp) { var a = Math.random() * 6.28, v = sp * (0.3 + Math.random()); return { x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: 0.5 + Math.random() * 0.5, c: c, r: 2 + Math.random() * 4 }; }
 
@@ -383,7 +424,78 @@
   // Artes do ElevenLabs (28/12/2026), embutidas aqui; os desenhos acima ficam de reserva.
   var IMG = {};
   Object.keys(ART).forEach(function (id) { var im = new Image(); im.src = ART[id].u; IMG[id] = im; });
+  function drawSal() {
+    ctx.fillStyle = "#f4f7fb"; rr(-22, -26, 44, 54, 10); ctx.fill(); stroke(4);
+    ctx.fillStyle = "#d8322a"; rr(-25, -36, 50, 14, 6); ctx.fill(); stroke(4);
+    ctx.fillStyle = "#ffffff"; for (var i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(-14 + i * 7, -30, 1.8, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = "#2f6fb3"; rr(-18, -6, 36, 22, 4); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.font = "800 11px 'Baloo 2', sans-serif"; ctx.textAlign = "center"; ctx.fillText("SAL", 0, 4); ctx.font = "800 8px 'Baloo 2', sans-serif"; ctx.fillText("GROSSO", 0, 13);
+    shine(-10, -14, 5, 3);
+  }
+  // Espeto de ouro: o espeto de coraçãozinho pintado de dourado, preparado uma vez fora da tela.
+  var goldCv = null;
+  function goldArt() {
+    if (goldCv) return goldCv;
+    var im = IMG.coracao;
+    if (!im || !im.complete || !im.naturalWidth) return null;
+    var sc = 100 / Math.max(im.naturalWidth, im.naturalHeight);
+    var c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * sc); c.height = Math.round(im.naturalHeight * sc);
+    var x = c.getContext("2d"); x.drawImage(im, 0, 0, c.width, c.height);
+    x.globalCompositeOperation = "source-atop"; x.fillStyle = "rgba(255,205,40,.6)"; x.fillRect(0, 0, c.width, c.height);
+    goldCv = c; return c;
+  }
+  function drawOuro(t) {
+    var pul = 0.6 + 0.4 * Math.sin(t * 7);
+    var g = ctx.createRadialGradient(0, 0, 8, 0, 0, 62); g.addColorStop(0, "rgba(255,230,90," + 0.75 * pul + ")"); g.addColorStop(1, "rgba(255,200,40,0)");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 62, 0, Math.PI * 2); ctx.fill();
+    var gold = goldArt();
+    if (gold) ctx.drawImage(gold, -gold.width / 2, -gold.height / 2);
+    ctx.fillStyle = "#fff8c8";
+    for (var i = 0; i < 4; i++) { var a = t * 2 + i * 1.57, x = Math.cos(a) * 44, y = Math.sin(a) * 44; ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x + 2, y - 2); ctx.lineTo(x + 7, y); ctx.lineTo(x + 2, y + 2); ctx.lineTo(x, y + 7); ctx.lineTo(x - 2, y + 2); ctx.lineTo(x - 7, y); ctx.lineTo(x - 2, y - 2); ctx.closePath(); ctx.fill(); }
+  }
+
+  // Fundo do Fogo Alto: a churrasqueira de azulejo verde do Fazioni, vista de frente.
+  function fireBackground(t) {
+    var tile = 30 * S, wallH = H * 0.42;
+    ctx.fillStyle = "#e9f3ee"; ctx.fillRect(0, 0, W, wallH);
+    var bands = [[0.0, 0.16, "#1f7a4d"], [0.16, 0.34, "#8fd1b0"], [0.34, 0.5, "#1f7a4d"], [0.5, 0.68, "#8fd1b0"], [0.68, 1.0, "#1f7a4d"]];
+    bands.forEach(function (b) { ctx.fillStyle = b[2]; ctx.fillRect(0, wallH * b[0], W, wallH * (b[1] - b[0])); });
+    ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 1.5;
+    for (var y = 0; y < wallH; y += tile) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+    for (var x = 0; x < W; x += tile) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, wallH); ctx.stroke(); }
+    // janela da churrasqueira, com os espetos girando e o fogo embaixo
+    var wy = wallH, wh = H * 0.36;
+    var ig = ctx.createLinearGradient(0, wy, 0, wy + wh); ig.addColorStop(0, "#1a0d06"); ig.addColorStop(1, "#3b1506");
+    ctx.fillStyle = ig; ctx.fillRect(0, wy, W, wh);
+    var rows = 3;
+    for (var r = 0; r < rows; r++) {
+      var ry = wy + wh * (0.18 + r * 0.26);
+      ctx.strokeStyle = "#b9c3c9"; ctx.lineWidth = 3 * S; ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(W, ry); ctx.stroke();
+      for (var k = 0; k * 46 * S < W + 46 * S; k++) {
+        var mx = k * 46 * S + ((r % 2) * 23 * S), rot = t * 2.2 + k + r;
+        ctx.save(); ctx.translate(mx, ry); ctx.scale(1, 0.75 + 0.25 * Math.cos(rot));
+        ctx.fillStyle = r === 1 ? "#a0441c" : "#c8752a"; ctx.beginPath(); ctx.ellipse(0, 0, 15 * S, 11 * S, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255,210,140,.35)"; ctx.beginPath(); ctx.ellipse(-4 * S, -4 * S, 6 * S, 3 * S, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
+    for (var f = 0; f < 22; f++) {
+      var fx = (f / 22) * W + 10, fl = 0.5 + 0.5 * Math.sin(t * 10 + f * 1.7), fh = (24 + 22 * fl) * S;
+      var fg = ctx.createLinearGradient(0, wy + wh - fh, 0, wy + wh); fg.addColorStop(0, "rgba(255,220,80,0)"); fg.addColorStop(1, "rgba(255,120,20,.85)");
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(fx - 14 * S, wy + wh); ctx.quadraticCurveTo(fx, wy + wh - fh * 1.4, fx + 14 * S, wy + wh); ctx.fill();
+    }
+    ctx.strokeStyle = "#cfd8dc"; ctx.lineWidth = 6 * S; ctx.strokeRect(-4, wy, W + 8, wh);
+    // frente de inox
+    var sy = wy + wh, sg = ctx.createLinearGradient(0, sy, 0, H); sg.addColorStop(0, "#d9e0e4"); sg.addColorStop(0.5, "#aab5bb"); sg.addColorStop(1, "#7d888e");
+    ctx.fillStyle = sg; ctx.fillRect(0, sy, W, H - sy);
+    ctx.strokeStyle = "rgba(60,70,75,.35)"; ctx.lineWidth = 2;
+    for (var px = W / 4; px < W; px += W / 4) { ctx.beginPath(); ctx.moveTo(px, sy); ctx.lineTo(px, H); ctx.stroke(); }
+    ctx.fillStyle = "rgba(20,60,40,.18)"; ctx.fillRect(0, 0, W, H);
+  }
+
   function drawItem(k, t) {
+    if (k.id === "sal") return drawSal();
+    if (k.id === "ouro") return drawOuro(t);
     var im = IMG[k.id];
     if (im && im.complete && im.naturalWidth) {
       if (k.id === "brasa") {
@@ -398,7 +510,7 @@
     (DRAW[k.id] || DRAW.frango)(t);
   }
 
-  var flash = 0, last = performance.now(), tAll = 0;
+  var flash = 0, flashColor = "255,120,20", last = performance.now(), tAll = 0;
   function frame(now) {
     var dt = Math.min(0.033, (now - last) / 1000); last = now; tAll += dt;
     var live = running && !paused && !over;
@@ -407,9 +519,13 @@
       if (tGame >= nextWave) wave();
       if (swipeTimer > 0) { swipeTimer -= dt; if (swipeTimer <= 0) { if (swipeCuts >= 3) { var bonus = swipeCuts * 2; score += bonus; drawScore(); pops.push({ x: W / 2, y: H * 0.3, txt: "Combo " + swipeCuts + "! +" + bonus, c: "#ffd84a", life: 1.2 }); sfx.combo(swipeCuts); } bestCombo = Math.max(bestCombo, swipeCuts); swipeCuts = 0; } }
     }
-    var step = paused ? 0 : dt;
+    if (live) {
+      if (fire > 0) { fire -= dt; if (fire <= 0) { fire = 0; pops.push({ x: W / 2, y: H * 0.42, txt: "O fogo baixou", c: "#ffd84a", life: 1 }); } drawMeter(); }
+      if (slow > 0) { slow -= dt; if (slow <= 0) { slow = 0; drawMeter(); } }
+    }
+    var step = paused ? 0 : dt * (slow > 0 ? 0.45 : 1);
 
-    background(tAll);
+    if (fire > 0) fireBackground(tAll); else background(tAll);
 
     // assados no ar
     for (var i = items.length - 1; i >= 0; i--) {
@@ -418,7 +534,7 @@
       if (it.dead) { items.splice(i, 1); continue; }
       if (it.y > H + 90 * S && it.vy > 0) {
         items.splice(i, 1);
-        if (it.k.id !== "brasa" && live) { sfx.miss(); pops.push({ x: Math.max(40, Math.min(W - 40, it.x)), y: H - 40, txt: "Caiu!", c: "#ff8a8a", life: 0.9 }); loseLife(); }
+        if (it.k.id !== "brasa" && !it.k.special && fire <= 0 && live) { sfx.miss(); pops.push({ x: Math.max(40, Math.min(W - 40, it.x)), y: H - 40, txt: "Caiu!", c: "#ff8a8a", life: 0.9 }); loseLife(); }
         continue;
       }
       ctx.save(); ctx.translate(it.x, it.y); ctx.scale(S, S); ctx.rotate(it.a);
@@ -447,7 +563,7 @@
       var po = pops[q]; po.life -= step; po.y -= 40 * step;
       if (po.life <= 0) { pops.splice(q, 1); continue; }
       ctx.globalAlpha = Math.min(1, po.life * 2);
-      ctx.font = "800 " + Math.round(26 * S) + "px 'Baloo 2', 'Trebuchet MS', sans-serif"; ctx.textAlign = "center";
+      ctx.font = "800 " + Math.round((po.big ? 46 : 26) * S) + "px 'Baloo 2', 'Trebuchet MS', sans-serif"; ctx.textAlign = "center";
       ctx.lineWidth = 5; ctx.strokeStyle = "rgba(60,20,0,.8)"; ctx.strokeText(po.txt, po.x, po.y);
       ctx.fillStyle = po.c; ctx.fillText(po.txt, po.x, po.y); ctx.globalAlpha = 1;
     }
@@ -462,7 +578,15 @@
         ctx.beginPath(); ctx.moveTo(trail[s - 1].x, trail[s - 1].y); ctx.lineTo(trail[s].x, trail[s].y); ctx.stroke();
       }
     }
-    if (flash > 0) { ctx.fillStyle = "rgba(255,120,20," + flash + ")"; ctx.fillRect(0, 0, W, H); flash -= dt * 1.5; }
+    if (fire > 0) {
+      // Borda azul pulsando enquanto o Fogo Alto dura.
+      var pul = 0.5 + 0.5 * Math.sin(tAll * 8);
+      var vg = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+      vg.addColorStop(0, "rgba(40,150,255,0)"); vg.addColorStop(1, "rgba(40,150,255," + (0.5 + 0.3 * pul) + ")");
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    }
+    if (slow > 0) { ctx.fillStyle = "rgba(220,235,255,.10)"; ctx.fillRect(0, 0, W, H); }
+    if (flash > 0) { ctx.fillStyle = "rgba(" + flashColor + "," + flash + ")"; ctx.fillRect(0, 0, W, H); flash -= dt * 1.5; if (flash <= 0) flashColor = "255,120,20"; }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
