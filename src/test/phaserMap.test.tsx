@@ -46,7 +46,7 @@ describe("mapa no Phaser (versão de teste)", () => {
       await new Promise((r) => setTimeout(r, 0));
     });
     expect(phaser.getByTestId("phaser-world")).toBeTruthy();
-    expect(phaser.container.querySelectorAll("img[src*='sitio-arte/galinha']").length).toBe(0);
+    expect(phaser.container.querySelectorAll("img[src*='/galinha.webp']").length).toBe(0);
     expect(seen.at(-1)?.objects).toBe(state.objects.length);
     expect(seen.at(-1)?.z).toBeGreaterThan(0);
     phaser.unmount();
@@ -54,7 +54,7 @@ describe("mapa no Phaser (versão de teste)", () => {
     const dom = render(<IsoMap {...props} />);
     expect(dom.queryByTestId("phaser-world")).toBeNull();
     expect(
-      dom.container.querySelectorAll("img[src*='sitio-arte/galinha']:not([data-sombra])").length,
+      dom.container.querySelectorAll("img[src*='/galinha.webp']:not([data-sombra])").length,
     ).toBe(1);
     // A galinha também projeta a sua sombra no chão.
     expect(dom.container.querySelectorAll("img[data-sombra][src*='galinha']").length).toBe(1);

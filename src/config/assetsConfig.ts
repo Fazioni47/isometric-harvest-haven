@@ -37,6 +37,8 @@ export interface AssetDef {
   fallbackEmoji: string;
   scale: number;
   offsetY: number;
+  /** Pé da sombra acima do pé da imagem (artes v2, ver sitioArt). */
+  lift?: number;
   fallbackShape?: AssetShape;
   fallbackBadge?: string;
 }
@@ -103,7 +105,13 @@ const img = (name: string): string | null =>
 const NEW_ASSETS = Object.fromEntries(
   (Object.keys(NEW_ART) as NewArtName[]).map((name) => [
     name,
-    { imageUrl: NEW_ART[name].url, fallbackEmoji: "🌿", scale: NEW_ART[name].scale, offsetY: NEW_ART[name].offsetY },
+    {
+      imageUrl: NEW_ART[name].url,
+      fallbackEmoji: "🌿",
+      scale: NEW_ART[name].scale,
+      offsetY: NEW_ART[name].offsetY,
+      ...(NEW_ART[name].lift !== undefined ? { lift: NEW_ART[name].lift } : {}),
+    },
   ]),
 ) as Record<NewArtName, AssetDef>;
 
@@ -229,7 +237,14 @@ const NEW_ART_FOR: Partial<Record<AssetKey, NewArtName>> = {
 };
 for (const [key, name] of Object.entries(NEW_ART_FOR) as [AssetKey, NewArtName][]) {
   const art = NEW_ART[name];
-  ASSETS[key] = { ...ASSETS[key], imageUrl: art.url, scale: art.scale, offsetY: art.offsetY };
+  const { lift: _oldLift, ...prev } = ASSETS[key];
+  ASSETS[key] = {
+    ...prev,
+    imageUrl: art.url,
+    scale: art.scale,
+    offsetY: art.offsetY,
+    ...(art.lift !== undefined ? { lift: art.lift } : {}),
+  };
 }
 
 export function getAsset(key: AssetKey): AssetDef {

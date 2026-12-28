@@ -5,6 +5,11 @@ export interface NewArt {
   url: string;
   scale: number;
   offsetY: number;
+  /**
+   * Quantos pontos acima do pé da imagem fica o ponto em que a peça toca o chão (de onde a sombra
+   * sai). Só nas artes v2; nas antigas o jogo calcula pela base de grama.
+   */
+  lift?: number;
 }
 
 const a = (name: string, scale: number, offsetY: number): NewArt => ({
@@ -13,7 +18,7 @@ const a = (name: string, scale: number, offsetY: number): NewArt => ({
   offsetY,
 });
 
-export const NEW_ART = {
+export const NEW_ART_V1 = {
   laranjeira: a("laranjeira", 1.006, 10),
   limoeiro: a("limoeiro", 1.006, 10),
   bananeira: a("bananeira", 1.018, 10),
@@ -128,6 +133,126 @@ export const NEW_ART = {
   cavalo_prateado: a("cavalo_prateado", 0.9, -16),
 } as const;
 
+/**
+ * Artes v2 (28/12/2026): cada peça gerada sozinha no ElevenLabs (Nano Banana 3), sobre fundo
+ * liso, com a arte antiga como referência. Sem base de grama nem sombra pintada: o chão e a
+ * sombra são do jogo. As antigas continuam em public/sitio-arte/ e voltam com ART_V2 = false.
+ * Canteiros, pisos e ícones são as mesmas artes de antes, só com a borda clara limpa.
+ */
+export const ART_V2 = true;
+
+const b = (name: string, scale: number, offsetY: number, lift?: number): NewArt => ({
+  url: `/sitio-arte/v2/${name}.webp`,
+  scale,
+  offsetY,
+  ...(lift !== undefined ? { lift } : {}),
+});
+
+const NEW_ART_V2: Partial<Record<keyof typeof NEW_ART_V1, NewArt>> = {
+  vaca: b("vaca", 0.851, -16.0, 0),
+  vaca_dourada: b("vaca_dourada", 0.851, -16.0, 0),
+  vaca_marrom: b("vaca_marrom", 0.851, -16.0, 0),
+  galinha: b("galinha", 0.501, -18.0, 0),
+  galinha_azul: b("galinha_azul", 0.501, -18.0, 0),
+  galinha_dourada: b("galinha_dourada", 0.501, -18.0, 0),
+  galinha_marrom: b("galinha_marrom", 0.501, -18.0, 0),
+  ovelha: b("ovelha", 0.721, -16.0, 0),
+  ovelha_negra: b("ovelha_negra", 0.721, -16.0, 0),
+  ovelha_rosa: b("ovelha_rosa", 0.721, -16.0, 0),
+  porco: b("porco", 0.721, -16.0, 0),
+  porco_preto: b("porco_preto", 0.721, -16.0, 0),
+  cavalo: b("cavalo", 0.901, -16.0, 0),
+  cavalo_branco: b("cavalo_branco", 0.901, -16.0, 0),
+  cavalo_pintado: b("cavalo_pintado", 0.901, -16.0, 0),
+  cavalo_prateado: b("cavalo_prateado", 0.901, -16.0, 0),
+  cavalo_preto: b("cavalo_preto", 0.901, -16.0, 0),
+  potrinho: b("potrinho", 0.681, -16.0, 0),
+  pato: b("pato", 0.501, -18.0, 0),
+  ganso: b("ganso", 0.551, -18.0, 0),
+  avestruz: b("avestruz", 0.701, -16.0, 0),
+  cachorro: b("cachorro", 0.601, -16.0, 0),
+  coelho: b("coelho", 0.481, -18.0, 0),
+  coelho_marrom: b("coelho_marrom", 0.481, -18.0, 0),
+  gato: b("gato", 0.521, -18.0, 0),
+  peru: b("peru", 0.621, -16.0, 0),
+  cabra: b("cabra", 0.701, -16.0, 0),
+  colmeia: b("colmeia", 0.621, -14.0, 0),
+  espantalho: b("espantalho", 0.801, -14.0, 0),
+  carrinho_mao: b("carrinho_mao", 0.801, -14.0, 0),
+  trator: b("trator", 0.951, -14.0, 0),
+  semeadeira: b("semeadeira", 1.101, -14.0, 0),
+  cerca: b("cerca", 0.951, -8.0, 0),
+  cerca_branca: b("cerca_branca", 0.951, -8.0, 0),
+  cerca_canto: b("cerca_canto", 0.901, -6.0, 0),
+  porteira: b("porteira", 0.951, -8.0, 0),
+  colheitadeira: b("colheitadeira", 0.951, -20.0, 0),
+  laranjeira: b("laranjeira", 0.881, -21, 3),
+  limoeiro: b("limoeiro", 0.886, -21, 3),
+  mangueira: b("mangueira", 0.882, -21, 3),
+  abacateiro: b("abacateiro", 0.882, -21, 3),
+  cerejeira: b("cerejeira", 0.882, -21, 3),
+  pessegueiro: b("pessegueiro", 0.881, -21, 3),
+  cerejeira_flor: b("cerejeira_flor", 0.884, -21, 3),
+  bananeira: b("bananeira", 1.123, -21, 3),
+  coqueiro: b("coqueiro", 1.177, -21, 3),
+  celeiro: b("celeiro", 0.8, -26.0, 22.0),
+  casa: b("casa", 0.877, -22.2, 25.8),
+  celeiro_azul: b("celeiro_azul", 0.8, -26.1, 21.9),
+  casa_pedra: b("casa_pedra", 0.878, -22.2, 25.8),
+  galinheiro: b("galinheiro", 0.877, -33.9, 14.1),
+  estabulo: b("estabulo", 0.96, -28.6, 19.4),
+  estufa: b("estufa", 0.902, -25.2, 22.8),
+  moinho: b("moinho", 0.933, -15.2, 32.8),
+  moinho_arco_iris: b("moinho_arco_iris", 0.932, -15.3, 32.7),
+  poco: b("poco", 0.943, -8.4, 15.6),
+  silo: b("silo", 0.786, -9.4, 14.6),
+  caixa_dagua: b("caixa_dagua", 0.721, -6.9, 17.1),
+  casinha_cachorro: b("casinha_cachorro", 1.12, -6.8, 17.2),
+  barraca_feira: b("barraca_feira", 1.106, -12.3, 11.7),
+  feno: b("feno", 0.925, -12.9, 11.1),
+  piquenique: b("piquenique", 0.989, -19.6, 4.4),
+  rosas: b("rosas", 0.98, -16.4, 7.6),
+  margaridas: b("margaridas", 0.95, -13.3, 10.7),
+  tulipas: b("tulipas", 0.98, -12.9, 11.1),
+  ovo_bronze: b("ovo_bronze", 1, 0, 0),
+  ovo_prata: b("ovo_prata", 1, 0, 0),
+  ovo_ouro: b("ovo_ouro", 1, 0, 0),
+  ovo_platina: b("ovo_platina", 1, 0, 0),
+  ze: b("ze", 1, 0, 0),
+  // Mesmas artes, só com a borda clara limpa.
+  planta_broto: b("plantas/broto", 1, 9),
+  planta_morango_c: b("plantas/morango_c", 1, 9),
+  planta_morango_d: b("plantas/morango_d", 1, 9),
+  planta_trigo_a: b("plantas/trigo_a", 1, 9),
+  planta_trigo_b: b("plantas/trigo_b", 1, 9),
+  planta_trigo_c: b("plantas/trigo_c", 1, 9),
+  caminho_terra: b("caminho_terra", 1.299, 10),
+  grama: b("grama", 1, 0),
+  i_barraca: b("i_barraca", 1, 0),
+  i_caixa: b("i_caixa", 1, 0),
+  i_dinheiro: b("i_dinheiro", 1, 0),
+  i_enxada: b("i_enxada", 1, 0),
+  i_estrela: b("i_estrela", 1, 0),
+  i_foice: b("i_foice", 1, 0),
+  i_moeda: b("i_moeda", 1, 0),
+  i_mover: b("i_mover", 1, 0),
+  i_prancheta: b("i_prancheta", 1, 0),
+  i_presente: b("i_presente", 1, 0),
+  i_presente_aberto: b("i_presente_aberto", 1, 0),
+  i_proibido: b("i_proibido", 1, 0),
+  i_raio: b("i_raio", 1, 0),
+  i_regador: b("i_regador", 1, 0),
+  i_vizinho: b("i_vizinho", 1, 0),
+  lagoa: b("lagoa", 1.198, 10),
+  piso_pedra: b("piso_pedra", 1.29, 10),
+  ponte: b("ponte", 1.212, 10),
+  terra_arada: b("terra_arada", 1, 0),
+};
+
+export const NEW_ART: Record<keyof typeof NEW_ART_V1, NewArt> = ART_V2
+  ? { ...NEW_ART_V1, ...NEW_ART_V2 }
+  : NEW_ART_V1;
+
 /** Fundos dos temas especiais, no mesmo enquadramento do fundo.webp. */
 export const THEME_SCENES = {
   tema_inverno: "/sitio-arte/fundo_inverno.webp",
@@ -139,27 +264,29 @@ export const THEME_SCENES = {
  * Frutas da Estufa de Cruzamento (ícones), guardadas para quando o sistema de cruzamento for
  * montado. Ordem: iniciais, híbridas, raras e lendárias.
  */
+const FRUIT_DIR = ART_V2 ? "/sitio-arte/v2/frutas" : "/sitio-arte/frutas";
+
 export const FRUIT_ART = {
-  morango: "/sitio-arte/frutas/morango.webp",
-  abacaxi: "/sitio-arte/frutas/abacaxi.webp",
-  banana: "/sitio-arte/frutas/banana.webp",
-  laranja: "/sitio-arte/frutas/laranja.webp",
-  uva: "/sitio-arte/frutas/uva.webp",
-  melancia: "/sitio-arte/frutas/melancia.webp",
-  moranxi: "/sitio-arte/frutas/moranxi.webp",
-  morana: "/sitio-arte/frutas/morana.webp",
-  bananja: "/sitio-arte/frutas/bananja.webp",
-  laruva: "/sitio-arte/frutas/laruva.webp",
-  uvancia: "/sitio-arte/frutas/uvancia.webp",
-  abacancia: "/sitio-arte/frutas/abacancia.webp",
-  arco_iris: "/sitio-arte/frutas/arco_iris.webp",
-  fogo: "/sitio-arte/frutas/fogo.webp",
-  mel: "/sitio-arte/frutas/mel.webp",
-  cristal: "/sitio-arte/frutas/cristal.webp",
-  lua: "/sitio-arte/frutas/lua.webp",
-  dourada: "/sitio-arte/frutas/dourada.webp",
-  estrela: "/sitio-arte/frutas/estrela.webp",
-  vento: "/sitio-arte/frutas/vento.webp",
+  morango: `${FRUIT_DIR}/morango.webp`,
+  abacaxi: `${FRUIT_DIR}/abacaxi.webp`,
+  banana: `${FRUIT_DIR}/banana.webp`,
+  laranja: `${FRUIT_DIR}/laranja.webp`,
+  uva: `${FRUIT_DIR}/uva.webp`,
+  melancia: `${FRUIT_DIR}/melancia.webp`,
+  moranxi: `${FRUIT_DIR}/moranxi.webp`,
+  morana: `${FRUIT_DIR}/morana.webp`,
+  bananja: `${FRUIT_DIR}/bananja.webp`,
+  laruva: `${FRUIT_DIR}/laruva.webp`,
+  uvancia: `${FRUIT_DIR}/uvancia.webp`,
+  abacancia: `${FRUIT_DIR}/abacancia.webp`,
+  arco_iris: `${FRUIT_DIR}/arco_iris.webp`,
+  fogo: `${FRUIT_DIR}/fogo.webp`,
+  mel: `${FRUIT_DIR}/mel.webp`,
+  cristal: `${FRUIT_DIR}/cristal.webp`,
+  lua: `${FRUIT_DIR}/lua.webp`,
+  dourada: `${FRUIT_DIR}/dourada.webp`,
+  estrela: `${FRUIT_DIR}/estrela.webp`,
+  vento: `${FRUIT_DIR}/vento.webp`,
 } as const;
 
-export type NewArtName = keyof typeof NEW_ART;
+export type NewArtName = keyof typeof NEW_ART_V1;

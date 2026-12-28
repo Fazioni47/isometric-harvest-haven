@@ -219,7 +219,10 @@ export const LIGHT = {
  */
 export function footLift(key: AssetKey, tiles: number): number {
   const a = ASSETS[key];
-  if (!a?.imageUrl?.startsWith("/sitio-arte/") || a.offsetY <= 0) return 0;
+  if (!a?.imageUrl?.startsWith("/sitio-arte/")) return 0;
+  // Artes v2 trazem o ponto de apoio pronto (não têm base de grama).
+  if (a.lift !== undefined) return a.lift;
+  if (a.offsetY <= 0) return 0;
   return a.offsetY + (TILE_W * tiles * a.scale) / 4;
 }
 
