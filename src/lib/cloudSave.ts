@@ -1,4 +1,5 @@
 import { cloud } from "@/lib/cloud";
+import { addBackup } from "./saveBackups";
 
 export type GameId = "sitio" | "fazioni";
 
@@ -25,6 +26,11 @@ export function planSync(
   if (local === base) return "pull";
   if (remote === base) return "push";
   return "conflict";
+}
+
+/** Cópia de segurança do save do aparelho antes de ele ser trocado pelo da conta. */
+function backupBeforeReplace(game: GameId, local: string) {
+  addBackup(game, local, "antes-da-conta", Date.now());
 }
 
 const baseKey = (userId: string, game: GameId) => `cloud-sync:${userId}:${game}`;
@@ -68,6 +74,8 @@ export async function pushRemote(userId: string, game: GameId, save: string): Pr
 
 /** Put the account's save on this device (it becomes what the game loads). */
 export function applyRemote(userId: string, game: GameId, save: string): void {
+  const local = read(SAVE_KEYS[game]);
+  if (local !== null && local !== save) backupBeforeReplace(game, local);
   write(SAVE_KEYS[game], save);
   write(baseKey(userId, game), save);
 }

@@ -82,6 +82,7 @@ import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type ShopTab } from "./ShopDialog";
 import { PixDialog } from "./PixDialog";
 import { useSpecials } from "./useSpecials";
+import { backupCurrent, listBackups } from "@/lib/saveBackups";
 import { activeLooks, toggleLook } from "@/game/specials";
 import { BottomHud, type Friend, type Tool } from "./BottomHud";
 import { TopBar } from "./TopBar";
@@ -663,6 +664,37 @@ export function FarmGame({ engine = "dom" }: { engine?: "dom" | "phaser" } = {})
     toast("Fazenda reiniciada. Bom recomeço!", { id: "aviso" });
   };
 
+  /** Lista das cópias automáticas, lida quando as Configurações abrem. */
+  const backupList = useMemo(
+    () =>
+      settingsOpen
+        ? listBackups("sitio").map((b) => ({
+            at: b.at,
+            reason: b.reason,
+            level: parseSave(b.data)?.level ?? null,
+          }))
+        : [],
+    [settingsOpen],
+  );
+
+  const restoreBackup = (index: number) => {
+    const b = listBackups("sitio")[index];
+    const loaded = b ? parseSave(b.data) : null;
+    if (!loaded) {
+      sfx.error();
+      toast.error("Essa cópia não abriu.", { id: "aviso" });
+      return;
+    }
+    backupCurrent("sitio", "antes-de-restaurar", Date.now());
+    stateRef.current = loaded;
+    setState(loaded);
+    setMuted(loaded.muted);
+    cancelModes();
+    setTool("select");
+    setSettingsOpen(false);
+    toast.success("Fazenda restaurada da cópia automática!", { id: "aviso" });
+  };
+
   const restore = async (file: File) => {
     const loaded = parseSave(await file.text());
     if (!loaded) {
@@ -670,6 +702,7 @@ export function FarmGame({ engine = "dom" }: { engine?: "dom" | "phaser" } = {})
       toast.error("Esse arquivo não é uma cópia válida da fazenda.", { id: "aviso" });
       return;
     }
+    backupCurrent("sitio", "antes-de-restaurar", Date.now());
     stateRef.current = loaded;
     setState(loaded);
     setMuted(loaded.muted);
@@ -1229,6 +1262,8 @@ export function FarmGame({ engine = "dom" }: { engine?: "dom" | "phaser" } = {})
         onReset={reset}
         onBackup={() => void deliverBackup(state)}
         onRestore={(file) => void restore(file)}
+        backups={backupList}
+        onRestoreBackup={restoreBackup}
       />
       <ShelterDialog
         state={state}

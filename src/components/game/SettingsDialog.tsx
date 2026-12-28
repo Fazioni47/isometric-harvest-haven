@@ -1,4 +1,4 @@
-import { Download, Upload } from "lucide-react";
+import { Download, History, Upload } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
   Dialog,
@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
+import { REASON_LABEL, type BackupReason } from "@/lib/saveBackups";
 
 interface Props {
   open: boolean;
@@ -17,9 +18,12 @@ interface Props {
   onReset: () => void;
   onBackup: () => void;
   onRestore: (file: File) => void;
+  /** Cópias automáticas guardadas neste aparelho, a mais nova primeiro. */
+  backups?: { at: number; reason: BackupReason; level: number | null }[];
+  onRestoreBackup?: (index: number) => void;
 }
 
-export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, onReset, onBackup, onRestore }: Props) {
+export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, onReset, onBackup, onRestore, backups = [], onRestoreBackup }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
@@ -90,6 +94,42 @@ export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, onRes
             />
           </div>
         </div>
+
+        {backups.length > 0 && onRestoreBackup && (
+          <div className="rounded-2xl bg-secondary p-3 text-sm font-bold text-muted-foreground">
+            <p className="mb-1 flex items-center gap-1.5 font-display text-base font-extrabold text-foreground">
+              <History className="size-4" /> Cópias automáticas
+            </p>
+            <p className="mb-2">
+              O jogo guarda sozinho uma cópia por dia e antes de qualquer troca do progresso.
+            </p>
+            <ul className="space-y-1.5">
+              {backups.map((b, i) => (
+                <li key={b.at} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1 leading-tight">
+                    {new Date(b.at).toLocaleString("pt-BR", {
+                      day: "2-digit",
+                      month: "2-digit",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                    {b.level !== null ? ` · Nível ${b.level}` : ""}
+                    <br />
+                    <span className="text-xs font-semibold">{REASON_LABEL[b.reason]}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onRestoreBackup(i)}
+                    disabled={b.level === null}
+                    className="rounded-lg border-2 border-border bg-card px-2.5 py-1 font-display text-xs font-extrabold text-foreground disabled:opacity-40"
+                  >
+                    Restaurar
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="flex items-center justify-end gap-2 pt-1 text-sm">
           {confirming ? (

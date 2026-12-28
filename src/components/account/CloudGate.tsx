@@ -10,6 +10,7 @@ import {
   syncUp,
   type GameId,
 } from "@/lib/cloudSave";
+import { addBackup, dailyBackup } from "@/lib/saveBackups";
 
 const SYNC_EVERY_MS = 10_000;
 
@@ -29,6 +30,7 @@ export function CloudGate({ game, children }: { game: GameId; children: ReactNod
   useEffect(() => {
     if (!ready || started.current) return;
     started.current = true;
+    dailyBackup(game, Date.now());
     if (!userId) {
       setPhase({ kind: "ready" });
       return;
@@ -75,10 +77,13 @@ export function CloudGate({ game, children }: { game: GameId; children: ReactNod
 
   if (phase.kind === "conflict" && userId) {
     const useAccount = () => {
+      addBackup(game, readLocal(game), "conflito", Date.now());
       applyRemote(userId, game, phase.remote);
       setPhase({ kind: "ready" });
     };
     const useDevice = async () => {
+      // O progresso da conta vai ser trocado: fica uma cópia dele neste aparelho.
+      addBackup(game, phase.remote, "conflito", Date.now());
       const local = readLocal(game);
       if (local !== null) await pushRemote(userId, game, local).catch(() => {});
       setPhase({ kind: "ready" });

@@ -1,4 +1,5 @@
 import { parseLooks } from "./specials";
+import { addBackup, backupCurrent } from "@/lib/saveBackups";
 import {
   CROPS,
   SHELTERS,
@@ -208,7 +209,11 @@ export function parseSave(text: string): GameState | null {
 export function loadGame(): GameState {
   try {
     const text = window.localStorage.getItem(KEY);
-    return (text ? parseSave(text) : null) ?? newGame(Date.now());
+    const loaded = text ? parseSave(text) : null;
+    // Um save que não deu para ler nunca é apagado: vira uma cópia de segurança antes de a
+    // fazenda nova ocupar o lugar dele.
+    if (text && !loaded) addBackup("sitio", text, "nao-abriu", Date.now());
+    return loaded ?? newGame(Date.now());
   } catch {
     return newGame(Date.now());
   }
@@ -250,6 +255,7 @@ export async function deliverBackup(state: GameState): Promise<void> {
 }
 
 export function clearGame(): void {
+  backupCurrent("sitio", "recomecar", Date.now());
   try {
     window.localStorage.removeItem(KEY);
   } catch {
