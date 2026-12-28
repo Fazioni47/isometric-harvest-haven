@@ -26,7 +26,10 @@ export const Route = createFileRoute("/fazioni")({
 });
 
 // No app da tela inicial do iPhone a página vai até debaixo do relógio; o jogo começa abaixo dele.
-const frame = "fixed inset-x-0 bottom-0 top-[env(safe-area-inset-top)] w-full border-0";
+// Um iframe com top e bottom fixos fica com a altura padrão de 150 px (é um elemento "substituído"),
+// então quem estica é a caixa em volta, e o iframe ocupa 100% dela.
+const box = "fixed inset-x-0 bottom-0 top-[env(safe-area-inset-top)]";
+const frame = "block h-full w-full border-0";
 
 // The game itself is the standalone page at /jogos/fazioni. It reads and writes its save in
 // this site's localStorage, so CloudGate can bring the account save in before it starts.
@@ -63,17 +66,21 @@ function Fazioni() {
 
   if (master)
     return (
-      <iframe
-        src="/jogos/fazioni?teste=1"
-        title={`${TITLE} (modo teste)`}
-        allow="autoplay; fullscreen"
-        className={frame}
-      />
+      <div className={box}>
+        <iframe
+          src="/jogos/fazioni?teste=1"
+          title={`${TITLE} (modo teste)`}
+          allow="autoplay; fullscreen"
+          className={frame}
+        />
+      </div>
     );
 
   return (
     <CloudGate game="fazioni">
-      <iframe src="/jogos/fazioni" title={TITLE} allow="autoplay; fullscreen" className={frame} />
+      <div className={box}>
+        <iframe src="/jogos/fazioni" title={TITLE} allow="autoplay; fullscreen" className={frame} />
+      </div>
     </CloudGate>
   );
 }

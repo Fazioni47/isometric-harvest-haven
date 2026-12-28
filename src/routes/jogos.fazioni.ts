@@ -6,6 +6,8 @@ import { createFileRoute } from "@tanstack/react-router";
 // To update it, replace src/games/fazioni.html.
 import fazioniHtml from "../games/fazioni.html?raw";
 import { prepareFazioniHtml } from "@/lib/fazioni";
+import { currentHost } from "@/lib/host";
+import { pathAllowed, siteForHost } from "@/lib/site";
 
 const page = prepareFazioniHtml(fazioniHtml);
 
@@ -14,12 +16,15 @@ export const Route = createFileRoute("/jogos/fazioni")({
   server: {
     handlers: {
       GET: async () =>
-        new Response(page, {
-          headers: {
-            "Content-Type": "text/html; charset=utf-8",
-            "Cache-Control": "no-cache",
-          },
-        }),
+        // No endereço do Sítio o jogo do mercado não abre: volta para a entrada.
+        pathAllowed(siteForHost(currentHost()), "/jogos/fazioni")
+          ? new Response(page, {
+              headers: {
+                "Content-Type": "text/html; charset=utf-8",
+                "Cache-Control": "no-cache",
+              },
+            })
+          : new Response(null, { status: 302, headers: { Location: "/" } }),
     },
   },
 });

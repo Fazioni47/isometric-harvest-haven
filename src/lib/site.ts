@@ -11,3 +11,23 @@ export function siteForHost(host: string | null | undefined): Site {
   if (FAZIONI_HOSTS.includes(h)) return "fazioni";
   return "todos";
 }
+
+/** Endereços de cada jogo: no endereço de um jogo, os do outro voltam para a tela de entrada. */
+const SITIO_PATHS = ["/sitio", "/sitio-beta", "/beta"];
+const FAZIONI_PATHS = ["/fazioni", "/jogos/fazioni"];
+
+const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
+
+/** O caminho pode abrir neste endereço? No preview e no localhost tudo abre. */
+export function pathAllowed(site: Site, pathname: string): boolean {
+  const path = (pathname.split(/[?#]/)[0] ?? "/").replace(/\/+$/, "") || "/";
+  if (site === "sitio") return !FAZIONI_PATHS.some((b) => under(path, b));
+  if (site === "fazioni") return !SITIO_PATHS.some((b) => under(path, b));
+  return true;
+}
+
+/** Endereço de cada jogo, para o sitemap e os links absolutos. */
+export const SITE_URL: Record<Exclude<Site, "todos">, string> = {
+  sitio: "https://sitiopedevento.online",
+  fazioni: "https://jogo.fazioni.app",
+};

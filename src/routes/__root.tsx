@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  redirect,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -16,7 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { InstallTip } from "@/components/InstallTip";
 import { appHead } from "@/lib/pwa";
 import { currentHost } from "@/lib/host";
-import { siteForHost } from "@/lib/site";
+import { pathAllowed, siteForHost } from "@/lib/site";
 
 function NotFoundComponent() {
   return (
@@ -80,6 +81,10 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   staticData: { sitemap: false },
+  // Cada jogo no seu endereço: o Sítio em sitiopedevento.online e o mercado em jogo.fazioni.app.
+  beforeLoad: ({ location }) => {
+    if (!pathAllowed(siteForHost(currentHost()), location.pathname)) throw redirect({ to: "/" });
+  },
   head: () => {
     const app = appHead(siteForHost(currentHost()));
     return {

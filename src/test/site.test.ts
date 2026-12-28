@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { siteForHost } from "@/lib/site";
+import { pathAllowed, siteForHost } from "@/lib/site";
 
 describe("siteForHost", () => {
   it("shows only the Sítio at its own address", () => {
@@ -22,5 +22,22 @@ describe("siteForHost", () => {
 
   it("uses the first host when a proxy sends a list", () => {
     expect(siteForHost("jogo.fazioni.app, internal.host")).toBe("fazioni");
+  });
+
+  it("each game opens only at its own address", () => {
+    for (const p of ["/fazioni", "/fazioni/", "/jogos/fazioni"]) {
+      expect(pathAllowed("sitio", p), p).toBe(false);
+      expect(pathAllowed("fazioni", p), p).toBe(true);
+    }
+    for (const p of ["/sitio", "/sitio-beta", "/beta", "/sitio?x=1"]) {
+      expect(pathAllowed("fazioni", p), p).toBe(false);
+      expect(pathAllowed("sitio", p), p).toBe(true);
+    }
+    for (const p of ["/", "/painel", "/manifest.webmanifest"]) {
+      expect(pathAllowed("sitio", p)).toBe(true);
+      expect(pathAllowed("fazioni", p)).toBe(true);
+    }
+    expect(pathAllowed("todos", "/fazioni")).toBe(true);
+    expect(pathAllowed("todos", "/sitio")).toBe(true);
   });
 });
