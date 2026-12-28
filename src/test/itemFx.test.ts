@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { existsSync } from "node:fs";
 import { CROPS, levelForXp } from "@/game/data";
 import {
   CROW_EVERY_MS,
+  GOODS,
   describeItem,
   emptyExtras,
   extrasOf,
@@ -67,6 +69,11 @@ const ok = (r: ReturnType<typeof collect>) => {
 describe("funções dos itens", () => {
   beforeEach(() => setItemFx(true));
   afterEach(() => setItemFx(false));
+
+  it("cada produto e o corvo têm desenho", () => {
+    for (const g of Object.values(GOODS)) expect(existsSync(`public${g.icon}`)).toBe(true);
+    expect(existsSync("public/sitio-arte/fx/corvo.webp")).toBe(true);
+  });
 
   it("só valem com o /beta ligado", () => {
     setItemFx(false);

@@ -37,7 +37,7 @@ export function OrdersList({ state, onDeliver, onSwap, onSell }: Props) {
                   title={`Vender 1 por ${GOODS[g].coins} moedas`}
                   className="flex items-center gap-1 rounded-lg border-2 border-ink/20 bg-card px-1.5 py-0.5 text-xs font-extrabold"
                 >
-                  <span aria-hidden="true">{GOODS[g].emoji}</span>
+                  <img src={GOODS[g].icon} alt="" className="size-5 object-contain" />
                   {pantry[g]}
                   <span className="text-muted-foreground">· vender {GOODS[g].coins}</span>
                   <CoinIcon className="size-3" />
@@ -81,9 +81,7 @@ export function OrdersList({ state, onDeliver, onSwap, onSell }: Props) {
             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
               {(order.goods ?? []).map((g) => (
                 <span key={g.good} className="flex items-center gap-1 text-xs font-extrabold">
-                  <span className="text-lg leading-none" aria-hidden="true">
-                    {GOODS[g.good].emoji}
-                  </span>
+                  <img src={GOODS[g.good].icon} alt="" className="size-6 object-contain" />
                   {GOODS[g.good].name}{" "}
                   <span
                     className={pantry[g.good] >= g.need ? "text-primary" : "text-muted-foreground"}

@@ -333,7 +333,7 @@ export function isReady(obj: FarmObject, now: number, witherSince: number): bool
 }
 
 /** Corvo pousado neste canteiro (funções novas dos itens). */
-export const CROW_URL = "/sitio-arte/fx/corvo.png";
+export const CROW_URL = "/sitio-arte/fx/corvo.webp";
 export const hasCrow = (state: GameState, id: string) =>
   itemFxOn() && extrasOf(state).crows.includes(id);
 

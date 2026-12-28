@@ -19,16 +19,53 @@ export interface GoodDef {
   name: string;
   plural: string;
   emoji: string;
+  /** Desenho do produto (folha de 28/12/2026). */
+  icon: string;
   /** Quanto vale vendido na despensa. Nos pedidos vale 50% a mais. */
   coins: number;
   xp: number;
 }
 export const GOODS: Record<GoodId, GoodDef> = {
-  ovo: { name: "Ovo", plural: "Ovos", emoji: "🥚", coins: 15, xp: 1 },
-  farinha: { name: "Saco de farinha", plural: "Sacos de farinha", emoji: "🌾", coins: 200, xp: 20 },
-  bolo: { name: "Bolo da vovó", plural: "Bolos da vovó", emoji: "🎂", coins: 600, xp: 60 },
-  peixe: { name: "Peixe", plural: "Peixes", emoji: "🐟", coins: 60, xp: 6 },
-  buque: { name: "Buquê", plural: "Buquês", emoji: "💐", coins: 40, xp: 4 },
+  ovo: {
+    name: "Ovo",
+    plural: "Ovos",
+    emoji: "🥚",
+    icon: "/sitio-arte/fx/ovo.webp",
+    coins: 15,
+    xp: 1,
+  },
+  farinha: {
+    name: "Saco de farinha",
+    plural: "Sacos de farinha",
+    emoji: "🌾",
+    icon: "/sitio-arte/fx/farinha.webp",
+    coins: 200,
+    xp: 20,
+  },
+  bolo: {
+    name: "Bolo da vovó",
+    plural: "Bolos da vovó",
+    emoji: "🎂",
+    icon: "/sitio-arte/fx/bolo.webp",
+    coins: 600,
+    xp: 60,
+  },
+  peixe: {
+    name: "Peixe",
+    plural: "Peixes",
+    emoji: "🐟",
+    icon: "/sitio-arte/fx/peixe.webp",
+    coins: 60,
+    xp: 6,
+  },
+  buque: {
+    name: "Buquê",
+    plural: "Buquês",
+    emoji: "💐",
+    icon: "/sitio-arte/fx/buque.webp",
+    coins: 40,
+    xp: 4,
+  },
 };
 export const GOOD_ORDER: GoodId[] = ["ovo", "farinha", "bolo", "peixe", "buque"];
 
