@@ -79,8 +79,16 @@ export function BottomHud(props: Props) {
   const greenCls = classic ? GREEN_CLASSIC : GREEN;
   const [toolsOpen, setToolsOpen] = useState(false);
   const moreActive = tool === "move" || tool === "water" || tool in MACHINES;
+  // No HUD clássico o destaque fica dentro do botão (sem subir nem vazar), para não cobrir
+  // os botões de zoom logo acima.
   const ring = (on: boolean, nudge = false) =>
-    on ? "-translate-y-1 ring-4 ring-accent" : nudge ? "animate-nudge" : "";
+    on
+      ? classic
+        ? "ring-[3px] ring-inset ring-[#ffd84a] brightness-110"
+        : "-translate-y-1 ring-4 ring-accent"
+      : nudge
+        ? "animate-nudge"
+        : "";
 
   const green = (
     id: string,
@@ -186,7 +194,7 @@ export function BottomHud(props: Props) {
             title="Abrir a loja (6)"
             onClick={props.onShop}
             style={classic ? { backgroundImage: `url(${HUD_ART.botaoLoja})` } : undefined}
-            className={`pointer-events-auto relative flex shrink-0 flex-col items-center justify-center gap-0.5 transition-transform hover:-translate-y-0.5 ${classic ? "h-[100px] w-[74px] rounded-[22%] sm:h-[126px] sm:w-24" : "h-[84px] w-16 overflow-hidden rounded-xl border-[3px] sm:h-[118px] sm:w-24"} ${classic ? "border-0 bg-[length:100%_100%] bg-no-repeat drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]" : "border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] shadow-[inset_0_0_0_2px_#f9e9c0,0_3px_0_#4d2f10]"} ${props.shopOpen ? "ring-4 ring-accent" : ""}`}
+            className={`pointer-events-auto relative flex shrink-0 flex-col items-center justify-center gap-0.5 transition-transform hover:-translate-y-0.5 ${classic ? "h-[100px] w-[74px] rounded-[22%] sm:h-[126px] sm:w-24" : "h-[84px] w-16 overflow-hidden rounded-xl border-[3px] sm:h-[118px] sm:w-24"} ${classic ? "border-0 bg-[length:100%_100%] bg-no-repeat drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]" : "border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] shadow-[inset_0_0_0_2px_#f9e9c0,0_3px_0_#4d2f10]"} ${props.shopOpen ? (classic ? "ring-[3px] ring-inset ring-[#ffd84a]" : "ring-4 ring-accent") : ""}`}
           >
             {icon(
               "carrinho_mao",

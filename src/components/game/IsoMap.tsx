@@ -1527,7 +1527,9 @@ export function IsoMap({
         </div>
       )}
 
-      <div className="absolute bottom-[calc(104px+env(safe-area-inset-bottom))] right-2 z-20 flex flex-row gap-1.5 sm:bottom-[148px] sm:right-4">
+      <div
+        className={`absolute right-2 z-20 flex flex-row gap-1.5 sm:right-4 ${classicHud ? "bottom-[calc(112px+env(safe-area-inset-bottom))] sm:bottom-[156px]" : "bottom-[calc(104px+env(safe-area-inset-bottom))] sm:bottom-[148px]"}`}
+      >
         {[
           {
             label: "Aproximar",
