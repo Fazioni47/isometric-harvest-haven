@@ -5,6 +5,7 @@ import { STRUCTURES } from "@/game/data";
 import { HH, HW, TILE_W, farmCenter, inBounds, tileTop } from "@/game/iso";
 import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from "@/game/logic";
 import type { Looks } from "@/game/specials";
+import { CROP_FX_COLOR, worldFx, type WorldFx } from "@/game/worldFx";
 import {
   SCENERY_CENTER,
   PAD_COLOR,
@@ -75,7 +76,29 @@ interface ObjView {
   anim: "idle" | "ready" | "selected" | null;
   phase: number;
   speed: number;
+  /** Hora (da cena) em que a peça chegou ao mapa: cai com um pulinho. */
+  enterAt: number;
+  /** Hora em que o produto foi recolhido: dá uma sacudida rápida. */
+  popAt: number;
 }
+
+/** Quem pediu menos movimento no aparelho não vê partículas nem pulinhos. */
+const calm = () =>
+  typeof window !== "undefined" &&
+  !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+const easeOutBack = (t: number) => {
+  const c = 1.70158;
+  return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2;
+};
+const easeOutBounce = (t: number) => {
+  const n = 7.5625;
+  const d = 2.75;
+  if (t < 1 / d) return n * t * t;
+  if (t < 2 / d) return n * (t -= 1.5 / d) * t + 0.75;
+  if (t < 2.5 / d) return n * (t -= 2.25 / d) * t + 0.9375;
+  return n * (t -= 2.625 / d) * t + 0.984375;
+};
 
 function makeScene(Phaser: typeof PhaserNS) {
   return class FarmScene extends Phaser.Scene {
@@ -112,6 +135,7 @@ function makeScene(Phaser: typeof PhaserNS) {
       this.ghostG = this.add.graphics().setDepth(500);
       this.tapG = this.add.graphics().setDepth(3);
       this.cameras.main.setOrigin(0, 0);
+      this.makeFxTextures();
       this.load.on("filecomplete", () => {
         this.dirty = true;
         if (this.snap) this.sync(this.snap);
@@ -174,9 +198,168 @@ function makeScene(Phaser: typeof PhaserNS) {
       this.drawScenery(s);
       this.drawSoil(s);
       this.drawObjects(s);
+      if (p && p.state !== s.state && !calm())
+        for (const e of worldFx(p.state, s.state)) this.playFx(e);
       this.drawFence(s.state.size);
       this.drawMarks(s);
       this.drawGhost(s);
+    }
+
+    /** Pontinho, folhinha e brilho brancos, pintados com a cor de cada efeito. */
+    makeFxTextures() {
+      if (this.textures.exists("fx-ponto")) return;
+      const g = this.make.graphics({ x: 0, y: 0 }, false);
+      g.fillStyle(0xffffff, 1).fillCircle(5, 5, 5);
+      g.generateTexture("fx-ponto", 10, 10);
+      g.clear().fillStyle(0xffffff, 1).fillEllipse(7, 4, 14, 7);
+      g.generateTexture("fx-folha", 14, 8);
+      g.clear().fillStyle(0xffffff, 1);
+      g.fillPoints(
+        [
+          { x: 7, y: 0 },
+          { x: 9, y: 5 },
+          { x: 14, y: 7 },
+          { x: 9, y: 9 },
+          { x: 7, y: 14 },
+          { x: 5, y: 9 },
+          { x: 0, y: 7 },
+          { x: 5, y: 5 },
+        ],
+        true,
+      );
+      g.generateTexture("fx-brilho", 14, 14);
+      g.destroy();
+    }
+
+    /** Solta uma rajada de partículas e apaga o emissor quando ela termina. */
+    burst(
+      texture: string,
+      x: number,
+      y: number,
+      count: number,
+      cfg: {
+        tint: number | number[];
+        speed: [number, number];
+        angle: [number, number];
+        life: number;
+        gravity: number;
+        scale: [number, number];
+        rotate?: boolean;
+      },
+    ) {
+      const em = this.add.particles(0, 0, texture, {
+        emitting: false,
+        tint: cfg.tint,
+        speed: { min: cfg.speed[0], max: cfg.speed[1] },
+        angle: { min: cfg.angle[0], max: cfg.angle[1] },
+        lifespan: { min: cfg.life * 0.7, max: cfg.life },
+        gravityY: cfg.gravity,
+        scale: { start: cfg.scale[0], end: cfg.scale[1] },
+        alpha: { start: 1, end: 0 },
+        ...(cfg.rotate ? { rotate: { min: 0, max: 360 } } : {}),
+      });
+      em.setDepth(440);
+      em.explode(count, x, y);
+      this.time.delayedCall(cfg.life + 150, () => em.destroy());
+    }
+
+    /** Efeito de cada jogada: arar, plantar, regar, colher, colocar e recolher. */
+    playFx(e: WorldFx) {
+      const obj = this.snap?.state.objects.find((o) => o.id === e.id);
+      const { w, h } = obj ? sizeOf(obj.kind) : { w: 1, h: 1 };
+      const c = tileTop(e.col + w / 2, e.row + h / 2);
+      const up: [number, number] = [235, 305];
+      switch (e.type) {
+        case "arar":
+          this.burst("fx-ponto", c.x, c.y, 16, {
+            tint: [0x8a5a2b, 0xa8733f, 0x6e4422],
+            speed: [50, 120],
+            angle: [200, 340],
+            life: 600,
+            gravity: 260,
+            scale: [0.9, 0.2],
+          });
+          break;
+        case "plantar":
+          this.burst("fx-ponto", c.x, c.y, 8, {
+            tint: 0x4a2c12,
+            speed: [30, 80],
+            angle: up,
+            life: 500,
+            gravity: 280,
+            scale: [0.6, 0.2],
+          });
+          this.burst("fx-folha", c.x, c.y - 4, 6, {
+            tint: [0x6fcf73, 0x4caf50],
+            speed: [40, 90],
+            angle: up,
+            life: 650,
+            gravity: 180,
+            scale: [0.8, 0.3],
+            rotate: true,
+          });
+          break;
+        case "regar":
+          this.burst("fx-ponto", c.x, c.y - 26, 14, {
+            tint: [0x4fb3f6, 0x8fd3ff],
+            speed: [40, 110],
+            angle: [70, 110],
+            life: 450,
+            gravity: 320,
+            scale: [0.55, 0.25],
+          });
+          break;
+        case "colher":
+          this.burst("fx-folha", c.x, c.y - 6, 12, {
+            tint: [CROP_FX_COLOR[e.crop], 0x6fcf73],
+            speed: [70, 170],
+            angle: [215, 325],
+            life: 800,
+            gravity: 260,
+            scale: [0.9, 0.3],
+            rotate: true,
+          });
+          this.burst("fx-brilho", c.x, c.y - 14, 8, {
+            tint: [0xfff3b0, 0xf5c542],
+            speed: [30, 90],
+            angle: [0, 360],
+            life: 700,
+            gravity: -20,
+            scale: [0.9, 0],
+          });
+          break;
+        case "chegar": {
+          const v = this.objects.get(e.id);
+          if (v) v.enterAt = this.time.now;
+          const b = tileTop(e.col + w, e.row + h);
+          this.time.delayedCall(260, () =>
+            this.burst("fx-ponto", b.x, b.y - HH * h * 0.6, 18, {
+              tint: [0xd9c79a, 0xbfa874, 0xffffff],
+              speed: [40, 100],
+              angle: [160, 380],
+              life: 520,
+              gravity: -10,
+              scale: [1.1, 0],
+            }),
+          );
+          break;
+        }
+        case "recolher": {
+          const v = this.objects.get(e.id);
+          if (v) v.popAt = this.time.now;
+          const top = obj ? liftOf(obj.kind) : 60;
+          const b = tileTop(e.col + w, e.row + h);
+          this.burst("fx-brilho", b.x, b.y - top * 0.8, 10, {
+            tint: [0xfff3b0, 0xf5c542, 0xffffff],
+            speed: [40, 120],
+            angle: [200, 340],
+            life: 750,
+            gravity: 60,
+            scale: [1, 0],
+          });
+          break;
+        }
+      }
     }
 
     drawScenery(s: WorldSnapshot) {
@@ -341,6 +524,8 @@ function makeScene(Phaser: typeof PhaserNS) {
           anim: null,
           phase: k * 6,
           speed: 1,
+          enterAt: 0,
+          popAt: 0,
         };
         this.objects.set(o.id, v);
       }
@@ -639,6 +824,23 @@ function makeScene(Phaser: typeof PhaserNS) {
     override update(time: number) {
       for (const v of this.objects.values()) {
         const img = v.img;
+        const enter = v.enterAt ? (time - v.enterAt) / 520 : 1;
+        if (enter < 1) {
+          // Cai do alto, amassa ao tocar o chão e volta ao tamanho.
+          const k = easeOutBack(Math.max(0, enter));
+          v.root.setScale(1.25 - 0.25 * k, 0.35 + 0.65 * k);
+          img
+            .setY(v.baseY - 30 * (1 - easeOutBounce(Math.max(0, enter))))
+            .setAlpha(Math.min(1, enter * 4));
+          continue;
+        }
+        const pop = v.popAt ? (time - v.popAt) / 380 : 1;
+        if (pop < 1) {
+          const k = Math.sin(Math.PI * pop);
+          v.root.setScale(1 - 0.07 * k, 1 + 0.14 * k);
+          img.setY(v.baseY).setAlpha(1);
+          continue;
+        }
         if (v.anim === "idle") {
           // Respira e dá um pulinho de vez em quando.
           const t = time / 1000 / v.speed + v.phase;
