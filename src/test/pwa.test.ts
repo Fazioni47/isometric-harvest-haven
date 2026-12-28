@@ -9,7 +9,9 @@ describe("app na tela inicial", () => {
     const fazioni = manifestFor(siteForHost("jogo.fazioni.app"));
     expect(sitio.short_name).toBe("Sítio");
     expect(fazioni.short_name).toBe("Fazioni");
-    expect(sitio.display).toBe("standalone");
+    expect(sitio.display).toBe("fullscreen");
+    expect(sitio.display_override).toContain("standalone");
+    expect(sitio.theme_color).toBe("#133116");
     for (const m of [sitio, fazioni])
       for (const i of m.icons) expect(existsSync(`public${i.src}`)).toBe(true);
   });

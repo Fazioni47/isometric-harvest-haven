@@ -69,6 +69,7 @@ import {
   type Result,
 } from "@/game/logic";
 import { clearGame, deliverBackup, loadGame, parseSave, saveGame } from "@/game/storage";
+import { paintScreenEdges } from "@/game/screenEdge";
 import { Ambient } from "./Ambient";
 import { ComboMeter } from "./ComboMeter";
 import { DailyDialog } from "./DailyDialog";
@@ -170,6 +171,9 @@ export function FarmGame({ engine = "dom" }: { engine?: "dom" | "phaser" } = {})
   const [missionsOpen, setMissionsOpen] = useState(false);
   useEffect(() => setMissionsOpen(window.innerWidth >= 768), []);
   const [saveFailed, setSaveFailed] = useState(false);
+
+  // As faixas do relógio e da barra de baixo do celular ficam da cor do jogo.
+  useEffect(() => paintScreenEdges(), []);
 
   // Carrega o progresso salvo (só no navegador) e liga o relógio do jogo.
   useEffect(() => {
@@ -814,7 +818,7 @@ export function FarmGame({ engine = "dom" }: { engine?: "dom" | "phaser" } = {})
 
   if (!state) {
     return (
-      <main className="sky-bg flex h-dvh items-center justify-center">
+      <main className="sky-bg fixed inset-0 flex items-center justify-center">
         <p className="text-outline font-display text-2xl font-extrabold text-bar-foreground">
           Preparando a fazenda…
         </p>

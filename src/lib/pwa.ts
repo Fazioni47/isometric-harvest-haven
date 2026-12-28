@@ -16,8 +16,9 @@ const SITIO: AppInfo = {
   shortName: "Sítio",
   description: "Are, plante e colha na sua fazenda.",
   icon: "sitio",
-  themeColor: "#7cc348",
-  background: "#8cc95c",
+  // Verde-escuro das bordas do jogo: no iPhone a faixa do relógio e a de baixo somem no cenário.
+  themeColor: "#133116",
+  background: "#133116",
 };
 
 const FAZIONI: AppInfo = {
@@ -42,7 +43,9 @@ export function manifestFor(site: Site) {
     lang: "pt-BR",
     start_url: "/",
     scope: "/",
-    display: "standalone",
+    // Na Tela de Início abre em tela cheia (no iPhone vira "standalone" com a barra por cima).
+    display: "fullscreen",
+    display_override: ["fullscreen", "standalone"],
     orientation: "any",
     theme_color: app.themeColor,
     background_color: app.background,
