@@ -263,7 +263,7 @@ function ClassicTop({
     <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start gap-1.5 p-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] sm:gap-3 sm:p-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex min-w-0 shrink-0 flex-col gap-1">
         <div
-          className={`${PANEL} pointer-events-auto flex items-center gap-1 py-1 pl-1 pr-1.5 sm:gap-1.5 sm:pl-1.5 sm:pr-2`}
+          className={`${PANEL} pointer-events-auto flex w-max items-center gap-1 py-1 pl-1 pr-2 sm:gap-1.5 sm:pl-1.5 sm:pr-2.5`}
           title={titleForLevel(state.level)}
         >
           <div
@@ -273,7 +273,7 @@ function ClassicTop({
             aria-valuemin={0}
             aria-valuemax={need}
             aria-valuenow={cur}
-            className="relative h-4 w-24 shrink-0 overflow-hidden rounded-full border border-black/70 bg-[#3a2410] shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)] sm:h-5 sm:w-40"
+            className="relative h-4 w-[88px] shrink-0 overflow-hidden rounded-full border border-black/70 bg-[#3a2410] shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)] sm:h-5 sm:w-40"
           >
             <div
               className="h-full rounded-full bg-gradient-to-b from-[#ffc46b] via-[#f08a24] to-[#c9600d] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] transition-[width] duration-500"
@@ -289,12 +289,12 @@ function ClassicTop({
           <img
             src={HUD_ART.estrela}
             alt=""
-            className="size-4 object-contain drop-shadow-[0_1px_0_rgba(0,0,0,0.6)] sm:size-5"
+            className="size-4 shrink-0 object-contain drop-shadow-[0_1px_0_rgba(0,0,0,0.6)] sm:size-5"
           />
           <span
             data-testid="hud-nivel"
             aria-label={`Nível ${state.level}`}
-            className="font-display text-lg font-black leading-none text-white [text-shadow:0_1px_0_rgba(0,0,0,0.8)] sm:text-2xl"
+            className="shrink-0 whitespace-nowrap font-display text-base font-black leading-none tabular-nums text-white [text-shadow:0_1px_0_rgba(0,0,0,0.8)] sm:text-2xl"
           >
             {state.level}
           </span>
@@ -303,7 +303,8 @@ function ClassicTop({
           <Balloon />
           {visiting ? "Fazenda do Zé" : "Minha Fazenda"}
         </h1>
-        {children}
+        {/* As Missões não alargam a coluna: assim o painel do dinheiro cabe no iPhone. */}
+        <div className="w-0">{children}</div>
       </div>
 
       <div className="flex min-w-0 flex-1 justify-center">

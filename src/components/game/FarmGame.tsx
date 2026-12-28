@@ -79,7 +79,6 @@ import { describeItem, itemFxOn, produceOf, setItemFx, GOODS, type GoodId } from
 import { fxStatus, tickExtras } from "@/game/itemFx";
 import { trophiesReady } from "@/game/trophies";
 import { TrophyWall } from "./TrophyWall";
-import { Ambient } from "./Ambient";
 import { ComboMeter } from "./ComboMeter";
 import { DailyDialog } from "./DailyDialog";
 import { Floaters, type Fx } from "./Floaters";
@@ -1211,7 +1210,6 @@ export function FarmGame({
           )}
         </TopBar>
       )}
-      <Ambient />
       {comboActive && <ComboMeter combo={state.combo} comboAt={state.comboAt} />}
 
       <div className="pointer-events-none absolute inset-x-0 bottom-[calc(158px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[204px]">
