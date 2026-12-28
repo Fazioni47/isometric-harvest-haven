@@ -24,7 +24,7 @@ export const Route = createFileRoute("/sitio")({
 function Sitio() {
   return (
     <CloudGate game="sitio">
-      <FarmEntrance engine="phaser" />
+      <FarmEntrance engine="phaser" itemFx />
     </CloudGate>
   );
 }
