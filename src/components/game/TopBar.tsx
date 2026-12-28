@@ -14,6 +14,8 @@ interface Props {
   /** Abre o mural de troféus (com quantos prêmios esperam resgate). */
   onTrophies?: (() => void) | undefined;
   trophyBadge?: number;
+  /** Visual da época (barra de XP dourada, dinheiro numa faixa escura no centro, botões azuis). */
+  classic?: boolean;
   /** O que vem logo abaixo de "Minha Fazenda" (o botão de Missões), no mesmo fluxo, sem sobrepor. */
   children?: React.ReactNode;
 }
@@ -65,8 +67,24 @@ export function TopBar({
   onToggleSound,
   onTrophies,
   trophyBadge = 0,
+  classic = false,
   children,
 }: Props) {
+  if (classic)
+    return (
+      <ClassicTop
+        state={state}
+        fuel={fuel}
+        fuelNextMs={fuelNextMs}
+        visiting={visiting}
+        onSettings={onSettings}
+        onToggleSound={onToggleSound}
+        onTrophies={onTrophies}
+        trophyBadge={trophyBadge}
+      >
+        {children}
+      </ClassicTop>
+    );
   const max = fuelMax(state.level);
   const base = xpForLevel(state.level);
   const need = xpForLevel(state.level + 1) - base;
@@ -185,6 +203,149 @@ export function TopBar({
         </button>
         <button type="button" onClick={onSettings} aria-label="Configurações" className={roundBtn}>
           <Settings className="size-4" />
+        </button>
+      </div>
+    </header>
+  );
+}
+
+/** Botão redondo azul e brilhante do topo, no estilo dos jogos de navegador de 2009. */
+const BLUE =
+  "pointer-events-auto relative flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-[#0d3f7a] bg-[radial-gradient(circle_at_50%_30%,#9fdcff_0%,#3a9df0_45%,#1663c4_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2px_0_#0a2e5a] transition-transform hover:scale-105 active:scale-95 sm:size-10";
+
+/**
+ * Topo clássico: barra de XP fina e dourada com a estrela do nível no alto à esquerda, o nome da
+ * fazenda embaixo dela, o dinheiro numa faixa escura no centro e os botões azuis à direita.
+ */
+function ClassicTop({
+  state,
+  fuel,
+  fuelNextMs,
+  visiting,
+  onSettings,
+  onToggleSound,
+  onTrophies,
+  trophyBadge = 0,
+  children,
+}: Omit<Props, "classic">) {
+  const max = fuelMax(state.level);
+  const base = xpForLevel(state.level);
+  const need = xpForLevel(state.level + 1) - base;
+  const cur = state.xp - base;
+  const pct = Math.min(100, Math.round((cur / need) * 100));
+  const money = "flex items-center gap-1 font-display text-sm font-black text-white sm:text-lg";
+  return (
+    <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start gap-1.5 p-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] sm:gap-3 sm:p-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <div className="flex min-w-0 shrink-0 flex-col gap-1">
+        <div className="flex items-center" title={titleForLevel(state.level)}>
+          <div
+            id="hud-xp"
+            role="progressbar"
+            aria-label="Progresso de XP"
+            aria-valuemin={0}
+            aria-valuemax={need}
+            aria-valuenow={cur}
+            className="relative h-4 w-24 overflow-hidden rounded-md border-2 border-[#3b2508] bg-[#2a1a06] shadow-[0_2px_0_rgba(0,0,0,0.45),inset_0_0_0_1px_#c98d2a] sm:h-5 sm:w-44"
+          >
+            <div
+              className="h-full bg-gradient-to-b from-[#ffe27a] via-[#f7a928] to-[#d9750f] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-[width] duration-500"
+              style={{ width: `${pct}%` }}
+            />
+            <span
+              data-testid="hud-xp-texto"
+              className="hud-text absolute inset-0 flex items-center justify-center whitespace-nowrap text-[9px] font-black text-white sm:text-[11px]"
+            >
+              {cur}/{need}
+            </span>
+          </div>
+          <LevelStar level={state.level} />
+        </div>
+        <h1 className="hud-text -mt-1 flex items-center gap-1 font-display text-sm font-black leading-tight text-white sm:text-lg">
+          <span aria-hidden="true" className="text-xs sm:text-sm">
+            🚩
+          </span>
+          {visiting ? "Fazenda do Zé" : "Minha Fazenda"}
+        </h1>
+        {children}
+      </div>
+
+      <div className="flex min-w-0 flex-1 justify-center">
+        <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-black/50 bg-black/55 px-2 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_2px_6px_rgba(0,0,0,0.35)] sm:gap-4 sm:px-4 sm:py-1.5">
+          <div
+            id="hud-coins"
+            className={money}
+            title="Moedas de Ouro"
+            aria-label={`Moedas de Ouro: ${state.coins}`}
+          >
+            <CoinIcon className="size-5 sm:size-7" />
+            <span data-testid="hud-moedas">
+              <span className="sm:hidden">{short(state.coins)}</span>
+              <span className="hidden sm:inline">{fmt(state.coins)}</span>
+            </span>
+          </div>
+          <div
+            id="hud-cash"
+            className={money}
+            title="Notas Verdes"
+            aria-label={`Notas Verdes: ${state.cash}`}
+          >
+            <CashIcon className="h-4 w-6 sm:h-5 sm:w-7" />
+            <span data-testid="hud-notas">{fmt(state.cash)}</span>
+          </div>
+          <div
+            id="hud-fuel"
+            className={money}
+            aria-label={`Combustível: ${fuel} de ${max}`}
+            title={
+              fuel >= max
+                ? `Combustível das máquinas: tanque cheio (${max})`
+                : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${max})`
+            }
+          >
+            <span aria-hidden="true" className="text-xs sm:text-base">
+              ⛽
+            </span>
+            <span data-testid="hud-combustivel">{fuel}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+        {onTrophies && (
+          <button
+            type="button"
+            onClick={onTrophies}
+            aria-label={
+              trophyBadge > 0
+                ? `Mural de troféus: ${trophyBadge} prêmios para resgatar`
+                : "Mural de troféus"
+            }
+            title="Mural de troféus"
+            className={BLUE}
+          >
+            <span aria-hidden="true" className="text-sm leading-none sm:text-base">
+              🏆
+            </span>
+            {trophyBadge > 0 && (
+              <span className="absolute -right-1 -top-1 min-w-4 rounded-full border border-white bg-destructive px-1 text-[10px] font-black leading-4 text-white">
+                {trophyBadge}
+              </span>
+            )}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={onToggleSound}
+          aria-label={state.muted ? "Ligar som" : "Desligar som"}
+          title={state.muted ? "Som desligado" : "Som ligado"}
+          className={BLUE}
+        >
+          <span aria-hidden="true" className="text-sm leading-none sm:text-base">
+            {state.muted ? "🔇" : "🔊"}
+          </span>
+        </button>
+        <button type="button" onClick={onSettings} aria-label="Configurações" className={BLUE}>
+          <Settings className="size-4 sm:size-5" />
         </button>
       </div>
     </header>

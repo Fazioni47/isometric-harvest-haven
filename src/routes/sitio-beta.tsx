@@ -16,7 +16,7 @@ export const Route = createFileRoute("/sitio-beta")({
 function SitioBeta() {
   return (
     <CloudGate game="sitio">
-      <FarmEntrance engine="phaser" itemFx />
+      <FarmEntrance engine="phaser" itemFx classicHud />
     </CloudGate>
   );
 }

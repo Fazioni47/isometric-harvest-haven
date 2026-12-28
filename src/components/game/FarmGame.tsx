@@ -154,7 +154,8 @@ const FRIENDS: Friend[] = [
 export function FarmGame({
   engine: startEngine = "dom",
   itemFx = false,
-}: { engine?: Engine; itemFx?: boolean } = {}) {
+  classicHud = false,
+}: { engine?: Engine; itemFx?: boolean; classicHud?: boolean } = {}) {
   // Funções novas dos itens (corvos, moinho, despensa...): por enquanto só no /beta.
   setItemFx(itemFx);
   // Desenho do mapa: o novo por padrão, com volta ao antigo nas Configurações ou por ?mapa=antigo.
@@ -1162,6 +1163,7 @@ export function FarmGame({
         <IsoMap
           engine={engine}
           onEngineError={() => setEngine("dom")}
+          classicHud={classicHud}
           state={state}
           now={now}
           ghost={ghost}
@@ -1187,6 +1189,7 @@ export function FarmGame({
         onToggleSound={toggleSound}
         onTrophies={() => setTrophiesOpen(true)}
         trophyBadge={trophiesReady(state)}
+        classic={classicHud}
       >
         {!visiting && (
           <MissionsPanel
@@ -1254,6 +1257,7 @@ export function FarmGame({
       </div>
 
       <BottomHud
+        classic={classicHud}
         tool={tool}
         shopOpen={shopOpen}
         visiting={visiting}

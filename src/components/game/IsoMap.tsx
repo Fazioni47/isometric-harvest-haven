@@ -113,6 +113,8 @@ interface Props {
   engine?: "dom" | "phaser";
   /** O mapa novo não conseguiu abrir neste aparelho: quem chamou volta ao antigo. */
   onEngineError?: () => void;
+  /** Botões de zoom redondos e azuis, do visual da época. */
+  classicHud?: boolean;
 }
 
 interface View {
@@ -632,6 +634,7 @@ export function IsoMap({
   looks = NO_LOOKS,
   engine = "dom",
   onEngineError,
+  classicHud = false,
 }: Props) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1426,7 +1429,11 @@ export function IsoMap({
             aria-label={b.label}
             title={b.label}
             onClick={b.run}
-            className="glossy flex size-10 items-center justify-center rounded-xl border-2 border-bar-deep bg-bar text-bar-foreground transition-transform hover:scale-105 active:scale-95"
+            className={
+              classicHud
+                ? "flex size-10 items-center justify-center rounded-full border-2 border-[#0d3f7a] bg-[radial-gradient(circle_at_50%_30%,#9fdcff_0%,#3a9df0_45%,#1663c4_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_3px_0_#0a2e5a] transition-transform hover:scale-105 active:scale-95"
+                : "glossy flex size-10 items-center justify-center rounded-xl border-2 border-bar-deep bg-bar text-bar-foreground transition-transform hover:scale-105 active:scale-95"
+            }
           >
             {b.icon}
           </button>

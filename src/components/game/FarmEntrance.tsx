@@ -11,7 +11,8 @@ const DURATION = 6400;
 export function FarmEntrance({
   engine = "dom",
   itemFx = false,
-}: { engine?: "dom" | "phaser"; itemFx?: boolean } = {}) {
+  classicHud = false,
+}: { engine?: "dom" | "phaser"; itemFx?: boolean; classicHud?: boolean } = {}) {
   const [entered, setEntered] = useState(false);
   const [phase, setPhase] = useState<"ready" | "locating" | "travelling">("ready");
   const [destination, setDestination] = useState(FICTIONAL);
@@ -80,7 +81,7 @@ export function FarmEntrance({
     if (phase === "travelling") enterButton.current?.focus();
   }, [phase]);
 
-  if (entered) return <FarmGame engine={engine} itemFx={itemFx} />;
+  if (entered) return <FarmGame engine={engine} itemFx={itemFx} classicHud={classicHud} />;
   const eased = Math.min(1, progress / .65);
   const smooth = eased * eased * (3 - 2 * eased);
   let delta = destination.longitude - START.longitude;

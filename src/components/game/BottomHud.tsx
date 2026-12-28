@@ -34,6 +34,8 @@ interface Props {
   onMissions: () => void;
   onGift: () => void;
   onFriend: (id: string) => void;
+  /** Visual da época: moldura dourada, cartas de vizinho, Loja e ferramentas verdes brilhantes. */
+  classic?: boolean;
 }
 
 const img = (key: AssetKey, className: string, style?: React.CSSProperties) => {
@@ -46,6 +48,16 @@ const img = (key: AssetKey, className: string, style?: React.CSSProperties) => {
 const GREEN =
   "relative flex size-10 items-center justify-center rounded-xl border-2 border-[#dff7b8] bg-gradient-to-b from-[#7fd34f] to-[#3e8e27] shadow-[0_3px_0_#235a14] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 sm:size-14";
 
+/** Botão verde quadrado e brilhante do visual clássico (o brilho de cima vem de um span). */
+const GREEN_CLASSIC =
+  "relative flex size-10 items-center justify-center overflow-hidden rounded-lg border-2 border-[#1f5a0c] bg-gradient-to-b from-[#a6ec66] via-[#55b52a] to-[#2f8214] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),inset_0_-3px_0_rgba(0,0,0,0.22),0_3px_0_#174d08] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 sm:size-14";
+const GLOSS = (
+  <span
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-x-1 top-0.5 h-1/2 rounded-md bg-gradient-to-b from-white/60 to-white/0"
+  />
+);
+
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 
 /**
@@ -53,7 +65,8 @@ const fmt = (n: number) => n.toLocaleString("pt-BR");
  * grade verde 3x2 com as ferramentas.
  */
 export function BottomHud(props: Props) {
-  const { tool, visiting, level, fuel, fuelMax, friends, attention } = props;
+  const { tool, visiting, level, fuel, fuelMax, friends, attention, classic = false } = props;
+  const greenCls = classic ? GREEN_CLASSIC : GREEN;
   const [toolsOpen, setToolsOpen] = useState(false);
   const moreActive = tool === "move" || tool === "water" || tool in MACHINES;
   const ring = (on: boolean, nudge = false) =>
@@ -75,9 +88,10 @@ export function BottomHud(props: Props) {
       aria-label={label}
       aria-pressed={on}
       onClick={onClick}
-      className={`${GREEN} ${ring(on, nudge)}`}
+      className={`${greenCls} ${ring(on, nudge)}`}
     >
-      {icon}
+      {classic && GLOSS}
+      <span className="relative">{icon}</span>
       {extra}
     </button>
   );
@@ -94,7 +108,13 @@ export function BottomHud(props: Props) {
       className="pointer-events-none absolute inset-x-0 bottom-0 z-30 flex items-end gap-1.5 p-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] sm:gap-3 sm:p-3"
     >
       {/* Amigos, numa moldura de madeira clara */}
-      <div className="pointer-events-auto min-w-0 flex-1 rounded-2xl border-[3px] border-[#7a4f22] bg-gradient-to-b from-[#e0b273] to-[#b9844a] p-1 shadow-[inset_0_2px_0_rgba(255,255,255,0.4),0_3px_0_#4d2f10] sm:p-1.5">
+      <div
+        className={
+          classic
+            ? "pointer-events-auto min-w-0 flex-1 rounded-xl border-[3px] border-[#a85b0c] bg-gradient-to-b from-[#ffd76a] to-[#f09a1c] p-1 shadow-[inset_0_2px_0_rgba(255,255,255,0.6),0_3px_0_#6b3a05] sm:p-1.5"
+            : "pointer-events-auto min-w-0 flex-1 rounded-2xl border-[3px] border-[#7a4f22] bg-gradient-to-b from-[#e0b273] to-[#b9844a] p-1 shadow-[inset_0_2px_0_rgba(255,255,255,0.4),0_3px_0_#4d2f10] sm:p-1.5"
+        }
+      >
         <ul className="flex gap-1 overflow-x-auto sm:gap-1.5" aria-label="Amigos">
           {friends.map((f, i) => {
             const here = f.id === "voce" ? !visiting : f.id === "ze" ? visiting : false;
@@ -104,16 +124,20 @@ export function BottomHud(props: Props) {
                   type="button"
                   onClick={() => props.onFriend(f.id)}
                   title={f.id === "voce" ? "Minha Fazenda" : `Visitar ${f.name}`}
-                  className={`flex w-12 flex-col items-center rounded-lg border-2 bg-[#f6e7c1] px-0.5 py-0.5 text-[#3b2610] shadow-[0_2px_0_#8a6232] sm:w-20 sm:py-1 ${here ? "border-accent ring-2 ring-accent" : "border-[#b08850]"}`}
+                  className={`flex w-12 flex-col items-center rounded-lg border-2 px-0.5 py-0.5 sm:w-20 sm:py-1 ${classic ? "bg-gradient-to-b from-[#fffbe8] to-[#f1dfa6] text-[#2f5a12] shadow-[0_2px_0_#b0700f]" : "bg-[#f6e7c1] text-[#3b2610] shadow-[0_2px_0_#8a6232]"} ${here ? "border-accent ring-2 ring-accent" : classic ? "border-[#e0b45a]" : "border-[#b08850]"}`}
                 >
-                  <span className="flex size-8 items-center justify-center overflow-hidden rounded-md bg-[#d9e9a8] sm:size-12">
+                  <span
+                    className={`flex size-8 items-center justify-center overflow-hidden rounded-md sm:size-12 ${classic ? "bg-[#fff4cf]" : "bg-[#d9e9a8]"}`}
+                  >
                     {f.art ? (
                       img(f.art, "size-full object-contain")
                     ) : (
                       <span className="text-lg sm:text-2xl">{f.emoji}</span>
                     )}
                   </span>
-                  <span className="w-full truncate text-center text-[9px] font-extrabold leading-tight sm:text-xs">
+                  <span
+                    className={`w-full truncate text-center text-[9px] font-extrabold leading-tight sm:text-xs ${classic ? "uppercase" : ""}`}
+                  >
                     {f.name}
                   </span>
                   <span className="text-[8px] font-bold leading-none sm:text-[10px]">
@@ -134,14 +158,17 @@ export function BottomHud(props: Props) {
             type="button"
             title="Abrir a loja (6)"
             onClick={props.onShop}
-            className={`pointer-events-auto flex h-[84px] w-16 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border-[3px] border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] shadow-[inset_0_0_0_2px_#f9e9c0,0_3px_0_#4d2f10] transition-transform hover:-translate-y-0.5 sm:h-[118px] sm:w-24 ${props.shopOpen ? "ring-4 ring-accent" : ""}`}
+            className={`pointer-events-auto relative flex h-[84px] w-16 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border-[3px] transition-transform hover:-translate-y-0.5 sm:h-[118px] sm:w-24 ${classic ? "border-[#1f5a0c] bg-gradient-to-b from-[#a6ec66] via-[#55b52a] to-[#2f8214] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),inset_0_-3px_0_rgba(0,0,0,0.22),0_3px_0_#174d08]" : "border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] shadow-[inset_0_0_0_2px_#f9e9c0,0_3px_0_#4d2f10]"} ${props.shopOpen ? "ring-4 ring-accent" : ""}`}
           >
+            {classic && GLOSS}
             {img(
               "carrinho_mao",
-              "size-11 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] sm:size-16",
+              "relative size-11 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] sm:size-16",
             )}
-            <span className="font-display text-sm font-black tracking-wide text-black sm:text-lg">
-              LOJA
+            <span
+              className={`relative font-display text-sm font-black tracking-wide sm:text-lg ${classic ? "hud-text text-white" : "text-black"}`}
+            >
+              {classic ? "Loja" : "LOJA"}
             </span>
           </button>
 
