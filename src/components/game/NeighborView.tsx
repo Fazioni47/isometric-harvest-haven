@@ -24,6 +24,7 @@ interface Props {
   state: GameState;
   now: number;
   onHelp: (pieceId: string, x: number, y: number) => void;
+  engine?: "dom" | "phaser";
 }
 
 const PIECES = new Map(NEIGHBOR_FARM.map((p) => [p.id, p]));
@@ -50,7 +51,7 @@ function neighborState(now: number, helped: string[]): GameState {
   return { ...createInitialState(), objects, witherSince: now, size: 12 };
 }
 
-export function NeighborView({ state, now, onHelp }: Props) {
+export function NeighborView({ state, now, onHelp, engine = "dom" }: Props) {
   const helped = state.neighbor.helpedIds;
   // O relógio anda a cada meio segundo; a fazenda só muda quando alguém ajuda.
   const minute = Math.floor(now / 60_000);
@@ -96,6 +97,7 @@ export function NeighborView({ state, now, onHelp }: Props) {
   return (
     <>
       <IsoMap
+        engine={engine}
         state={farm}
         now={now}
         ghost={null}

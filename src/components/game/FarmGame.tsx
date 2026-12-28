@@ -140,7 +140,7 @@ const FRIENDS: Friend[] = [
   { id: "lia", name: "Lia", level: 5, points: 1_260, emoji: "👧" },
 ];
 
-export function FarmGame() {
+export function FarmGame({ engine = "dom" }: { engine?: "dom" | "phaser" } = {}) {
   const [state, setState] = useState<GameState | null>(null);
   const stateRef = useRef<GameState | null>(null);
   const specials = useSpecials();
@@ -1047,9 +1047,10 @@ export function FarmGame() {
   return (
     <main className="jungle-bg fixed inset-0 overflow-hidden">
       {visiting ? (
-        <NeighborView state={state} now={now} onHelp={help} />
+        <NeighborView state={state} now={now} onHelp={help} engine={engine} />
       ) : (
         <IsoMap
+          engine={engine}
           state={state}
           now={now}
           ghost={ghost}

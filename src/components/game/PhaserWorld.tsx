@@ -1,0 +1,601 @@
+import { useEffect, useRef } from "react";
+import type * as PhaserNS from "phaser";
+import { ASSETS, type AssetKey } from "@/config/assetsConfig";
+import { STRUCTURES } from "@/game/data";
+import { HH, HW, TILE_W, farmCenter, inBounds, tileTop } from "@/game/iso";
+import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from "@/game/logic";
+import type { Looks } from "@/game/specials";
+import {
+  SCENERY_CENTER,
+  SOIL_COLORS,
+  alive,
+  assetFor,
+  depthOf,
+  fenceOf,
+  isReady,
+  liftOf,
+  sceneryW,
+  sceneryH,
+  soilOf,
+  type Ghost,
+} from "./IsoMap";
+
+/**
+ * Mapa do Sítio desenhado pelo Phaser (versão de teste em /sitio-beta). Desenha só o mundo:
+ * cenário, terra, plantas, bichos, construções, cerca, avisos e prévia. Toques, zoom, balões e
+ * botões continuam no IsoMap, que passa para cá o enquadramento (view) a cada mudança.
+ */
+export interface WorldSnapshot {
+  state: GameState;
+  now: number;
+  view: { x: number; y: number; z: number };
+  looks: Looks;
+  marks?: Record<string, string | null> | undefined;
+  selectedId: string | null;
+  hover: { col: number; row: number } | null;
+  tapped: { col: number; row: number; at: number } | null;
+  ghost: Ghost | null;
+  spot: { col: number; row: number } | null;
+  ghostValid: boolean;
+}
+
+const hex = (c: string) => parseInt(c.replace("#", ""), 16);
+
+/** Arte de cada chave: o endereço da imagem, ou null quando só existe o desenho provisório. */
+function urlOf(key: AssetKey): string | null {
+  return ASSETS[key]?.imageUrl ?? null;
+}
+
+interface ObjView {
+  root: PhaserNS.GameObjects.Container;
+  img: PhaserNS.GameObjects.Image | PhaserNS.GameObjects.Text;
+  shadow: PhaserNS.GameObjects.Image | null;
+  key: string;
+  baseY: number;
+  anim: "idle" | "ready" | "selected" | null;
+  phase: number;
+  speed: number;
+}
+
+function makeScene(Phaser: typeof PhaserNS) {
+  return class FarmScene extends Phaser.Scene {
+    snap: WorldSnapshot | null = null;
+    dpr = 1;
+    loading = new Set<string>();
+    failed = new Set<string>();
+    scenery: PhaserNS.GameObjects.Image | null = null;
+    soil!: PhaserNS.GameObjects.Graphics;
+    fx!: PhaserNS.GameObjects.Graphics;
+    marksG!: PhaserNS.GameObjects.Graphics;
+    ghostG!: PhaserNS.GameObjects.Graphics;
+    tapG!: PhaserNS.GameObjects.Graphics;
+    objects = new Map<string, ObjView>();
+    fence: PhaserNS.GameObjects.GameObject[] = [];
+    fenceSize = -1;
+    icons = new Map<string, PhaserNS.GameObjects.Image>();
+    ghostImg: PhaserNS.GameObjects.Image | null = null;
+    tapAt = 0;
+
+    constructor() {
+      super("farm");
+    }
+
+    create() {
+      this.load.setCORS("anonymous");
+      this.soil = this.add.graphics().setDepth(1);
+      this.fx = this.add.graphics().setDepth(2);
+      this.marksG = this.add.graphics().setDepth(450);
+      this.ghostG = this.add.graphics().setDepth(500);
+      this.tapG = this.add.graphics().setDepth(3);
+      this.cameras.main.setOrigin(0, 0);
+      this.load.on("filecomplete", () => this.snap && this.sync(this.snap));
+      this.load.on("loaderror", (file: { key: string }) => {
+        this.failed.add(file.key);
+        this.loading.delete(file.key);
+        if (this.snap) this.sync(this.snap);
+      });
+      if (this.snap) this.sync(this.snap);
+    }
+
+    /** Garante a textura; devolve true se já dá para usar. */
+    need(url: string): boolean {
+      if (this.textures.exists(url)) return true;
+      if (this.failed.has(url) || this.loading.has(url)) return false;
+      this.loading.add(url);
+      this.load.image(url, url);
+      if (!this.load.isLoading()) this.load.start();
+      return false;
+    }
+
+    setDpr(dpr: number) {
+      this.dpr = dpr;
+    }
+
+    applyView() {
+      const s = this.snap;
+      if (!s) return;
+      const cam = this.cameras.main;
+      cam.setZoom(s.view.z * this.dpr);
+      cam.setScroll(-s.view.x / s.view.z, -s.view.y / s.view.z);
+    }
+
+    sync(s: WorldSnapshot) {
+      this.snap = s;
+      if (!this.soil) return;
+      this.applyView();
+      this.drawScenery(s);
+      this.drawSoil(s);
+      this.drawObjects(s);
+      this.drawFence(s.state.size);
+      this.drawMarks(s);
+      this.drawGhost(s);
+    }
+
+    drawScenery(s: WorldSnapshot) {
+      const url = s.looks.theme?.scene ?? urlOf("fundo");
+      if (!url || !this.need(url)) return;
+      const size = s.state.size;
+      const c = farmCenter(size);
+      const w = sceneryW(size);
+      const h = sceneryH(size);
+      if (!this.scenery) this.scenery = this.add.image(0, 0, url).setOrigin(0, 0).setDepth(0);
+      if (this.scenery.texture.key !== url) this.scenery.setTexture(url);
+      this.scenery.setPosition(
+        c.x - w * SCENERY_CENTER.x,
+        c.y - h * SCENERY_CENTER.y + ASSETS.fundo.offsetY,
+      );
+      this.scenery.setDisplaySize(w, h);
+    }
+
+    drawSoil(s: WorldSnapshot) {
+      const g = this.soil;
+      g.clear();
+      const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, k: number) => ({
+        x: a.x + (b.x - a.x) * k,
+        y: a.y + (b.y - a.y) * k,
+      });
+      for (const o of s.state.objects) {
+        if (o.kind !== "plot") continue;
+        const t = tileTop(o.col, o.row);
+        const soil = soilOf(o, s.now, s.state.witherSince);
+        const c = SOIL_COLORS[soil];
+        const top = { x: t.x, y: t.y };
+        const right = { x: t.x + HW, y: t.y + HH };
+        const bottom = { x: t.x, y: t.y + HH * 2 };
+        const left = { x: t.x - HW, y: t.y + HH };
+        // Borda de grama clara: a terra parece cavada no gramado.
+        g.fillStyle(0x9fd04d, 0.55);
+        g.fillPoints([top, right, bottom, left], true);
+        const inset = (p: { x: number; y: number }, k: number) =>
+          lerp(p, { x: t.x, y: t.y + HH }, k);
+        const d = [top, right, bottom, left].map((p) => inset(p, 0.06));
+        g.fillStyle(hex(c.base), 1);
+        g.fillPoints(d, true);
+        const [dt, dr, db, dl] = d as [
+          { x: number; y: number },
+          { x: number; y: number },
+          { x: number; y: number },
+          { x: number; y: number },
+        ];
+        g.fillStyle(hex(c.shade), 0.35);
+        g.fillPoints([dt, dr, { x: t.x, y: t.y + HH + 5 }, dl], true);
+        g.lineStyle(2.5, hex(c.furrow), 0.8);
+        for (const k of [0.2, 0.4, 0.6, 0.8]) {
+          const a = lerp(dt, dl, k);
+          const b = lerp(dr, db, k);
+          g.lineBetween(a.x, a.y, b.x, b.y);
+        }
+        if (soil === "semeada") {
+          g.fillStyle(0x2e1a0a, 0.75);
+          for (const k of [0.3, 0.5, 0.7])
+            for (const j of [0.25, 0.5, 0.75]) {
+              const p = lerp(lerp(dt, dl, k), lerp(dr, db, k), j);
+              g.fillEllipse(p.x, p.y, 6, 3.6);
+            }
+        }
+        if (soil === "seca") {
+          g.lineStyle(1.6, hex(c.furrow), 1);
+          g.beginPath();
+          g.moveTo(t.x - 22, t.y + HH - 4);
+          g.lineTo(t.x - 12, t.y + HH + 1);
+          g.lineTo(t.x - 4, t.y + HH - 2);
+          g.lineTo(t.x + 5, t.y + HH + 4);
+          g.moveTo(t.x + 6, t.y + HH + 8);
+          g.lineTo(t.x + 15, t.y + HH + 4);
+          g.lineTo(t.x + 22, t.y + HH + 8);
+          g.strokePath();
+        }
+        if (isReady(o, s.now, s.state.witherSince)) {
+          g.lineStyle(3, 0xf5c542, 1);
+          g.strokePoints(d, true, true);
+        }
+      }
+      // Brilho do quadrado sob o mouse ou tocado.
+      const fx = this.fx;
+      fx.clear();
+      const glow = (col: number, row: number, a: number) => {
+        const t = tileTop(col, row);
+        const pts = [
+          { x: t.x, y: t.y },
+          { x: t.x + HW, y: t.y + HH },
+          { x: t.x, y: t.y + HH * 2 },
+          { x: t.x - HW, y: t.y + HH },
+        ];
+        fx.fillStyle(0xffffff, 0.22 * a);
+        fx.fillPoints(pts, true);
+        fx.lineStyle(2, 0xffffff, 0.85 * a);
+        fx.strokePoints(pts, true, true);
+      };
+      if (s.hover && !s.ghost) glow(s.hover.col, s.hover.row, 1);
+      if (s.tapped && !s.ghost && inBounds(s.tapped.col, s.tapped.row, s.state.size)) {
+        this.tapAt = s.tapped.at;
+      }
+    }
+
+    drawObjects(s: WorldSnapshot) {
+      const seen = new Set<string>();
+      for (const o of s.state.objects) {
+        const base = assetFor(o, s.now, s.state.witherSince);
+        if (!base) continue;
+        const look = s.looks.kinds[o.kind];
+        const key = (look?.art ?? base) as AssetKey;
+        seen.add(o.id);
+        this.placeObject(o, key, s);
+      }
+      for (const [id, v] of this.objects)
+        if (!seen.has(id)) {
+          v.root.destroy();
+          this.objects.delete(id);
+        }
+    }
+
+    placeObject(o: FarmObject, key: AssetKey, s: WorldSnapshot) {
+      const { w, h } = sizeOf(o.kind);
+      const b = tileTop(o.col + w, o.row + h);
+      const asset = ASSETS[key];
+      const url = urlOf(key);
+      const usable = url ? this.need(url) : false;
+      const textKey = usable ? url! : `emoji:${asset?.fallbackEmoji ?? "🌱"}`;
+      let v = this.objects.get(o.id);
+      if (v && v.key !== textKey) {
+        v.root.destroy();
+        this.objects.delete(o.id);
+        v = undefined;
+      }
+      if (!v) {
+        const root = this.add.container(b.x, b.y);
+        let img: PhaserNS.GameObjects.Image | PhaserNS.GameObjects.Text;
+        let shadow: PhaserNS.GameObjects.Image | null = null;
+        if (usable) {
+          // Só no WebGL: no modo Canvas a cor preta não pega e a sombra viraria uma cópia.
+          if (o.kind !== "plot" && this.game.renderer.type === Phaser.WEBGL) {
+            // Sombra de contato: a própria silhueta, escura e um pouco abaixo.
+            shadow = this.add.image(0, 0, url!).setOrigin(0.5, 1).setTintFill(0x000000);
+            shadow.setAlpha(0.28);
+            root.add(shadow);
+          }
+          img = this.add.image(0, 0, url!).setOrigin(0.5, 1);
+        } else {
+          img = this.add
+            .text(0, 0, asset?.fallbackEmoji ?? "🌱", { fontSize: `${42 * w}px` })
+            .setOrigin(0.5, 1);
+        }
+        root.add(img);
+        const k = (o.id.charCodeAt(o.id.length - 1) % 10) / 10;
+        v = { root, img, shadow, key: textKey, baseY: 0, anim: null, phase: k * 6, speed: 1 };
+        this.objects.set(o.id, v);
+      }
+      v.root.setPosition(b.x, b.y);
+      v.root.setDepth(10 + 2 * depthOf(o));
+      const life = alive(o, s.now);
+      const flip = life ? life.flip : !!o.flip;
+      const width = TILE_W * w * (asset?.scale ?? 1);
+      v.baseY = asset?.offsetY ?? 0;
+      if (v.img instanceof Phaser.GameObjects.Image) {
+        const ratio = v.img.height / v.img.width;
+        v.img
+          .setDisplaySize(width, width * ratio)
+          .setFlipX(flip)
+          .setY(v.baseY);
+        const withered = o.kind === "plot" && isWithered(o, s.now, s.state.witherSince);
+        if (withered) v.img.setTint(0x9c8c76);
+        else v.img.clearTint();
+        v.shadow
+          ?.setDisplaySize(width, width * ratio)
+          .setFlipX(flip)
+          .setY(v.baseY + 5);
+      } else {
+        v.img.setY(v.baseY);
+      }
+      v.anim =
+        o.id === s.selectedId
+          ? "selected"
+          : isReady(o, s.now, s.state.witherSince)
+            ? "ready"
+            : life
+              ? "idle"
+              : null;
+      if (life) v.speed = 2.4 + (o.id.length % 5) * 0.36;
+    }
+
+    drawFence(size: number) {
+      if (this.fenceSize === size && this.fence.length > 0) return;
+      const pending = fenceOf(size).some((f) => {
+        const url = urlOf(f.asset);
+        return url ? !this.need(url) : false;
+      });
+      if (pending) return;
+      for (const f of this.fence) f.destroy();
+      this.fence = [];
+      this.fenceSize = size;
+      for (const f of fenceOf(size)) {
+        const w = f.w ?? 1;
+        const b = tileTop(f.col + w, f.row + w);
+        const asset = ASSETS[f.asset];
+        const url = urlOf(f.asset);
+        if (!url) continue;
+        const width = TILE_W * w * asset.scale;
+        const img = this.add.image(b.x, b.y + asset.offsetY, url).setOrigin(0.5, 1);
+        img.setFlipX(!!f.flip);
+        const parts = [img];
+        if (this.game.renderer.type === Phaser.WEBGL) {
+          const sh = this.add.image(b.x, b.y + asset.offsetY + 5, url).setOrigin(0.5, 1);
+          sh.setTintFill(0x000000).setAlpha(0.25).setFlipX(!!f.flip);
+          parts.unshift(sh);
+        }
+        for (const i of parts) {
+          i.setDisplaySize(width, (width * i.height) / i.width).setDepth(f.z);
+          this.fence.push(i);
+        }
+      }
+      // Mourões nos 4 cantos.
+      const posts: [number, number, number][] = [
+        [0, 0, 6],
+        [size, 0, 6],
+        [0, size, 6],
+        [size, size, 12 + 4 * size],
+      ];
+      for (const [c, r, z] of posts) {
+        const p = tileTop(c, r);
+        const g = this.add.graphics().setDepth(z);
+        g.setPosition(p.x - 8, p.y - 46);
+        g.fillStyle(0xa86a33, 1);
+        g.fillPoints(
+          [
+            { x: 2, y: 6 },
+            { x: 8, y: 3 },
+            { x: 14, y: 6 },
+            { x: 14, y: 48 },
+            { x: 8, y: 51 },
+            { x: 2, y: 48 },
+          ],
+          true,
+        );
+        g.fillStyle(0x8a5426, 1);
+        g.fillPoints(
+          [
+            { x: 8, y: 9 },
+            { x: 14, y: 6 },
+            { x: 14, y: 48 },
+            { x: 8, y: 51 },
+          ],
+          true,
+        );
+        g.fillStyle(0xc98a4b, 1);
+        g.fillPoints(
+          [
+            { x: 2, y: 6 },
+            { x: 8, y: 3 },
+            { x: 14, y: 6 },
+            { x: 8, y: 9 },
+          ],
+          true,
+        );
+        this.fence.push(g);
+      }
+    }
+
+    drawMarks(s: WorldSnapshot) {
+      const g = this.marksG;
+      g.clear();
+      const used = new Set<string>();
+      const icon = (id: string, url: string, x: number, y: number, size: number) => {
+        if (!this.need(url)) return;
+        let img = this.icons.get(id);
+        if (!img) {
+          img = this.add.image(x, y, url).setOrigin(0.5, 0).setDepth(451);
+          this.icons.set(id, img);
+        }
+        if (img.texture.key !== url) img.setTexture(url);
+        img
+          .setData("y", y)
+          .setX(x)
+          .setDisplaySize(size, (size * img.height) / img.width);
+        used.add(id);
+      };
+      for (const o of s.state.objects) {
+        const { w, h } = sizeOf(o.kind);
+        const b = tileTop(o.col + w, o.row + h);
+        if (s.marks) {
+          const url = s.marks[o.id];
+          if (!url) continue;
+          const lift = o.kind === "plot" ? HH * 2 + 10 : liftOf(o.kind) + HH * w;
+          icon(o.id, url, b.x, b.y - lift, 30);
+          continue;
+        }
+        if (needsWater(o, s.now)) {
+          // Gotinha pequena no canto de cima do canteiro.
+          const t = tileTop(o.col, o.row);
+          const bob = Math.sin(this.time.now / 260 + o.col) * 1.5;
+          const x = t.x;
+          const y = t.y + 9 + bob;
+          g.fillStyle(0x4fb3f6, 1);
+          g.lineStyle(1.2, 0x1d5f99, 1);
+          g.fillCircle(x, y + 3, 4.5);
+          g.fillTriangle(x - 4, y + 1.5, x + 4, y + 1.5, x, y - 6);
+          g.strokeCircle(x, y + 3, 4.5);
+          g.fillStyle(0xffffff, 0.7);
+          g.fillEllipse(x - 1.6, y + 2.5, 2.2, 3.6);
+          continue;
+        }
+        const crate =
+          o.kind !== "plot" &&
+          STRUCTURES[o.kind].tab === "construcoes" &&
+          isReady(o, s.now, s.state.witherSince);
+        const eggs =
+          o.kind === "galinheiro" && !!o.housed?.length && isReady(o, s.now, s.state.witherSince);
+        const url = eggs ? urlOf("ovo_ouro") : crate ? urlOf("i_caixa") : null;
+        if (url) icon(o.id, url, b.x, b.y - (liftOf(o.kind) + HH * w), 34);
+      }
+      for (const [id, img] of this.icons)
+        if (!used.has(id)) {
+          img.destroy();
+          this.icons.delete(id);
+        }
+    }
+
+    drawGhost(s: WorldSnapshot) {
+      const g = this.ghostG;
+      g.clear();
+      const ghost = s.ghost;
+      const spot = s.spot;
+      if (!ghost || !spot) {
+        this.ghostImg?.setVisible(false);
+        return;
+      }
+      const t = tileTop(spot.col, spot.row);
+      const r = tileTop(spot.col + ghost.w, spot.row);
+      const b = tileTop(spot.col + ghost.w, spot.row + ghost.h);
+      const l = tileTop(spot.col, spot.row + ghost.h);
+      const color = s.ghostValid ? 0x7ad151 : 0xe5484d;
+      g.fillStyle(color, 0.45);
+      g.fillPoints([t, r, b, l], true);
+      g.lineStyle(3, color, 1);
+      g.strokePoints([t, r, b, l], true, true);
+      const url = ghost.assetKey ? urlOf(ghost.assetKey) : null;
+      if (url && this.need(url)) {
+        const asset = ASSETS[ghost.assetKey!];
+        if (!this.ghostImg) this.ghostImg = this.add.image(0, 0, url).setOrigin(0.5, 1);
+        if (this.ghostImg.texture.key !== url) this.ghostImg.setTexture(url);
+        const width = TILE_W * ghost.w * asset.scale;
+        this.ghostImg
+          .setVisible(true)
+          .setAlpha(0.7)
+          .setDepth(501)
+          .setPosition(b.x, b.y + asset.offsetY)
+          .setDisplaySize(width, (width * this.ghostImg.height) / this.ghostImg.width);
+      } else this.ghostImg?.setVisible(false);
+    }
+
+    override update(time: number) {
+      for (const v of this.objects.values()) {
+        const img = v.img;
+        if (v.anim === "idle") {
+          // Respira e dá um pulinho de vez em quando.
+          const t = time / 1000 / v.speed + v.phase;
+          const hop = Math.max(0, Math.sin(t * Math.PI * 2)) ** 8 * 4;
+          v.root.setScale(1, 1 + Math.sin(t * Math.PI * 4) * 0.015);
+          img.setY(v.baseY - hop);
+        } else if (v.anim === "ready") {
+          const t = time / 900 + v.phase;
+          img.setY(v.baseY - Math.abs(Math.sin(t * Math.PI)) * 4);
+          v.root.setScale(1);
+        } else if (v.anim === "selected") {
+          v.root.setScale(1);
+          img.setY(v.baseY);
+          img.setAlpha(0.75 + Math.sin(time / 130) * 0.25);
+          continue;
+        } else {
+          v.root.setScale(1);
+          img.setY(v.baseY);
+        }
+        img.setAlpha(1);
+      }
+      for (const img of this.icons.values()) {
+        const y = img.getData("y") as number;
+        img.setY(y - Math.abs(Math.sin(time / 450)) * 5);
+      }
+      // O quadrado tocado brilha e apaga devagar.
+      const s = this.snap;
+      this.tapG.clear();
+      if (s?.tapped && this.tapAt) {
+        const k = 1 - (Date.now() - this.tapAt) / 600;
+        if (k > 0 && !s.ghost) {
+          const t = tileTop(s.tapped.col, s.tapped.row);
+          const pts = [
+            { x: t.x, y: t.y },
+            { x: t.x + HW, y: t.y + HH },
+            { x: t.x, y: t.y + HH * 2 },
+            { x: t.x - HW, y: t.y + HH },
+          ];
+          this.tapG.fillStyle(0xffffff, 0.25 * k);
+          this.tapG.fillPoints(pts, true);
+        }
+      }
+      if (s?.state.objects.some((o) => needsWater(o, s.now))) this.drawMarks(s);
+    }
+  };
+}
+
+type FarmSceneT = InstanceType<ReturnType<typeof makeScene>>;
+
+export default function PhaserWorld(props: WorldSnapshot & { width: number; height: number }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const sceneRef = useRef<FarmSceneT | null>(null);
+  const gameRef = useRef<PhaserNS.Game | null>(null);
+  const snapRef = useRef<WorldSnapshot>(props);
+  snapRef.current = props;
+
+  useEffect(() => {
+    let dead = false;
+    void import("phaser").then((mod) => {
+      const Phaser = (mod.default ?? mod) as typeof PhaserNS;
+      if (dead || !hostRef.current) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const Scene = makeScene(Phaser);
+      const scene = new Scene();
+      scene.setDpr(dpr);
+      scene.snap = snapRef.current;
+      sceneRef.current = scene;
+      const host = hostRef.current;
+      gameRef.current = new Phaser.Game({
+        type: Phaser.AUTO,
+        parent: host,
+        width: Math.max(1, host.clientWidth * dpr),
+        height: Math.max(1, host.clientHeight * dpr),
+        transparent: true,
+        antialias: true,
+        banner: false,
+        input: false,
+        audio: { noAudio: true },
+        // O canvas tem o dobro de pixels nas telas de alta densidade e é mostrado no tamanho
+        // da tela, para o desenho ficar nítido no iPhone.
+        scale: { mode: Phaser.Scale.NONE, zoom: 1 / dpr },
+        scene,
+      });
+    });
+    return () => {
+      dead = true;
+      gameRef.current?.destroy(true);
+      gameRef.current = null;
+      sceneRef.current = null;
+    };
+  }, []);
+
+  // Tamanho da tela.
+  useEffect(() => {
+    const game = gameRef.current;
+    if (!game || props.width === 0) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    game.scale.resize(props.width * dpr, props.height * dpr);
+    sceneRef.current?.setDpr(dpr);
+    sceneRef.current?.applyView();
+  }, [props.width, props.height]);
+
+  // Cada mudança do jogo ou do enquadramento vai para a cena.
+  useEffect(() => {
+    sceneRef.current?.sync(props);
+  });
+
+  return <div ref={hostRef} className="pointer-events-none absolute inset-0" aria-hidden="true" />;
+}

@@ -1,4 +1,13 @@
-import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  Suspense,
+  lazy,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { STRUCTURES } from "@/game/data";
@@ -30,6 +39,9 @@ import {
 import { Sprite } from "./Sprite";
 import { ThemeOverlay } from "./ThemeOverlay";
 import { NO_LOOKS, type Looks } from "@/game/specials";
+
+/** Mapa desenhado pelo Phaser (só na versão de teste); carregado só quando usado. */
+const PhaserWorld = lazy(() => import("./PhaserWorld"));
 
 export interface TileClick {
   col: number;
@@ -69,6 +81,8 @@ interface Props {
   marks?: Record<string, string | null>;
   /** Itens especiais comprados e em uso: tema do cenário e cores dos bichos e construções. */
   looks?: Looks;
+  /** Quem desenha o mundo: o DOM de sempre ou o Phaser (versão de teste /sitio-beta). */
+  engine?: "dom" | "phaser";
 }
 
 interface View {
@@ -84,17 +98,17 @@ const DRAG_PX = 6;
 const EARTH = 22;
 // Cenário pintado do Guilherme (864x1152): o gramado vazio do meio fica sob o terreno, que ocupa
 // 95% da largura da imagem; ela cresce junto com as expansões.
-const sceneryW = (size: number) => (size * TILE_W) / 0.95;
-const sceneryH = (size: number) => (sceneryW(size) * 1152) / 864;
-const SCENERY_CENTER = { x: 0.5, y: 556 / 1152 };
+export const sceneryW = (size: number) => (size * TILE_W) / 0.95;
+export const sceneryH = (size: number) => (sceneryW(size) * 1152) / 864;
+export const SCENERY_CENTER = { x: 0.5, y: 556 / 1152 };
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
-const depthOf = (o: FarmObject) => {
+export const depthOf = (o: FarmObject) => {
   const { w, h } = sizeOf(o.kind);
   return o.col + w - 1 + (o.row + h - 1);
 };
 
-function liftOf(kind: ObjKind): number {
+export function liftOf(kind: ObjKind): number {
   if (kind === "plot") return 45;
   if (kind === "celeiro") return 110;
   if (kind === "galinheiro") return 95;
@@ -130,7 +144,7 @@ export function assetFor(obj: FarmObject, now: number, witherSince = 0): AssetKe
  * Pedaços da cerca da borda. Cada um fica num "quadrado" meio fora do terreno, com o centro em
  * cima da borda; as bordas de trás ficam atrás de tudo e as da frente, na frente.
  */
-interface Deco {
+export interface Deco {
   key: string;
   col: number;
   row: number;
@@ -141,13 +155,13 @@ interface Deco {
 }
 
 /** Na frente, no meio da borda da direita (do lado da estradinha do cenário), fica a porteira. */
-const gateCol = (size: number) => Math.floor(size / 2);
+export const gateCol = (size: number) => Math.floor(size / 2);
 
 /**
  * Pedaços da cerca da borda. Cada um fica num "quadrado" meio fora do terreno, com o centro em
  * cima da borda; as bordas de trás ficam atrás de tudo e as da frente, na frente.
  */
-function fenceOf(size: number): Deco[] {
+export function fenceOf(size: number): Deco[] {
   const out: Deco[] = [];
   const front = (i: number) => 11 + 2 * (size - 1 + i);
   for (let i = 0; i < size; i++) {
@@ -193,7 +207,7 @@ function rand(n: number): number {
 }
 
 /** Número estável (0 a 1) a partir do id, para cada animal ter o seu ritmo. */
-function seed(id: string): number {
+export function seed(id: string): number {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619);
   return ((h >>> 0) % 10_000) / 10_000;
@@ -203,7 +217,7 @@ function seed(id: string): number {
  * Animais soltos no pasto (não galinheiro nem colmeia): respiram e pulam em tempos diferentes e
  * viram de lado de vez em quando.
  */
-function alive(obj: FarmObject, now: number) {
+export function alive(obj: FarmObject, now: number) {
   if (obj.kind === "plot") return null;
   const def = STRUCTURES[obj.kind];
   if (def.tab !== "animais" || def.w > 1 || obj.kind === "colmeia") return null;
@@ -219,7 +233,7 @@ function alive(obj: FarmObject, now: number) {
   };
 }
 
-function isReady(obj: FarmObject, now: number, witherSince: number): boolean {
+export function isReady(obj: FarmObject, now: number, witherSince: number): boolean {
   if (obj.kind === "plot")
     return !!obj.crop && cropProgress(obj, now) >= 1 && !isWithered(obj, now, witherSince);
   return !!STRUCTURES[obj.kind].produce && produceProgress(obj, now) >= 1;
@@ -353,7 +367,7 @@ export function soilOf(obj: FarmObject, now: number, witherSince = 0): Soil {
   return stageOf(cropProgress(obj, now)) === 1 ? "semeada" : "arada";
 }
 
-const SOIL_COLORS: Record<Soil, { base: string; furrow: string; shade: string }> = {
+export const SOIL_COLORS: Record<Soil, { base: string; furrow: string; shade: string }> = {
   arada: { base: "#6a4322", furrow: "#4f3017", shade: "#3e2410" },
   semeada: { base: "#5e3a1c", furrow: "#462a13", shade: "#3e2410" },
   seca: { base: "#a9845a", furrow: "#8a6942", shade: "#6b5033" },
@@ -466,7 +480,9 @@ export function IsoMap({
   renderBubble,
   marks,
   looks = NO_LOOKS,
+  engine = "dom",
 }: Props) {
+  const [box, setBox] = useState({ w: 0, h: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
   const surfaceRef = useRef<HTMLDivElement>(null);
   const [view, setViewState] = useState<View>({ x: 0, y: 0, z: 1 });
@@ -537,6 +553,7 @@ export function IsoMap({
     let first = true;
     const ro = new ResizeObserver(() => {
       sizeRef.current = { w: el.clientWidth, h: el.clientHeight };
+      setBox(sizeRef.current);
       if (sizeRef.current.w === 0) return;
       if (first) {
         first = false;
@@ -776,6 +793,25 @@ export function IsoMap({
           }
         />
       )}
+      {engine === "phaser" && (
+        <Suspense fallback={null}>
+          <PhaserWorld
+            width={box.w}
+            height={box.h}
+            state={state}
+            now={now}
+            view={view}
+            looks={looks}
+            marks={marks}
+            selectedId={selectedId}
+            hover={hover}
+            tapped={tapped}
+            ghost={ghost}
+            spot={spot}
+            ghostValid={!!ghostValid}
+          />
+        </Suspense>
+      )}
       <div
         ref={surfaceRef}
         data-testid="mapa"
@@ -786,259 +822,261 @@ export function IsoMap({
         onPointerCancel={(e) => endPointer(e, false)}
         onPointerLeave={() => setHover(null)}
       >
-        <div
-          className="absolute left-0 top-0 origin-top-left will-change-transform"
-          style={{
-            width: WORLD_W,
-            height: WORLD_H,
-            transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`,
-            visibility: ready ? "visible" : "hidden",
-          }}
-        >
-          <Ground
-            size={state.size}
-            sceneUrl={looks.theme?.scene}
-            sceneFilter={looks.theme?.scene ? undefined : looks.theme?.filter}
-          />
-
-          {/* Canteiros (chão) */}
-          <svg
-            width={WORLD_W}
-            height={WORLD_H}
-            className="pointer-events-none absolute left-0 top-0"
-            aria-hidden="true"
+        {engine === "dom" && (
+          <div
+            className="absolute left-0 top-0 origin-top-left will-change-transform"
+            style={{
+              width: WORLD_W,
+              height: WORLD_H,
+              transform: `translate(${view.x}px, ${view.y}px) scale(${view.z})`,
+              visibility: ready ? "visible" : "hidden",
+            }}
           >
-            {sorted
-              .filter((o) => o.kind === "plot")
-              .map((o) => (
-                <PlotGround
-                  key={o.id}
-                  obj={o}
-                  ready={isReady(o, now, state.witherSince)}
-                  soil={soilOf(o, now, state.witherSince)}
-                />
-              ))}
-            {hover && !ghost && (
-              <polygon
-                points={diamondPoints(hover.col, hover.row, 1, 1, 1)}
-                fill="white"
-                fillOpacity="0.2"
-                stroke="white"
-                strokeOpacity="0.85"
-                strokeWidth="2"
-                strokeLinejoin="round"
-                style={{ filter: "drop-shadow(0 0 5px rgba(255,255,255,0.9))" }}
-              />
-            )}
-            {tapped && !ghost && inBounds(tapped.col, tapped.row, state.size) && (
-              <polygon
-                key={tapped.at}
-                className="tap-glow"
-                points={diamondPoints(tapped.col, tapped.row, 1, 1, 1)}
-                fill="white"
-                fillOpacity="0.25"
-                stroke="white"
-                strokeWidth="2"
-                strokeLinejoin="round"
-                style={{ filter: "drop-shadow(0 0 6px rgba(255,255,255,0.95))" }}
-              />
-            )}
-          </svg>
+            <Ground
+              size={state.size}
+              sceneUrl={looks.theme?.scene}
+              sceneFilter={looks.theme?.scene ? undefined : looks.theme?.filter}
+            />
 
-          {/* Objetos, do fundo para a frente */}
-          {sorted.map((o) => {
-            const base = assetFor(o, now, state.witherSince);
-            if (!base) return null;
-            const look = looks.kinds[o.kind];
-            const key = look?.art ?? base;
-            const { w, h } = sizeOf(o.kind);
-            const b = tileTop(o.col + w, o.row + h);
-            const anim =
-              o.id === selectedId
-                ? "animate-selected"
-                : isReady(o, now, state.witherSince)
-                  ? "animate-ready"
-                  : "";
-            const life = alive(o, now);
-            return (
-              <div
-                key={o.id}
-                className="pointer-events-none absolute"
-                style={{ left: b.x, top: b.y, zIndex: 10 + 2 * depthOf(o) }}
-              >
-                <div className="absolute bottom-0 left-0 -translate-x-1/2">
-                  <div className={anim}>
-                    <div
-                      className={life ? "animal-idle" : undefined}
-                      style={{ ...life?.style, ...(o.kind === "plot" ? {} : CONTACT_SHADOW) }}
-                    >
-                      <Sprite
-                        assetKey={key}
-                        tiles={w}
-                        flip={life ? life.flip : o.flip}
-                        tint={
-                          o.kind === "plot" && isWithered(o, now, state.witherSince)
-                            ? WITHER_TINT
-                            : look?.art
-                              ? undefined
-                              : look?.filter
-                        }
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Mourões nos 4 cantos: a cerca fecha sem vãos */}
-          {(
-            [
-              [0, 0, 6],
-              [state.size, 0, 6],
-              [0, state.size, 6],
-              [state.size, state.size, 12 + 4 * state.size],
-            ] as const
-          ).map(([c, r, z]) => {
-            const p = tileTop(c, r);
-            return (
-              <div
-                key={`mourao${c}_${r}`}
-                className="pointer-events-none absolute"
-                style={{ left: p.x - 8, top: p.y - 46, zIndex: z, ...CONTACT_SHADOW }}
-              >
-                <CornerPost />
-              </div>
-            );
-          })}
-          {/* Cerca contínua na borda, com a porteira na frente */}
-          {fenceOf(state.size).map((f) => {
-            const w = f.w ?? 1;
-            const b = tileTop(f.col + w, f.row + w);
-            return (
-              <div
-                key={f.key}
-                className="pointer-events-none absolute"
-                style={{ left: b.x, top: b.y, zIndex: f.z }}
-              >
-                <div className="absolute bottom-0 left-0 -translate-x-1/2" style={CONTACT_SHADOW}>
-                  <Sprite assetKey={f.asset} tiles={w} flip={!!f.flip} />
-                </div>
-              </div>
-            );
-          })}
-
-          {/* Avisos: regador nas plantas sem água, caixote nas construções com produção pronta */}
-          {sorted.map((o) => {
-            if (marks) {
-              const url = marks[o.id];
-              if (!url) return null;
-              const { w, h } = sizeOf(o.kind);
-              const b = tileTop(o.col + w, o.row + h);
-              const lift = o.kind === "plot" ? HH * 2 + 10 : liftOf(o.kind) + HH * w;
-              return (
-                <img
-                  key={`aviso-${o.id}`}
-                  src={url}
-                  alt=""
-                  draggable={false}
-                  className="pointer-events-none absolute max-w-none select-none animate-ready drop-shadow-[0_2px_0_var(--ink)]"
-                  style={{ left: b.x - 15, top: b.y - lift, width: 30, zIndex: 450 }}
-                />
-              );
-            }
-            const thirsty = needsWater(o, now);
-            const crate =
-              o.kind !== "plot" &&
-              STRUCTURES[o.kind].tab === "construcoes" &&
-              isReady(o, now, state.witherSince);
-            const eggs =
-              o.kind === "galinheiro" && !!o.housed?.length && isReady(o, now, state.witherSince);
-            if (thirsty) {
-              // Gotinha pequena no canto de cima do canteiro: avisa sem cobrir a plantação.
-              const t = tileTop(o.col, o.row);
-              return (
-                <svg
-                  key={`aviso-${o.id}`}
-                  viewBox="0 0 12 16"
-                  width="11"
-                  height="15"
-                  className="water-drop pointer-events-none absolute"
-                  style={{ left: t.x - 5.5, top: t.y + 2, zIndex: 450 }}
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M6 1 C6 1 1 7.5 1 10.5 A5 5 0 0 0 11 10.5 C11 7.5 6 1 6 1Z"
-                    fill="#4fb3f6"
-                    stroke="#1d5f99"
-                    strokeWidth="1.2"
-                  />
-                  <ellipse cx="4.3" cy="10" rx="1.2" ry="2" fill="white" opacity="0.7" />
-                </svg>
-              );
-            }
-            const icon = eggs ? ASSETS.ovo_ouro : crate ? ASSETS.i_caixa : null;
-            if (!icon?.imageUrl) return null;
-            const { w, h } = sizeOf(o.kind);
-            const b = tileTop(o.col + w, o.row + h);
-            const size = 34;
-            const lift = liftOf(o.kind) + HH * w;
-            return (
-              <img
-                key={`aviso-${o.id}`}
-                src={icon.imageUrl}
-                alt=""
-                draggable={false}
-                className="pointer-events-none absolute max-w-none select-none animate-ready drop-shadow-[0_2px_0_var(--ink)]"
-                style={{ left: b.x - size / 2, top: b.y - lift, width: size, zIndex: 450 }}
-              />
-            );
-          })}
-
-          {/* Pré-visualização de onde o objeto vai ficar */}
-          {ghost && spot && (
+            {/* Canteiros (chão) */}
             <svg
               width={WORLD_W}
               height={WORLD_H}
               className="pointer-events-none absolute left-0 top-0"
-              style={{ zIndex: 500 }}
               aria-hidden="true"
             >
-              <polygon
-                points={diamondPoints(spot.col, spot.row, ghost.w, ghost.h, 1)}
-                fill={ghostValid ? "var(--valid)" : "var(--invalid)"}
-                fillOpacity="0.45"
-                stroke={ghostValid ? "var(--valid)" : "var(--invalid)"}
-                strokeWidth="3"
-                strokeLinejoin="round"
-              />
+              {sorted
+                .filter((o) => o.kind === "plot")
+                .map((o) => (
+                  <PlotGround
+                    key={o.id}
+                    obj={o}
+                    ready={isReady(o, now, state.witherSince)}
+                    soil={soilOf(o, now, state.witherSince)}
+                  />
+                ))}
+              {hover && !ghost && (
+                <polygon
+                  points={diamondPoints(hover.col, hover.row, 1, 1, 1)}
+                  fill="white"
+                  fillOpacity="0.2"
+                  stroke="white"
+                  strokeOpacity="0.85"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  style={{ filter: "drop-shadow(0 0 5px rgba(255,255,255,0.9))" }}
+                />
+              )}
+              {tapped && !ghost && inBounds(tapped.col, tapped.row, state.size) && (
+                <polygon
+                  key={tapped.at}
+                  className="tap-glow"
+                  points={diamondPoints(tapped.col, tapped.row, 1, 1, 1)}
+                  fill="white"
+                  fillOpacity="0.25"
+                  stroke="white"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                  style={{ filter: "drop-shadow(0 0 6px rgba(255,255,255,0.95))" }}
+                />
+              )}
             </svg>
-          )}
-          {ghost && spot && !ghostValid && ASSETS.i_proibido.imageUrl && ghostBottom && (
-            <img
-              src={ASSETS.i_proibido.imageUrl}
-              alt=""
-              draggable={false}
-              className="pointer-events-none absolute max-w-none select-none"
-              style={{
-                left: ghostBottom.x - 18,
-                top: ghostBottom.y - HH * ghost.h - 18,
-                width: 36,
-                zIndex: 502,
-              }}
-            />
-          )}
-          {ghost?.assetKey && ghostBottom && (
-            <div
-              className="pointer-events-none absolute opacity-70"
-              style={{ left: ghostBottom.x, top: ghostBottom.y, zIndex: 501 }}
-            >
-              <div className="absolute bottom-0 left-0 -translate-x-1/2">
-                <Sprite assetKey={ghost.assetKey} tiles={ghost.w} />
+
+            {/* Objetos, do fundo para a frente */}
+            {sorted.map((o) => {
+              const base = assetFor(o, now, state.witherSince);
+              if (!base) return null;
+              const look = looks.kinds[o.kind];
+              const key = look?.art ?? base;
+              const { w, h } = sizeOf(o.kind);
+              const b = tileTop(o.col + w, o.row + h);
+              const anim =
+                o.id === selectedId
+                  ? "animate-selected"
+                  : isReady(o, now, state.witherSince)
+                    ? "animate-ready"
+                    : "";
+              const life = alive(o, now);
+              return (
+                <div
+                  key={o.id}
+                  className="pointer-events-none absolute"
+                  style={{ left: b.x, top: b.y, zIndex: 10 + 2 * depthOf(o) }}
+                >
+                  <div className="absolute bottom-0 left-0 -translate-x-1/2">
+                    <div className={anim}>
+                      <div
+                        className={life ? "animal-idle" : undefined}
+                        style={{ ...life?.style, ...(o.kind === "plot" ? {} : CONTACT_SHADOW) }}
+                      >
+                        <Sprite
+                          assetKey={key}
+                          tiles={w}
+                          flip={life ? life.flip : o.flip}
+                          tint={
+                            o.kind === "plot" && isWithered(o, now, state.witherSince)
+                              ? WITHER_TINT
+                              : look?.art
+                                ? undefined
+                                : look?.filter
+                          }
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Mourões nos 4 cantos: a cerca fecha sem vãos */}
+            {(
+              [
+                [0, 0, 6],
+                [state.size, 0, 6],
+                [0, state.size, 6],
+                [state.size, state.size, 12 + 4 * state.size],
+              ] as const
+            ).map(([c, r, z]) => {
+              const p = tileTop(c, r);
+              return (
+                <div
+                  key={`mourao${c}_${r}`}
+                  className="pointer-events-none absolute"
+                  style={{ left: p.x - 8, top: p.y - 46, zIndex: z, ...CONTACT_SHADOW }}
+                >
+                  <CornerPost />
+                </div>
+              );
+            })}
+            {/* Cerca contínua na borda, com a porteira na frente */}
+            {fenceOf(state.size).map((f) => {
+              const w = f.w ?? 1;
+              const b = tileTop(f.col + w, f.row + w);
+              return (
+                <div
+                  key={f.key}
+                  className="pointer-events-none absolute"
+                  style={{ left: b.x, top: b.y, zIndex: f.z }}
+                >
+                  <div className="absolute bottom-0 left-0 -translate-x-1/2" style={CONTACT_SHADOW}>
+                    <Sprite assetKey={f.asset} tiles={w} flip={!!f.flip} />
+                  </div>
+                </div>
+              );
+            })}
+
+            {/* Avisos: regador nas plantas sem água, caixote nas construções com produção pronta */}
+            {sorted.map((o) => {
+              if (marks) {
+                const url = marks[o.id];
+                if (!url) return null;
+                const { w, h } = sizeOf(o.kind);
+                const b = tileTop(o.col + w, o.row + h);
+                const lift = o.kind === "plot" ? HH * 2 + 10 : liftOf(o.kind) + HH * w;
+                return (
+                  <img
+                    key={`aviso-${o.id}`}
+                    src={url}
+                    alt=""
+                    draggable={false}
+                    className="pointer-events-none absolute max-w-none select-none animate-ready drop-shadow-[0_2px_0_var(--ink)]"
+                    style={{ left: b.x - 15, top: b.y - lift, width: 30, zIndex: 450 }}
+                  />
+                );
+              }
+              const thirsty = needsWater(o, now);
+              const crate =
+                o.kind !== "plot" &&
+                STRUCTURES[o.kind].tab === "construcoes" &&
+                isReady(o, now, state.witherSince);
+              const eggs =
+                o.kind === "galinheiro" && !!o.housed?.length && isReady(o, now, state.witherSince);
+              if (thirsty) {
+                // Gotinha pequena no canto de cima do canteiro: avisa sem cobrir a plantação.
+                const t = tileTop(o.col, o.row);
+                return (
+                  <svg
+                    key={`aviso-${o.id}`}
+                    viewBox="0 0 12 16"
+                    width="11"
+                    height="15"
+                    className="water-drop pointer-events-none absolute"
+                    style={{ left: t.x - 5.5, top: t.y + 2, zIndex: 450 }}
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M6 1 C6 1 1 7.5 1 10.5 A5 5 0 0 0 11 10.5 C11 7.5 6 1 6 1Z"
+                      fill="#4fb3f6"
+                      stroke="#1d5f99"
+                      strokeWidth="1.2"
+                    />
+                    <ellipse cx="4.3" cy="10" rx="1.2" ry="2" fill="white" opacity="0.7" />
+                  </svg>
+                );
+              }
+              const icon = eggs ? ASSETS.ovo_ouro : crate ? ASSETS.i_caixa : null;
+              if (!icon?.imageUrl) return null;
+              const { w, h } = sizeOf(o.kind);
+              const b = tileTop(o.col + w, o.row + h);
+              const size = 34;
+              const lift = liftOf(o.kind) + HH * w;
+              return (
+                <img
+                  key={`aviso-${o.id}`}
+                  src={icon.imageUrl}
+                  alt=""
+                  draggable={false}
+                  className="pointer-events-none absolute max-w-none select-none animate-ready drop-shadow-[0_2px_0_var(--ink)]"
+                  style={{ left: b.x - size / 2, top: b.y - lift, width: size, zIndex: 450 }}
+                />
+              );
+            })}
+
+            {/* Pré-visualização de onde o objeto vai ficar */}
+            {ghost && spot && (
+              <svg
+                width={WORLD_W}
+                height={WORLD_H}
+                className="pointer-events-none absolute left-0 top-0"
+                style={{ zIndex: 500 }}
+                aria-hidden="true"
+              >
+                <polygon
+                  points={diamondPoints(spot.col, spot.row, ghost.w, ghost.h, 1)}
+                  fill={ghostValid ? "var(--valid)" : "var(--invalid)"}
+                  fillOpacity="0.45"
+                  stroke={ghostValid ? "var(--valid)" : "var(--invalid)"}
+                  strokeWidth="3"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+            {ghost && spot && !ghostValid && ASSETS.i_proibido.imageUrl && ghostBottom && (
+              <img
+                src={ASSETS.i_proibido.imageUrl}
+                alt=""
+                draggable={false}
+                className="pointer-events-none absolute max-w-none select-none"
+                style={{
+                  left: ghostBottom.x - 18,
+                  top: ghostBottom.y - HH * ghost.h - 18,
+                  width: 36,
+                  zIndex: 502,
+                }}
+              />
+            )}
+            {ghost?.assetKey && ghostBottom && (
+              <div
+                className="pointer-events-none absolute opacity-70"
+                style={{ left: ghostBottom.x, top: ghostBottom.y, zIndex: 501 }}
+              >
+                <div className="absolute bottom-0 left-0 -translate-x-1/2">
+                  <Sprite assetKey={ghost.assetKey} tiles={ghost.w} />
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        )}
       </div>
 
       {looks.theme?.overlay && <ThemeOverlay kind={looks.theme.overlay} />}
