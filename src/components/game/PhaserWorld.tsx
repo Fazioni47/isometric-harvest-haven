@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type * as PhaserNS from "phaser";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
+import { MATA } from "@/config/sitioArt";
 import { ANIMAL_PRODUCTION } from "@/game/data";
 import { HH, HW, TILE_W, farmCenter, inBounds, tileTop } from "@/game/iso";
 import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from "@/game/logic";
@@ -24,6 +25,7 @@ import {
   showsCrate,
   sceneryW,
   sceneryH,
+  forestRect,
   soilOf,
   type Ghost,
 } from "./IsoMap";
@@ -115,6 +117,7 @@ function makeScene(Phaser: typeof PhaserNS) {
     loading = new Set<string>();
     failed = new Set<string>();
     scenery: PhaserNS.GameObjects.Image | null = null;
+    forest: PhaserNS.GameObjects.TileSprite | null = null;
     soil!: PhaserNS.GameObjects.Graphics;
     fx!: PhaserNS.GameObjects.Graphics;
     marksG!: PhaserNS.GameObjects.Graphics;
@@ -370,7 +373,27 @@ function makeScene(Phaser: typeof PhaserNS) {
       }
     }
 
+    /** Mata que se repete em volta do cenário; some nos temas que têm cenário próprio. */
+    drawForest(s: WorldSnapshot) {
+      const on = !s.looks.theme?.scene;
+      if (!on || !this.need(MATA.url)) {
+        this.forest?.setVisible(false);
+        return;
+      }
+      const size = s.state.size;
+      const r = forestRect(size);
+      if (!this.forest)
+        this.forest = this.add.tileSprite(0, 0, r.w, r.h, MATA.url).setOrigin(0, 0).setDepth(-1);
+      const tex = this.textures.get(MATA.url).getSourceImage();
+      this.forest.setVisible(true).setPosition(r.x, r.y).setSize(r.w, r.h);
+      this.forest.setTileScale(
+        (sceneryW(size) * MATA.w) / tex.width,
+        (sceneryH(size) * MATA.h) / tex.height,
+      );
+    }
+
     drawScenery(s: WorldSnapshot) {
+      this.drawForest(s);
       const url = s.looks.theme?.scene ?? urlOf("fundo");
       if (!url || !this.need(url)) return;
       const size = s.state.size;

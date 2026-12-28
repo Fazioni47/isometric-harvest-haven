@@ -11,7 +11,9 @@ import {
   withinScenery,
   zoomStep,
 } from "@/game/camera";
-import { IsoMap, sceneryRect } from "@/components/game/IsoMap";
+import { IsoMap, forestRect, sceneryRect } from "@/components/game/IsoMap";
+import { MATA } from "@/config/sitioArt";
+import { existsSync } from "node:fs";
 import { farmCenter } from "@/game/iso";
 import { newGame } from "@/game/logic";
 
@@ -118,6 +120,25 @@ describe("arrastar no /sitio-beta", () => {
     }
   });
 
+  it("a mata em volta cobre a tela até no zoom mais afastado, no celular e no PC", () => {
+    expect(existsSync(`public${MATA.url}`)).toBe(true);
+    for (const size of [12, 16, 20]) {
+      const rect = forestRect(size);
+      const screens: [number, number][] = [
+        [390, 844],
+        [1920, 1080],
+        [2560, 1440],
+      ];
+      for (const [w, h] of screens) expect(coverZoom(rect, w, h)).toBeLessThanOrEqual(0.3);
+      // A mata envolve o cenário inteiro.
+      const sc = sceneryRect(size);
+      expect(rect.x).toBeLessThan(sc.x);
+      expect(rect.y).toBeLessThan(sc.y);
+      expect(rect.x + rect.w).toBeGreaterThan(sc.x + sc.w);
+      expect(rect.y + rect.h).toBeGreaterThan(sc.y + sc.h);
+    }
+  });
+
   it("jogar o mapa para longe não perde a fazenda de vista", async () => {
     vi.stubGlobal("ResizeObserver", RO);
     vi.stubGlobal("PointerEvent", FakePointer);
@@ -154,10 +175,9 @@ describe("arrastar no /sitio-beta", () => {
       fireEvent.pointerMove(mapa, { pointerId: 1, clientX: 10 + i * 300, clientY: 10 });
     // No meio do arrasto o mapa vai até o limite, mas a borda do cenário nunca entra na tela.
     const z = views.at(-1)!.z;
-    const cover = coverRange(sceneryRect(state.size), z, 390, 844);
+    const cover = coverRange(forestRect(state.size), z, 390, 844);
     const r = withinScenery(viewRange(state.size, z, 390, 844), cover);
     expect(views.at(-1)!.x).toBeLessThanOrEqual(cover.maxX + 0.5);
-    expect(z).toBeGreaterThanOrEqual(coverZoom(sceneryRect(state.size), 390, 844) - 1e-9);
     fireEvent.pointerUp(mapa, { pointerId: 1, clientX: 6010, clientY: 10 });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));

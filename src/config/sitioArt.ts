@@ -44,9 +44,9 @@ export const NEW_ART_V1 = {
   carrinho_mao: a("carrinho_mao", 0.8, -14),
   piquenique: a("piquenique", 1.005, 10),
   grama: a("grama", 1, 0),
-  // Cenário em volta da fazenda, enviado pelo Guilherme (fundo branco removido). A versão
-  // "limpa" (28/12/2026) tem a borda sem a franja clara e os cantos preenchidos com a mesma grama.
-  fundo: a("fundo_limpo", 1, 0),
+  // Cenário em volta da fazenda, enviado pelo Guilherme (fundo branco removido). A versão com
+  // mata (28/12/2026) tem árvores da mata por cima da beirada, para o cenário se emendar nela.
+  fundo: a("fundo_mata", 1, 0),
   terra_arada: a("terra_arada", 1, 0),
   semeado: a("semeado", 1.25, 10),
   terra_seca: a("terra_seca", 1.258, 10),
@@ -311,3 +311,10 @@ export const FRUIT_ART = {
 } as const;
 
 export type NewArtName = keyof typeof NEW_ART_V1;
+
+/**
+ * Mata que se repete em volta do cenário (28/12/2026, ElevenLabs). Cada ladrilho mede esta
+ * fração do cenário e começa no canto de cima à esquerda dele, para casar com as árvores
+ * pintadas na beirada do fundo_mata.
+ */
+export const MATA = { url: "/sitio-arte/mata.webp", w: 816 / 1728, h: 672 / 2304 };

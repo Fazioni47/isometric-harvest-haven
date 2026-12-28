@@ -25,6 +25,7 @@ import {
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import { HUD_ART } from "./hudArt";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
+import { MATA } from "@/config/sitioArt";
 import { ANIMAL_PRODUCTION, STRUCTURES, type StructureId } from "@/game/data";
 import { extrasOf, itemFxOn, produceOf } from "@/game/fx";
 import {
@@ -156,6 +157,23 @@ export function sceneryRect(size: number): Rect {
     h: h * (1 - 2 * m),
   };
 }
+/** Onde a mata em volta do cenário fica no mapa: bem maior que qualquer tela, no zoom mínimo. */
+export function forestRect(size: number): Rect {
+  const c = farmCenter(size);
+  const w = sceneryW(size);
+  const h = sceneryH(size);
+  const x = c.x - w * SCENERY_CENTER.x;
+  const y = c.y - h * SCENERY_CENTER.y + ASSETS.fundo.offsetY;
+  // Começa num múltiplo do ladrilho, contado a partir do canto do cenário.
+  const tw = w * MATA.w;
+  const th = h * MATA.h;
+  const nx = Math.ceil((w * 4) / tw);
+  const ny = Math.ceil((h * 4) / th);
+  return { x: x - nx * tw, y: y - ny * th, w: w + 2 * nx * tw, h: h + 2 * ny * th };
+}
+/** O que precisa cobrir a tela: a mata, quando ela está em volta, ou o próprio cenário. */
+const coverRectOf = (size: number, forest: boolean) =>
+  forest ? forestRect(size) : sceneryRect(size);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export const depthOf = (o: FarmObject) => {
@@ -402,8 +420,24 @@ const Ground = memo(function Ground({
       };
     }),
   );
+  const forest = forestRect(size);
   return (
     <>
+      {!sceneUrl && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute"
+          style={{
+            left: forest.x,
+            top: forest.y,
+            width: forest.w,
+            height: forest.h,
+            backgroundImage: `url(${MATA.url})`,
+            backgroundSize: `${SCENERY_W * MATA.w}px ${SCENERY_H * MATA.h}px`,
+            backgroundRepeat: "repeat",
+          }}
+        />
+      )}
       {scenery.imageUrl && (
         <img
           src={sceneUrl ?? scenery.imageUrl}
@@ -712,17 +746,23 @@ export function IsoMap({
   const samplesRef = useRef<{ t: number; x: number; y: number }[]>([]);
   const zoomGoal = useRef<{ z: number; px: number; py: number } | null>(null);
 
-  /** Menor zoom permitido: no mapa animado, o cenário tem de cobrir a tela toda. */
+  // Com a mata em volta, a câmera pode se afastar mais; nos temas com cenário próprio, não.
+  const forestRef = useRef(!looks.theme?.scene);
+  forestRef.current = !looks.theme?.scene;
+  /** Menor zoom permitido: no mapa animado, o cenário (ou a mata) tem de cobrir a tela toda. */
   const minZoom = useCallback(() => {
     const { w, h } = sizeRef.current;
     if (!smoothRef.current || w === 0) return MIN_Z;
-    return Math.min(MAX_Z, Math.max(MIN_Z, coverZoom(sceneryRect(centerRef.current.size), w, h)));
+    return Math.min(
+      MAX_Z,
+      Math.max(MIN_Z, coverZoom(coverRectOf(centerRef.current.size, forestRef.current), w, h)),
+    );
   }, []);
   /** Limites da câmera: o terreno à vista e a borda do cenário sempre fora da tela. */
   const rangeAt = useCallback((z: number) => {
     const { w, h } = sizeRef.current;
     const size = centerRef.current.size;
-    const cover = coverRange(sceneryRect(size), z, w, h);
+    const cover = coverRange(coverRectOf(size, forestRef.current), z, w, h);
     return { all: withinScenery(viewRange(size, z, w, h), cover), cover };
   }, []);
 
@@ -1131,12 +1171,12 @@ export function IsoMap({
   return (
     <div ref={containerRef} className="absolute inset-0 overflow-hidden">
       {/*
-        Atrás do cenário, a mesma grama dele, em cor lisa (nada desfocado). No mapa animado
-        a câmera não deixa a borda do cenário aparecer; isto só cobre o instante de abrir a tela.
+        Atrás de tudo, a cor média da mata (nada desfocado). No mapa animado
+        a mata cobre a tela; isto só aparece no instante de abrir a tela.
       */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[#8db646]"
+        className="pointer-events-none absolute inset-0 bg-[#6c893b]"
         style={looks.theme && !looks.theme.scene ? { filter: looks.theme.filter } : undefined}
       />
       {engine === "phaser" && (
