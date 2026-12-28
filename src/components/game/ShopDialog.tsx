@@ -107,7 +107,7 @@ interface Card {
 function useColumns() {
   const [cols, setCols] = useState(5);
   useEffect(() => {
-    const update = () => setCols(window.innerWidth < 420 ? 2 : window.innerWidth < 640 ? 3 : 5);
+    const update = () => setCols(window.innerWidth < 360 ? 2 : window.innerWidth < 640 ? 3 : 5);
     update();
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
@@ -119,14 +119,14 @@ function ItemCard({ card, state }: { card: Card; state: GameState }) {
   const locked = state.level < card.level;
   const missing = card.cost - state.coins;
   return (
-    <li className="flex min-w-0 flex-col items-center rounded-[18px] border-2 border-[#e2c88f] bg-[#fdf3d8] px-1.5 pb-2 pt-1.5 text-center text-[#3b2610] shadow-[0_3px_0_rgba(60,35,10,0.45)]">
-      <h3 className="w-full truncate font-display text-sm font-black leading-tight sm:text-base">
+    <li className="flex min-w-0 flex-col items-center rounded-2xl border-2 border-[#e2c88f] bg-[#fdf3d8] px-1 pb-1.5 pt-1 text-center text-[#3b2610] shadow-[0_3px_0_rgba(60,35,10,0.45)] sm:rounded-[18px] sm:px-1.5 sm:pb-2 sm:pt-1.5">
+      <h3 className="w-full truncate font-display text-[13px] font-black leading-tight sm:text-base">
         {card.name}
       </h3>
-      <div className="flex h-16 w-full items-end justify-center overflow-hidden sm:h-20">
+      <div className="flex h-12 w-full items-end justify-center overflow-hidden sm:h-20">
         <div className={locked ? "grayscale" : ""}>{card.preview}</div>
       </div>
-      <div className="min-h-[2.4rem] text-[11px] font-bold leading-tight sm:text-xs">
+      <div className="min-h-[2rem] text-[10px] font-bold leading-tight sm:min-h-[2.4rem] sm:text-xs">
         {(card.xp !== undefined || card.time !== undefined) && (
           <p className="flex items-center justify-center gap-1.5">
             {card.xp !== undefined && <span>XP: {card.xp}</span>}
@@ -154,8 +154,8 @@ function ItemCard({ card, state }: { card: Card; state: GameState }) {
               {card.priceLabel}
             </div>
           ) : (
-            <div className="mt-0.5 flex items-center gap-1 font-display text-lg font-black">
-              <CoinIcon className="size-5" />
+            <div className="mt-0.5 flex items-center gap-1 font-display text-base font-black sm:text-lg">
+              <CoinIcon className="size-4 sm:size-5" />
               {card.cost.toLocaleString("pt-BR")}
             </div>
           )}
@@ -274,7 +274,9 @@ export function ShopDialog({
   specials,
 }: Props) {
   const cols = useColumns();
-  const perPage = cols * 2;
+  /** No celular a loja rola para baixo, sem páginas nem setas por cima dos cards. */
+  const scroll = cols < 5;
+  const perPage = scroll ? 999 : cols * 2;
   const [filter, setFilter] = useState("Todos");
   const [page, setPage] = useState(0);
   useEffect(() => {
@@ -427,7 +429,7 @@ export function ShopDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] max-w-4xl overflow-y-auto rounded-3xl [&>button:last-child]:hidden border-[5px] border-[#4e2f12] p-2 pt-3 shadow-2xl sm:p-4 [background:repeating-linear-gradient(0deg,#9a6232_0px,#9a6232_34px,#86532a_34px,#86532a_36px),#9a6232]">
+      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] max-w-4xl grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden rounded-3xl [&>button:last-child]:hidden border-[5px] border-[#4e2f12] p-2 pt-3 shadow-2xl sm:p-4 [background:repeating-linear-gradient(0deg,#9a6232_0px,#9a6232_34px,#86532a_34px,#86532a_36px),#9a6232]">
         <DialogTitle className="sr-only">Loja do Sítio</DialogTitle>
         <DialogDescription className="sr-only">
           {plantMode
@@ -463,9 +465,10 @@ export function ShopDialog({
           </div>
         )}
 
-        <div className="relative mt-2 px-6 sm:px-10">
+        <div className={`relative mt-2 ${scroll ? "" : "px-6 sm:px-10"}`}>
           <button
             type="button"
+            hidden={scroll}
             aria-label="Página anterior"
             disabled={current === 0}
             onClick={() => setPage(current - 1)}
@@ -479,7 +482,7 @@ export function ShopDialog({
             </p>
           ) : (
             <ul
-              className="grid gap-2 sm:gap-3"
+              className="grid gap-1.5 sm:gap-3"
               style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
             >
               {shown.map((c) => (
@@ -489,6 +492,7 @@ export function ShopDialog({
           )}
           <button
             type="button"
+            hidden={scroll}
             aria-label="Próxima página"
             disabled={current >= pages - 1}
             onClick={() => setPage(current + 1)}
