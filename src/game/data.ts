@@ -169,7 +169,15 @@ export const GOLDEN_CHANCE = 0.04;
 export const GOLDEN_MULTIPLIER = 3;
 
 export type CropId =
-  "trigo" | "morango" | "milho" | "cenoura" | "tomate" | "abobora" | "girassol" | "melancia";
+  | "espinafre"
+  | "trigo"
+  | "morango"
+  | "milho"
+  | "cenoura"
+  | "tomate"
+  | "abobora"
+  | "girassol"
+  | "melancia";
 export type StructureId = BaseStructureId | TreeId | AnimalId | BuildingId | DecorId;
 
 // Itens novos (folhas de arte de 27/12/2026), com preços, tempos e níveis do catálogo do Guilherme.
@@ -254,6 +262,16 @@ const HOUR = 3_600_000;
 
 /** Tempos do guia de colheitas do Guilherme (28/12/2026): toda plantação é de horas. */
 export const CROPS: Record<CropId, CropDef> = {
+  // Semente rápida do começo (28/12/2026): rende pouco, mas murcha em 5 minutos se não colher.
+  espinafre: {
+    id: "espinafre",
+    name: "Espinafre",
+    growMs: 5 * 60_000,
+    cost: 5,
+    coins: 14,
+    xp: 2,
+    level: 1,
+  },
   trigo: { id: "trigo", name: "Trigo", growMs: 8 * HOUR, cost: 10, coins: 40, xp: 5, level: 1 },
   morango: {
     id: "morango",
@@ -312,6 +330,7 @@ export const CROPS: Record<CropId, CropDef> = {
   },
 };
 export const CROP_ORDER: CropId[] = [
+  "espinafre",
   "trigo",
   "morango",
   "milho",

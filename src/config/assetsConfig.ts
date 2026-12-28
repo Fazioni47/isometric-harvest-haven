@@ -44,6 +44,7 @@ export interface AssetDef {
 }
 
 export type CropAssetId =
+  | "espinafre"
   | "trigo"
   | "morango"
   | "milho"
@@ -122,6 +123,12 @@ export const ASSETS: Record<AssetKey, AssetDef> = {
   terra_arada: { imageUrl: img("terra_arada"), fallbackEmoji: "🟫", scale: 1, offsetY: 0 },
   // Fundo do cenário (scale = largura em múltiplos do losango do mapa inteiro)
   fundo: { imageUrl: img("fundo"), fallbackEmoji: "🌳", scale: 1, offsetY: 0 },
+
+  // espinafre (28/12/2026): semente e broto aproveitam desenhos prontos
+  espinafre_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  espinafre_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  espinafre_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  espinafre_4: { imageUrl: null, fallbackEmoji: "🥬", scale: 0.7, offsetY: -10 },
 
   // trigo
   trigo_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
@@ -205,6 +212,9 @@ export const ASSETS: Record<AssetKey, AssetDef> = {
 const NEW_ART_FOR: Partial<Record<AssetKey, NewArtName>> = {
   grama: "grama",
   terra_arada: "terra_arada",
+  espinafre_2: "planta_broto",
+  espinafre_3: "planta_espinafre_c",
+  espinafre_4: "planta_espinafre_d",
   trigo_2: "planta_trigo_a",
   trigo_3: "planta_trigo_b",
   trigo_4: "planta_trigo_c",

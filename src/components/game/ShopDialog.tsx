@@ -76,7 +76,7 @@ const VEHICLES: StructureId[] = ["trator", "semeadeira", "colheitadeira"];
 const CROP_GROUPS: Record<string, CropId[]> = {
   Grãos: ["trigo", "milho"],
   Frutas: ["morango", "melancia"],
-  Vegetais: ["cenoura", "tomate", "abobora"],
+  Vegetais: ["espinafre", "cenoura", "tomate", "abobora"],
   Flores: ["girassol"],
 };
 const ANIMAL_GROUPS: Record<string, (id: StructureId) => boolean> = {

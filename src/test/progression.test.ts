@@ -97,7 +97,13 @@ describe("pedidos dos vizinhos", () => {
     const order = s.orders[0];
     if (!order) throw new Error("sem pedido");
     expect(deliverOrder(s, order.id).ok).toBe(false);
-    for (let i = 0; i < 12; i++) s = must(harvest(s, `o${i}`, T)).state;
+    // Um canteiro pronto para cada colheita que o pedido pede.
+    const crops = order.items.flatMap((i) => Array.from({ length: i.need }, () => i.crop));
+    s = {
+      ...s,
+      objects: crops.map((crop, i) => ({ ...plot(i), crop, plantedAt: T - CROPS[crop].growMs })),
+    };
+    for (let i = 0; i < crops.length; i++) s = must(harvest(s, `o${i}`, T)).state;
     const res = must(deliverOrder(s, order.id));
     expect(res.coins).toBe(order.coins);
     expect(res.state.orders).toHaveLength(VISIBLE_ORDERS);

@@ -48,6 +48,7 @@ export function worldFx(prev: GameState | null, next: GameState): WorldFx[] {
 
 /** Cor das folhinhas e brilhos de cada colheita. */
 export const CROP_FX_COLOR: Record<CropId, number> = {
+  espinafre: 0x4caf50,
   trigo: 0xf2c94c,
   morango: 0xe5484d,
   milho: 0xf7d154,
