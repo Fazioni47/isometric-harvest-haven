@@ -1,11 +1,15 @@
 import { preloadMasks, spriteAt, type SpriteRect } from "./spriteHit";
 import {
   clampView,
+  coverRange,
+  coverZoom,
   momentumStep,
   releaseVelocity,
   rubberView,
   viewRange,
+  withinScenery,
   zoomStep,
+  type Rect,
 } from "@/game/camera";
 import {
   Component,
@@ -136,6 +140,22 @@ const EARTH = 22;
 export const sceneryW = (size: number) => (size * TILE_W) / 0.95;
 export const sceneryH = (size: number) => (sceneryW(size) * 1152) / 864;
 export const SCENERY_CENTER = { x: 0.5, y: 556 / 1152 };
+/**
+ * Onde o cenário pintado fica no mapa, com uma folga nas bordas: a câmera nunca deixa a borda
+ * (cortada e serrilhada) da imagem entrar na tela.
+ */
+export function sceneryRect(size: number): Rect {
+  const c = farmCenter(size);
+  const w = sceneryW(size);
+  const h = sceneryH(size);
+  const m = 0.005;
+  return {
+    x: c.x - w * SCENERY_CENTER.x + w * m,
+    y: c.y - h * SCENERY_CENTER.y + ASSETS.fundo.offsetY + h * m,
+    w: w * (1 - 2 * m),
+    h: h * (1 - 2 * m),
+  };
+}
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
 export const depthOf = (o: FarmObject) => {
@@ -692,34 +712,59 @@ export function IsoMap({
   const samplesRef = useRef<{ t: number; x: number; y: number }[]>([]);
   const zoomGoal = useRef<{ z: number; px: number; py: number } | null>(null);
 
-  const setView = useCallback((v: View, mode: "hard" | "elastic" | "free" = "hard") => {
+  /** Menor zoom permitido: no mapa animado, o cenário tem de cobrir a tela toda. */
+  const minZoom = useCallback(() => {
     const { w, h } = sizeRef.current;
-    const z = clamp(v.z, MIN_Z, MAX_Z);
-    if (smoothRef.current) {
-      const r = viewRange(centerRef.current.size, z, w, h);
-      const at = { ...v, z };
-      const next = mode === "free" ? at : mode === "elastic" ? rubberView(at, r) : clampView(at, r);
+    if (!smoothRef.current || w === 0) return MIN_Z;
+    return Math.min(MAX_Z, Math.max(MIN_Z, coverZoom(sceneryRect(centerRef.current.size), w, h)));
+  }, []);
+  /** Limites da câmera: o terreno à vista e a borda do cenário sempre fora da tela. */
+  const rangeAt = useCallback((z: number) => {
+    const { w, h } = sizeRef.current;
+    const size = centerRef.current.size;
+    const cover = coverRange(sceneryRect(size), z, w, h);
+    return { all: withinScenery(viewRange(size, z, w, h), cover), cover };
+  }, []);
+
+  const setView = useCallback(
+    (v: View, mode: "hard" | "elastic" | "free" = "hard") => {
+      const { w, h } = sizeRef.current;
+      const z = clamp(v.z, minZoom(), MAX_Z);
+      if (smoothRef.current) {
+        const { all: r, cover } = rangeAt(z);
+        const at = { ...v, z };
+        // O elástico e o embalo podem passar do limite do terreno, mas nunca da borda do cenário.
+        const next = clampView(
+          mode === "free" ? at : mode === "elastic" ? rubberView(at, r) : clampView(at, r),
+          cover,
+        );
+        viewRef.current = next;
+        setViewState(next);
+        return;
+      }
+      // O centro do mapa nunca sai da tela.
+      const c = centerRef.current;
+      const cx = clamp(v.x + z * c.x, 0, w);
+      const cy = clamp(v.y + z * c.y, 0, h);
+      const next = { x: cx - z * c.x, y: cy - z * c.y, z };
       viewRef.current = next;
       setViewState(next);
-      return;
-    }
-    // O centro do mapa nunca sai da tela.
-    const c = centerRef.current;
-    const cx = clamp(v.x + z * c.x, 0, w);
-    const cy = clamp(v.y + z * c.y, 0, h);
-    const next = { x: cx - z * c.x, y: cy - z * c.y, z };
-    viewRef.current = next;
-    setViewState(next);
-  }, []);
+    },
+    [minZoom, rangeAt],
+  );
 
   const fit = useCallback(() => {
     const { w, h } = sizeRef.current;
     // O enquadramento foi pensado para 12x12; terrenos maiores aparecem um pouco mais de longe.
     const k = centerRef.current.size / 12;
-    const z = clamp(Math.min(w / (1280 * k), (h - 230) / (640 * k)), FIT_MIN_Z / k, 1.15);
+    const z = clamp(
+      Math.min(w / (1280 * k), (h - 230) / (640 * k)),
+      Math.max(FIT_MIN_Z / k, minZoom()),
+      Math.max(1.15, minZoom()),
+    );
     const c = centerRef.current;
     setView({ x: w / 2 - z * c.x, y: h / 2 - z * c.y + 6, z });
-  }, [setView]);
+  }, [minZoom, setView]);
 
   // Ao comprar uma expansão, reenquadra o terreno maior.
   const lastSize = useRef(state.size);
@@ -732,11 +777,11 @@ export function IsoMap({
   const zoomAt = useCallback(
     (px: number, py: number, nextZ: number) => {
       const v = viewRef.current;
-      const z = clamp(nextZ, MIN_Z, MAX_Z);
+      const z = clamp(nextZ, minZoom(), MAX_Z);
       const k = z / v.z;
       setView({ x: px - (px - v.x) * k, y: py - (py - v.y) * k, z });
     },
-    [setView],
+    [minZoom, setView],
   );
 
   const stopCamera = useCallback(() => {
@@ -772,7 +817,7 @@ export function IsoMap({
   const zoomTo = useCallback(
     (px: number, py: number, nextZ: number) => {
       if (!smoothRef.current) return zoomAt(px, py, nextZ);
-      const z = clamp(nextZ, MIN_Z, MAX_Z);
+      const z = clamp(nextZ, minZoom(), MAX_Z);
       const running = zoomGoal.current !== null;
       zoomGoal.current = { z, px, py };
       if (running) return;
@@ -785,7 +830,7 @@ export function IsoMap({
         return res.done;
       });
     },
-    [runCamera, setView, zoomAt],
+    [minZoom, runCamera, setView, zoomAt],
   );
 
   /** Depois de soltar o dedo: embalo, e o elástico puxa o mapa de volta para dentro. */
@@ -794,14 +839,13 @@ export function IsoMap({
     const speed = Math.hypot(vel.vx, vel.vy);
     if (speed > 3) vel = { vx: (vel.vx / speed) * 3, vy: (vel.vy / speed) * 3 };
     runCamera((dt) => {
-      const { w, h } = sizeRef.current;
       const v = viewRef.current;
-      const res = momentumStep(v, vel, dt, viewRange(centerRef.current.size, v.z, w, h));
+      const res = momentumStep(v, vel, dt, rangeAt(v.z).all);
       vel = res.vel;
       setView(res.view, res.done ? "hard" : "free");
       return res.done;
     });
-  }, [runCamera, setView]);
+  }, [rangeAt, runCamera, setView]);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -1086,20 +1130,15 @@ export function IsoMap({
 
   return (
     <div ref={containerRef} className="absolute inset-0 overflow-hidden">
-      {/* Mesma paisagem, desfocada, preenche a tela além das bordas do cenário. */}
-      {ASSETS.fundo.imageUrl && (
-        <img
-          src={looks.theme?.scene ?? ASSETS.fundo.imageUrl}
-          alt=""
-          draggable={false}
-          className="scenery-backdrop pointer-events-none absolute inset-0 size-full select-none object-cover"
-          style={
-            looks.theme && !looks.theme.scene
-              ? { filter: `blur(28px) saturate(0.9) brightness(0.8) ${looks.theme.filter}` }
-              : undefined
-          }
-        />
-      )}
+      {/*
+        Atrás do cenário, a mesma grama dele, em cor lisa (nada desfocado). No mapa animado
+        a câmera não deixa a borda do cenário aparecer; isto só cobre o instante de abrir a tela.
+      */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[#8db646]"
+        style={looks.theme && !looks.theme.scene ? { filter: looks.theme.filter } : undefined}
+      />
       {engine === "phaser" && (
         <EngineGuard onError={onEngineError}>
           <Suspense fallback={null}>

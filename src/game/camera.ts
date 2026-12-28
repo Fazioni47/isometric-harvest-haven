@@ -40,6 +40,45 @@ export function viewRange(size: number, z: number, w: number, h: number): Range 
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/** Retângulo do cenário pintado, em coordenadas do mapa. */
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Menor zoom em que o cenário ainda cobre a tela inteira (sem aparecer a borda dele). */
+export function coverZoom(rect: Rect, w: number, h: number): number {
+  return Math.max(w / rect.w, h / rect.h);
+}
+
+/** Até onde a câmera pode ir sem que a borda do cenário entre na tela. */
+export function coverRange(rect: Rect, z: number, w: number, h: number): Range {
+  let minX = w - z * (rect.x + rect.w);
+  let maxX = -z * rect.x;
+  let minY = h - z * (rect.y + rect.h);
+  let maxY = -z * rect.y;
+  if (minX > maxX) minX = maxX = (minX + maxX) / 2;
+  if (minY > maxY) minY = maxY = (minY + maxY) / 2;
+  return { minX, maxX, minY, maxY };
+}
+
+/**
+ * Junta os limites do terreno com os do cenário: onde os dois se cruzam, vale o cruzamento; se
+ * não se cruzam num eixo, vale o do cenário, porque a borda dele nunca pode aparecer.
+ */
+export function withinScenery(terrain: Range, cover: Range): Range {
+  const axis = (a0: number, a1: number, b0: number, b1: number): [number, number] => {
+    const lo = Math.max(a0, b0);
+    const hi = Math.min(a1, b1);
+    return lo <= hi ? [lo, hi] : [b0, b1];
+  };
+  const [minX, maxX] = axis(terrain.minX, terrain.maxX, cover.minX, cover.maxX);
+  const [minY, maxY] = axis(terrain.minY, terrain.maxY, cover.minY, cover.maxY);
+  return { minX, maxX, minY, maxY };
+}
+
 /** Prende a câmera dentro dos limites. */
 export function clampView(v: View, r: Range): View {
   return { x: clamp(v.x, r.minX, r.maxX), y: clamp(v.y, r.minY, r.maxY), z: v.z };

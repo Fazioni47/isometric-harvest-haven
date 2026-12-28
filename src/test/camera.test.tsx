@@ -2,13 +2,16 @@ import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render } from "@testing-library/react";
 import {
   clampView,
+  coverRange,
+  coverZoom,
   momentumStep,
   releaseVelocity,
   rubber,
   viewRange,
+  withinScenery,
   zoomStep,
 } from "@/game/camera";
-import { IsoMap } from "@/components/game/IsoMap";
+import { IsoMap, sceneryRect } from "@/components/game/IsoMap";
 import { farmCenter } from "@/game/iso";
 import { newGame } from "@/game/logic";
 
@@ -100,6 +103,21 @@ vi.mock("@/components/game/PhaserWorld", () => ({
 }));
 
 describe("arrastar no /sitio-beta", () => {
+  it("a borda do cenário nunca entra na tela do celular", () => {
+    const rect = sceneryRect(12);
+    const z = coverZoom(rect, 390, 844);
+    for (const zz of [z, z * 1.5, 2]) {
+      const r = coverRange(rect, zz, 390, 844);
+      for (const x of [r.minX, r.maxX])
+        for (const y of [r.minY, r.maxY]) {
+          expect(x + zz * rect.x).toBeLessThanOrEqual(0.001);
+          expect(x + zz * (rect.x + rect.w)).toBeGreaterThanOrEqual(390 - 0.001);
+          expect(y + zz * rect.y).toBeLessThanOrEqual(0.001);
+          expect(y + zz * (rect.y + rect.h)).toBeGreaterThanOrEqual(844 - 0.001);
+        }
+    }
+  });
+
   it("jogar o mapa para longe não perde a fazenda de vista", async () => {
     vi.stubGlobal("ResizeObserver", RO);
     vi.stubGlobal("PointerEvent", FakePointer);
@@ -134,10 +152,12 @@ describe("arrastar no /sitio-beta", () => {
     fireEvent.pointerDown(mapa, { pointerId: 1, clientX: 10, clientY: 10 });
     for (let i = 1; i <= 20; i++)
       fireEvent.pointerMove(mapa, { pointerId: 1, clientX: 10 + i * 300, clientY: 10 });
-    // No meio do arrasto o mapa passa da borda só um pouco (elástico).
-    const r = viewRange(state.size, views.at(-1)!.z, 390, 844);
-    expect(views.at(-1)!.x).toBeGreaterThan(r.maxX);
-    expect(views.at(-1)!.x - r.maxX).toBeLessThan(90);
+    // No meio do arrasto o mapa vai até o limite, mas a borda do cenário nunca entra na tela.
+    const z = views.at(-1)!.z;
+    const cover = coverRange(sceneryRect(state.size), z, 390, 844);
+    const r = withinScenery(viewRange(state.size, z, 390, 844), cover);
+    expect(views.at(-1)!.x).toBeLessThanOrEqual(cover.maxX + 0.5);
+    expect(z).toBeGreaterThanOrEqual(coverZoom(sceneryRect(state.size), 390, 844) - 1e-9);
     fireEvent.pointerUp(mapa, { pointerId: 1, clientX: 6010, clientY: 10 });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0));
