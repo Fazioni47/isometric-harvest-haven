@@ -16,5 +16,13 @@ export const HUD_ART = {
   mudo: "/sitio-arte/hud/mudo.webp",
   config: "/sitio-arte/hud/config.webp",
   bandeira: "/sitio-arte/hud/bandeira.webp",
+  botaoVerde: "/sitio-arte/hud/botao_verde.webp",
+  botaoAzul: "/sitio-arte/hud/botao_azul.webp",
+  botaoLoja: "/sitio-arte/hud/botao_loja.webp",
+  selo: "/sitio-arte/hud/selo.webp",
+  mais: "/sitio-arte/hud/mais.webp",
+  menos: "/sitio-arte/hud/menos.webp",
+  expandir: "/sitio-arte/hud/expandir.webp",
+  olho: "/sitio-arte/hud/olho.webp",
 } as const;
 export type HudArt = keyof typeof HUD_ART;

@@ -18,7 +18,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Eye, EyeOff, LocateFixed, Maximize2, Minus, Plus } from "lucide-react";
+import { LocateFixed, Minus, Plus } from "lucide-react";
+import { HUD_ART } from "./hudArt";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { STRUCTURES, type StructureId } from "@/game/data";
 import { extrasOf, itemFxOn, produceOf } from "@/game/fx";
@@ -620,6 +621,24 @@ function PlotGround({ obj, ready, soil }: { obj: FarmObject; ready: boolean; soi
     </g>
   );
 }
+
+const ART_MAIS = (
+  <img src={HUD_ART.mais} alt="" draggable={false} className="size-6 object-contain sm:size-7" />
+);
+const ART_MENOS = (
+  <img src={HUD_ART.menos} alt="" draggable={false} className="size-6 object-contain sm:size-7" />
+);
+const ART_EXPANDIR = (
+  <img
+    src={HUD_ART.expandir}
+    alt=""
+    draggable={false}
+    className="size-6 object-contain sm:size-7"
+  />
+);
+const ART_OLHO = (
+  <img src={HUD_ART.olho} alt="" draggable={false} className="size-6 object-contain sm:size-7" />
+);
 
 export function IsoMap({
   state,
@@ -1423,16 +1442,24 @@ export function IsoMap({
 
       <div className="absolute bottom-[calc(104px+env(safe-area-inset-bottom))] right-2 z-20 flex flex-row gap-1.5 sm:bottom-[148px] sm:right-4">
         {[
-          { label: "Aproximar", icon: <Plus className="size-5" />, run: () => zoomButton(1.25) },
-          { label: "Afastar", icon: <Minus className="size-5" />, run: () => zoomButton(0.8) },
+          {
+            label: "Aproximar",
+            icon: classicHud ? ART_MAIS : <Plus className="size-5" />,
+            run: () => zoomButton(1.25),
+          },
+          {
+            label: "Afastar",
+            icon: classicHud ? ART_MENOS : <Minus className="size-5" />,
+            run: () => zoomButton(0.8),
+          },
           classicHud
-            ? { label: "Ver o sítio inteiro", icon: <Maximize2 className="size-5" />, run: fit }
+            ? { label: "Ver o sítio inteiro", icon: ART_EXPANDIR, run: fit }
             : { label: "Centralizar mapa", icon: <LocateFixed className="size-5" />, run: fit },
           ...(classicHud && onToggleHud
             ? [
                 {
                   label: hudHidden ? "Mostrar os botões" : "Esconder os botões para ver o sítio",
-                  icon: hudHidden ? <Eye className="size-5" /> : <EyeOff className="size-5" />,
+                  icon: <span className={hudHidden ? "" : "opacity-90"}>{ART_OLHO}</span>,
                   run: onToggleHud,
                 },
               ]
@@ -1444,13 +1471,20 @@ export function IsoMap({
             aria-label={b.label}
             title={b.label}
             onClick={b.run}
+            style={classicHud ? { backgroundImage: `url(${HUD_ART.botaoAzul})` } : undefined}
             className={
               classicHud
-                ? "relative flex size-9 items-center justify-center overflow-hidden rounded-xl border-2 border-[#bfe6ff] bg-gradient-to-b from-[#6cc4ff] via-[#2f8ae6] to-[#1659b8] text-white shadow-[0_0_0_2px_#0d3f7a,inset_0_-2px_0_rgba(0,0,0,0.2),0_3px_0_2px_#0a2e5a] transition-transform [filter:drop-shadow(0_1px_0_rgba(0,0,0,0.3))] before:absolute before:inset-x-1 before:top-0.5 before:h-1/2 before:rounded-lg before:bg-gradient-to-b before:from-white/60 before:to-white/0 hover:scale-105 active:scale-95 sm:size-10"
+                ? "relative flex size-9 items-center justify-center rounded-[30%] bg-[length:100%_100%] bg-no-repeat drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] transition-transform hover:scale-105 active:scale-95 sm:size-11"
                 : "glossy flex size-10 items-center justify-center rounded-xl border-2 border-bar-deep bg-bar text-bar-foreground transition-transform hover:scale-105 active:scale-95"
             }
           >
-            <span className="relative drop-shadow-[0_1px_0_rgba(0,0,0,0.45)]">{b.icon}</span>
+            <span
+              className={
+                classicHud ? "relative" : "relative drop-shadow-[0_1px_0_rgba(0,0,0,0.45)]"
+              }
+            >
+              {b.icon}
+            </span>
           </button>
         ))}
       </div>

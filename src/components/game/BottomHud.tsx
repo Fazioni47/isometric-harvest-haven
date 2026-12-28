@@ -1,4 +1,4 @@
-import { ArrowUp, Lock } from "lucide-react";
+import { Lock } from "lucide-react";
 import { HUD_ART, type HudArt } from "./hudArt";
 import { useState, type ReactNode } from "react";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
@@ -51,20 +51,16 @@ const GREEN =
 
 /** Botão verde quadrado e brilhante do visual clássico (o brilho de cima vem de um span). */
 const GREEN_CLASSIC =
-  "relative flex size-11 items-center justify-center rounded-xl border-2 border-[#d9f8b0] bg-gradient-to-b from-[#9fe85c] via-[#4fb026] to-[#2c7e12] shadow-[0_0_0_2px_#1f5a0c,inset_0_-3px_0_rgba(0,0,0,0.22),0_3px_0_2px_#174d08] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 sm:size-14";
+  "relative flex size-12 items-center justify-center rounded-[30%] bg-[length:100%_100%] bg-no-repeat drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 sm:size-[60px]";
+const GREEN_BG = { backgroundImage: `url(${HUD_ART.botaoVerde})` };
 /** Selinho branco com seta para cima, no canto das ferramentas. */
 const UP_BADGE = (
-  <span
+  <img
+    src={HUD_ART.selo}
+    alt=""
     aria-hidden="true"
-    className="absolute right-0.5 top-0.5 z-10 flex size-3.5 items-center justify-center rounded-full border border-white/80 bg-[#1f4f0b] text-white shadow sm:size-4"
-  >
-    <ArrowUp className="size-2.5 sm:size-3" strokeWidth={4} />
-  </span>
-);
-const GLOSS = (
-  <span
-    aria-hidden="true"
-    className="pointer-events-none absolute inset-x-1 top-0.5 h-1/2 rounded-lg bg-gradient-to-b from-white/60 to-white/0"
+    draggable={false}
+    className="absolute right-0.5 top-0.5 z-10 size-4 sm:size-5"
   />
 );
 
@@ -100,8 +96,8 @@ export function BottomHud(props: Props) {
       aria-pressed={on}
       onClick={onClick}
       className={`${greenCls} ${ring(on, nudge)}`}
+      style={classic ? GREEN_BG : undefined}
     >
-      {classic && GLOSS}
       <span className="relative">{icon}</span>
       {extra ?? (classic && badge ? UP_BADGE : null)}
     </button>
@@ -116,7 +112,7 @@ export function BottomHud(props: Props) {
         draggable={false}
         className={
           cls === ICON
-            ? "size-9 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] sm:size-12"
+            ? "size-10 object-contain drop-shadow-[0_1px_0_rgba(0,0,0,0.35)] sm:size-[52px]"
             : cls
         }
       />
@@ -185,13 +181,15 @@ export function BottomHud(props: Props) {
             type="button"
             title="Abrir a loja (6)"
             onClick={props.onShop}
-            className={`pointer-events-auto relative flex h-[84px] w-16 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border-[3px] transition-transform hover:-translate-y-0.5 sm:h-[118px] sm:w-24 ${classic ? "border-[#d9f8b0] bg-gradient-to-b from-[#9fe85c] via-[#4fb026] to-[#2c7e12] shadow-[0_0_0_2px_#1f5a0c,inset_0_-3px_0_rgba(0,0,0,0.22),0_3px_0_2px_#174d08]" : "border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] shadow-[inset_0_0_0_2px_#f9e9c0,0_3px_0_#4d2f10]"} ${props.shopOpen ? "ring-4 ring-accent" : ""}`}
+            style={classic ? { backgroundImage: `url(${HUD_ART.botaoLoja})` } : undefined}
+            className={`pointer-events-auto relative flex shrink-0 flex-col items-center justify-center gap-0.5 transition-transform hover:-translate-y-0.5 ${classic ? "h-[100px] w-[74px] rounded-[22%] sm:h-[126px] sm:w-24" : "h-[84px] w-16 overflow-hidden rounded-xl border-[3px] sm:h-[118px] sm:w-24"} ${classic ? "border-0 bg-[length:100%_100%] bg-no-repeat drop-shadow-[0_2px_0_rgba(0,0,0,0.35)]" : "border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] shadow-[inset_0_0_0_2px_#f9e9c0,0_3px_0_#4d2f10]"} ${props.shopOpen ? "ring-4 ring-accent" : ""}`}
           >
-            {classic && GLOSS}
             {icon(
               "carrinho_mao",
               "loja",
-              "relative size-11 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] sm:size-16",
+              classic
+                ? "relative size-14 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] sm:size-[76px]"
+                : "relative size-11 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] sm:size-16",
             )}
             <span
               className={`relative font-display text-sm font-black tracking-wide sm:text-lg ${classic ? "hud-text text-white" : "text-black"}`}
