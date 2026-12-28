@@ -16,6 +16,9 @@ interface Props {
   /** Aberto pelo botão de Missões aqui em cima ou pela medalha da grade verde. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Aba aberta, quando quem chama escolhe (o celeiro abre direto em Pedidos). */
+  tab?: "missoes" | "pedidos";
+  onTabChange?: (tab: "missoes" | "pedidos") => void;
 }
 
 export function MissionsPanel({
@@ -26,9 +29,13 @@ export function MissionsPanel({
   onSell,
   open,
   onOpenChange,
+  tab: tabProp,
+  onTabChange,
 }: Props) {
   const setOpen = (fn: (o: boolean) => boolean) => onOpenChange(fn(open));
-  const [tab, setTab] = useState<"missoes" | "pedidos">("missoes");
+  const [tabLocal, setTabLocal] = useState<"missoes" | "pedidos">("missoes");
+  const tab = tabProp ?? tabLocal;
+  const setTab = onTabChange ?? setTabLocal;
 
   const active = MISSIONS.filter((m) => !state.claimed.includes(m.id)).slice(0, VISIBLE_MISSIONS);
   const ready = active.filter((m) => m.progress(state.stats) >= m.goal).length;

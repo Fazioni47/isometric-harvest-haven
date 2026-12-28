@@ -193,6 +193,7 @@ export function FarmGame({
   /** Galinheiro ou Estábulo com a janela de gestão aberta. */
   const [shelterId, setShelterId] = useState<string | null>(null);
   const [missionsOpen, setMissionsOpen] = useState(false);
+  const [missionsTab, setMissionsTab] = useState<"missoes" | "pedidos">("missoes");
   useEffect(() => setMissionsOpen(window.innerWidth >= 768), []);
   const [saveFailed, setSaveFailed] = useState(false);
 
@@ -1204,6 +1205,8 @@ export function FarmGame({
               onSell={sell}
               open={missionsOpen}
               onOpenChange={setMissionsOpen}
+              tab={missionsTab}
+              onTabChange={setMissionsTab}
             />
           )}
         </TopBar>
@@ -1276,6 +1279,15 @@ export function FarmGame({
           ]}
           missionsOpen={missionsOpen}
           missionsBadge={missionsBadge}
+          ordersBadge={state.orders.filter((o) => orderReady(o, state)).length}
+          onBarn={() => {
+            sfx.click();
+            if (missionsOpen && missionsTab === "pedidos") setMissionsOpen(false);
+            else {
+              setMissionsTab("pedidos");
+              setMissionsOpen(true);
+            }
+          }}
           giftReady={giftReady}
           attention={tutorial && !placing && tutorial.tool !== tool ? tutorial.tool : null}
           onTool={chooseTool}

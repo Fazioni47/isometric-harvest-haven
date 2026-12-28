@@ -26,6 +26,10 @@ interface Props {
   friends: Friend[];
   missionsOpen: boolean;
   missionsBadge: number;
+  /** Pedidos prontos para entregar (selinho do celeiro no visual clássico). */
+  ordersBadge?: number;
+  /** Celeiro do visual clássico: abre os pedidos e a despensa. */
+  onBarn?: () => void;
   giftReady: boolean;
   /** Ferramenta que os primeiros passos pedem para tocar. */
   attention?: Tool | null;
@@ -230,48 +234,98 @@ export function BottomHud(props: Props) {
               undefined,
               true,
             )}
-            {green(
-              "missoes",
-              "Missões",
-              icon("estrela_xp", "missoes"),
-              props.onMissions,
-              props.missionsOpen,
-              false,
-              props.missionsBadge > 0 && (
-                <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full border border-white bg-destructive text-[9px] font-black text-white">
-                  {props.missionsBadge}
-                </span>
-              ),
-            )}
-            {green(
-              "presente",
-              props.giftReady ? "Presente do dia disponível" : "Presente do dia",
-              icon("i_presente", "presente"),
-              props.onGift,
-              false,
-              props.giftReady,
-              props.giftReady && (
-                <span className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-white bg-destructive" />
-              ),
-            )}
-            {green(
-              "mais",
-              "Mover, regador e máquinas",
-              classic && !moreActive
-                ? icon("icone_mover", "bau")
-                : img(
-                    tool in MACHINES
-                      ? (tool as AssetKey)
-                      : tool === "water"
-                        ? "i_regador"
-                        : "icone_mover",
-                    ICON,
+            {classic ? (
+              <>
+                {green(
+                  "mais",
+                  "Mover, regador e máquinas",
+                  classic && !moreActive
+                    ? icon("icone_mover", "bauAberto")
+                    : img(
+                        tool in MACHINES
+                          ? (tool as AssetKey)
+                          : tool === "water"
+                            ? "i_regador"
+                            : "icone_mover",
+                        ICON,
+                      ),
+                  () => setToolsOpen((o) => !o),
+                  moreActive || toolsOpen,
+                  false,
+                  undefined,
+                  true,
+                )}
+                {green(
+                  "presente",
+                  props.giftReady ? "Presente do dia disponível" : "Presente do dia",
+                  icon("i_presente", "presente"),
+                  props.onGift,
+                  false,
+                  props.giftReady,
+                  props.giftReady && (
+                    <span className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-white bg-destructive" />
                   ),
-              () => setToolsOpen((o) => !o),
-              moreActive || toolsOpen,
-              false,
-              undefined,
-              true,
+                )}
+                {green(
+                  "celeiro",
+                  "Celeiro: pedidos e despensa",
+                  icon("celeiro", "celeiro"),
+                  props.onBarn ?? props.onMissions,
+                  false,
+                  false,
+                  (props.ordersBadge ?? 0) > 0 && (
+                    <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full border border-white bg-destructive text-[9px] font-black text-white">
+                      {props.ordersBadge}
+                    </span>
+                  ),
+                )}
+              </>
+            ) : (
+              <>
+                {green(
+                  "missoes",
+                  "Missões",
+                  icon("estrela_xp", "missoes"),
+                  props.onMissions,
+                  props.missionsOpen,
+                  false,
+                  props.missionsBadge > 0 && (
+                    <span className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full border border-white bg-destructive text-[9px] font-black text-white">
+                      {props.missionsBadge}
+                    </span>
+                  ),
+                )}
+                {green(
+                  "presente",
+                  props.giftReady ? "Presente do dia disponível" : "Presente do dia",
+                  icon("i_presente", "presente"),
+                  props.onGift,
+                  false,
+                  props.giftReady,
+                  props.giftReady && (
+                    <span className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-white bg-destructive" />
+                  ),
+                )}
+                {green(
+                  "mais",
+                  "Mover, regador e máquinas",
+                  classic && !moreActive
+                    ? icon("icone_mover", "bauAberto")
+                    : img(
+                        tool in MACHINES
+                          ? (tool as AssetKey)
+                          : tool === "water"
+                            ? "i_regador"
+                            : "icone_mover",
+                        ICON,
+                      ),
+                  () => setToolsOpen((o) => !o),
+                  moreActive || toolsOpen,
+                  false,
+                  undefined,
+                  true,
+                )}
+              </>
             )}
 
             {toolsOpen && (

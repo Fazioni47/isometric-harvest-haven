@@ -6,6 +6,8 @@ export const HUD_ART = {
   missoes: "/sitio-arte/hud/estrela_sorriso.webp",
   presente: "/sitio-arte/hud/presente.webp",
   bau: "/sitio-arte/hud/bau.webp",
+  bauAberto: "/sitio-arte/hud/bau_aberto.webp",
+  celeiro: "/sitio-arte/hud/celeiro.webp",
   loja: "/sitio-arte/hud/loja.webp",
   moeda: "/sitio-arte/hud/moeda.webp",
   notas: "/sitio-arte/hud/notas.webp",
