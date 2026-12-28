@@ -1,3 +1,4 @@
+import { preloadMasks, spriteAt, type SpriteRect } from "./spriteHit";
 import {
   clampView,
   momentumStep,
@@ -793,10 +794,48 @@ export function IsoMap({
     };
   };
 
+  /** Artes das peças no mundo (sem os canteiros), da frente para trás, como o Phaser desenha. */
+  const spriteItems = () =>
+    state.objects
+      .filter((o) => o.kind !== "plot")
+      .sort((a, b) => depthOf(b) - depthOf(a))
+      .flatMap((o) => {
+        const base = assetFor(o, now, state.witherSince);
+        if (!base) return [];
+        const key = (looks.kinds[o.kind]?.art ?? base) as AssetKey;
+        const asset = ASSETS[key];
+        const url = asset?.imageUrl;
+        if (!url) return [];
+        const { w, h } = sizeOf(o.kind);
+        const b = tileTop(o.col + w, o.row + h);
+        const life = alive(o, now);
+        const rect: SpriteRect = {
+          url,
+          cx: b.x,
+          bottom: b.y + asset.offsetY,
+          width: TILE_W * w * asset.scale,
+          flip: life ? life.flip : !!o.flip,
+        };
+        return [{ obj: o, rect }];
+      });
+
+  // Deixa as cópias da transparência prontas antes do primeiro toque.
+  useEffect(() => {
+    if (engine !== "phaser") return;
+    preloadMasks(spriteItems().map((i) => i.rect.url));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine, state.objects, looks]);
+
   const pick = (clientX: number, clientY: number) => {
     const { wx, wy } = toWorld(clientX, clientY);
     const { col, row } = worldToTile(wx, wy);
     const direct = inBounds(col, row, state.size) ? objectAt(state, col, row) : null;
+    if (smoothRef.current && pickSprites) {
+      // No Phaser vale o desenho: o que tem tinta sob o dedo, da frente para trás.
+      const hit = spriteAt(spriteItems(), wx, wy);
+      if (hit.obj) return { col: hit.obj.col, row: hit.obj.row, obj: hit.obj };
+      if (!hit.unknown) return { col, row, obj: direct };
+    }
     if (direct || !pickSprites) return { col, row, obj: direct };
     // Clique no "corpo" de um objeto alto (acima da sua base).
     const tall = state.objects
