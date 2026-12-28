@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssadosRouteImport } from './routes/assados'
 import { Route as BetaRouteImport } from './routes/beta'
 import { Route as FazioniRouteImport } from './routes/fazioni'
+import { Route as KartRouteImport } from './routes/kart'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
@@ -39,6 +40,11 @@ const BetaRoute = BetaRouteImport.update({
 const FazioniRoute = FazioniRouteImport.update({
   id: '/fazioni',
   path: '/fazioni',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const KartRoute = KartRouteImport.update({
+  id: '/kart',
+  path: '/kart',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/assados': typeof AssadosRoute
   '/beta': typeof BetaRoute
   '/fazioni': typeof FazioniRoute
+  '/kart': typeof KartRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/painel': typeof PainelRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/assados': typeof AssadosRoute
   '/beta': typeof BetaRoute
   '/fazioni': typeof FazioniRoute
+  '/kart': typeof KartRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/painel': typeof PainelRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/assados': typeof AssadosRoute
   '/beta': typeof BetaRoute
   '/fazioni': typeof FazioniRoute
+  '/kart': typeof KartRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
   '/painel': typeof PainelRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/assados'
     | '/beta'
     | '/fazioni'
+    | '/kart'
     | '/manifest.webmanifest'
     | '/painel'
     | '/sitemap.xml'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/assados'
     | '/beta'
     | '/fazioni'
+    | '/kart'
     | '/manifest.webmanifest'
     | '/painel'
     | '/sitemap.xml'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/assados'
     | '/beta'
     | '/fazioni'
+    | '/kart'
     | '/manifest.webmanifest'
     | '/painel'
     | '/sitemap.xml'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   AssadosRoute: typeof AssadosRoute
   BetaRoute: typeof BetaRoute
   FazioniRoute: typeof FazioniRoute
+  KartRoute: typeof KartRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
   PainelRoute: typeof PainelRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
@@ -201,6 +214,13 @@ declare module '@tanstack/react-router' {
       path: '/fazioni'
       fullPath: '/fazioni'
       preLoaderRoute: typeof FazioniRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/kart': {
+      id: '/kart'
+      path: '/kart'
+      fullPath: '/kart'
+      preLoaderRoute: typeof KartRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/manifest.webmanifest': {
@@ -260,6 +280,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssadosRoute: AssadosRoute,
   BetaRoute: BetaRoute,
   FazioniRoute: FazioniRoute,
+  KartRoute: KartRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
   PainelRoute: PainelRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,

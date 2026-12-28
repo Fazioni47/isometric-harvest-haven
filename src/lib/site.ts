@@ -14,7 +14,7 @@ export function siteForHost(host: string | null | undefined): Site {
 
 /** Endereços de cada jogo: no endereço de um jogo, os do outro voltam para a tela de entrada. */
 const SITIO_PATHS = ["/sitio", "/sitio-beta", "/beta"];
-const FAZIONI_PATHS = ["/fazioni", "/jogos/fazioni", "/assados"];
+const FAZIONI_PATHS = ["/fazioni", "/jogos/fazioni", "/assados", "/kart"];
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 

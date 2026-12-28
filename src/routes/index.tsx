@@ -17,7 +17,7 @@ const TEXT: Record<Site, { title: string; description: string }> = {
   fazioni: {
     title: "Jogos do Fazioni — Mercado e Assadão e Ninja Assados",
     description:
-      "Toque o dia no Mercado e Assadão Fazioni ou corte os assados que voam da churrasqueira no Ninja Assados. Grátis, no navegador.",
+      "Toque o dia no Mercado e Assadão Fazioni, corte os assados que voam da churrasqueira no Ninja Assados ou corra de kart em volta do mercado. Grátis, no navegador.",
   },
 };
 
@@ -50,7 +50,9 @@ function GamePicker() {
   const both = site === "todos";
   return (
     <main className="fixed inset-0 overflow-y-auto overscroll-contain bg-gradient-to-b from-sky-300 via-sky-200 to-lime-200">
-      <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col items-center justify-center gap-5 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.5rem))] sm:gap-8">
+      <div
+        className={`mx-auto flex min-h-full w-full ${site === "sitio" ? "max-w-3xl" : "max-w-5xl"} flex-col items-center justify-center gap-5 px-4 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(2rem,calc(env(safe-area-inset-bottom)+1.5rem))] sm:gap-8`}
+      >
         <header className="text-center">
           <h1 className="font-display text-3xl font-extrabold text-sky-950 drop-shadow-[0_2px_0_rgba(255,255,255,0.7)] sm:text-5xl">
             {site === "sitio"
@@ -66,7 +68,7 @@ function GamePicker() {
 
         <nav
           aria-label="Jogos"
-          className={`grid w-full gap-3 sm:gap-5 ${site === "sitio" ? "max-w-md" : "sm:grid-cols-2"}`}
+          className={`grid w-full gap-3 sm:gap-5 ${site === "sitio" ? "max-w-md" : "sm:grid-cols-3"}`}
         >
           {site !== "fazioni" && (
             <Link
@@ -135,6 +137,30 @@ function GamePicker() {
                 </span>
                 <span className="font-body text-xs font-bold opacity-85 sm:text-sm">
                   Deslize o dedo e corte os assados que voam da churrasqueira.
+                </span>
+              </span>
+              <span className="shrink-0 rounded-full bg-white/85 px-4 py-2 font-display text-base font-extrabold sm:px-5 sm:text-lg">
+                Jogar
+              </span>
+            </a>
+          )}
+          {site !== "sitio" && (
+            <a
+              href="/kart"
+              className={`${cardBase} border-green-800 bg-gradient-to-b from-lime-300 to-green-500 text-green-950`}
+            >
+              <span
+                aria-hidden
+                className="text-4xl transition-transform group-hover:scale-110 sm:text-6xl"
+              >
+                🏎️
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:items-center sm:gap-2">
+                <span className="font-display text-xl font-extrabold leading-tight sm:text-3xl">
+                  FAZIONI KART
+                </span>
+                <span className="font-body text-xs font-bold opacity-85 sm:text-sm">
+                  Corra de kart em volta do mercado, derrape e pegue os caixotes.
                 </span>
               </span>
               <span className="shrink-0 rounded-full bg-white/85 px-4 py-2 font-display text-base font-extrabold sm:px-5 sm:text-lg">

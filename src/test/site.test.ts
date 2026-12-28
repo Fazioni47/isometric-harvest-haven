@@ -25,7 +25,7 @@ describe("siteForHost", () => {
   });
 
   it("each game opens only at its own address", () => {
-    for (const p of ["/fazioni", "/fazioni/", "/jogos/fazioni", "/assados"]) {
+    for (const p of ["/fazioni", "/fazioni/", "/jogos/fazioni", "/assados", "/kart"]) {
       expect(pathAllowed("sitio", p), p).toBe(false);
       expect(pathAllowed("fazioni", p), p).toBe(true);
     }
