@@ -53,7 +53,7 @@
     <p>Os assados saem voando da churrasqueira. Deslize o dedo para cortar cada um antes que caia.</p>
     <div class="menu" id="menu" aria-hidden="true"></div>
     <p class="note">Cada corte enche a barra do FOGO ALTO: a churrasqueira do Fazioni acende e os pontos dobram. O espeto de ouro enche a barra de uma vez e o sal grosso deixa tudo mais lento.</p>
-    <p class="note">Cuidado com a brasa: cortar o carvão aceso tira uma vida. Deixar um assado cair também.</p>
+    <p class="note">Cuidado com a brasa: cortar o carvão aceso tira uma vida. Deixar um assado cair também. A cada fase entra um obstáculo novo.</p>
     <button class="btn" id="playBtn">Jogar</button>
     <a class="link" href="/">Voltar para a entrada</a>
   </div>
@@ -260,6 +260,20 @@
   var PHASES = [0, 120, 300, 550, 900, 1350, 1900, 2600, 3500, 4600];
   var OURO = { id: "ouro", pts: 50, r: 46, color: "#ffd84a", special: true };
   var SAL = { id: "sal", pts: 5, r: 40, color: "#ffffff", special: true };
+  // Obstáculos (28/12/2026), um novo a cada fase: costela inteira (fase 2), lenha molhada (3),
+  // espeto de ferro (4) e, da fase 5 em diante, rajadas de vento e brasa em dobro.
+  var COSTELA_INTEIRA = { id: "costela", pts: 25, r: 64, color: "#b4502a", hp: 3, big: true };
+  var LENHA = { id: "lenha", pts: 0, r: 44, color: "#6b4a2a", hazard: true };
+  var FERRO = { id: "ferro", pts: 0, r: 48, color: "#b9c3c9", hazard: true };
+  var BRASA = { id: "brasa", pts: 0, r: 44, color: "#ff8a1e", hazard: true };
+  var smoke = 0, dull = 0, wind = 0, windDir = 1, nextGust = 0, puffs = [];
+  var SMOKE_SECS = 4, DULL_SECS = 1.5, GUST_SECS = 3;
+  var NEWS = {
+    2: "Novo: costela inteira, precisa de 3 cortes",
+    3: "Novo: lenha molhada solta fumaça",
+    4: "Novo: espeto de ferro cega a faca",
+    5: "Novo: rajadas de vento e brasa em dobro",
+  };
   var meterEl = document.getElementById("meter"), meterFill = document.getElementById("meterFill"), meterTx = document.getElementById("meterTx"), phaseEl = document.getElementById("phase");
   function drawMeter() {
     meterEl.className = fire > 0 ? "meter on" : "meter";
@@ -276,7 +290,12 @@
   function addMeter(v) { if (fire > 0) return; meter = Math.min(1, meter + v); if (meter >= 1) startFire(); drawMeter(); }
   function checkPhase() {
     var p = 1; for (var i = 1; i < PHASES.length; i++) if (score >= PHASES[i]) p = i + 1;
-    if (p > phase) { phase = p; phaseEl.textContent = "Fase " + phase; sfx.combo(4); pops.push({ x: W / 2, y: H * 0.55, txt: "Fase " + phase + "!", c: "#ffd84a", life: 1.4, big: true }); }
+    if (p > phase) {
+      phase = p; phaseEl.textContent = "Fase " + phase; sfx.combo(4);
+      pops.push({ x: W / 2, y: H * 0.55, txt: "Fase " + phase + "!", c: "#ffd84a", life: 1.4, big: true });
+      if (NEWS[phase]) pops.push({ x: W / 2, y: H * 0.55 + 46 * S, txt: NEWS[phase], c: "#ffffff", life: 2.6, small: true });
+      if (phase >= 5 && !nextGust) nextGust = tGame + 4;
+    }
   }
   var G = 900; // gravidade, em pontos por segundo ao quadrado
   var livesEl = document.getElementById("lives"), ptsEl = document.getElementById("pts"), bestEl = document.getElementById("best");
@@ -288,7 +307,7 @@
   function drawScore() { ptsEl.textContent = score; bestEl.textContent = "Recorde " + Math.max(best, score); }
 
   function launch(kind, x, vx, vy) {
-    items.push({ k: kind, x: x, y: H + 60 * S, vx: vx, vy: vy, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 5, dead: false });
+    items.push({ k: kind, x: x, y: H + 60 * S, vx: vx, vy: vy, a: Math.random() * 6.28, va: (Math.random() - 0.5) * (kind.big ? 2 : 5), dead: false, hp: kind.hp || 1, hitAt: 0 });
   }
   function wave() {
     level = Math.min(10, phase - 1 + Math.floor(tGame / 40));
@@ -302,8 +321,20 @@
       var peak = peakMin + Math.random() * (peakMax - peakMin);
       var vy = -Math.sqrt(2 * G * (H + 60 * S - peak));
       var vx = (W / 2 - x) * (0.4 + Math.random() * 0.5) + (Math.random() - 0.5) * 120;
-      var kind = bomb && i === n ? { id: "brasa", pts: 0, r: 44, color: "#ff8a1e" } : special && i === 0 ? special : pickKind();
+      var kind = bomb && i === n ? BRASA : special && i === 0 ? special : pickKind();
+      if (fire <= 0 && i === 1 && phase >= 2 && Math.random() < 0.2) kind = COSTELA_INTEIRA;
       (function (k, xx, vvx, vvy, d) { setTimeout(function () { if (running && !over) launch(k, xx, vvx, vvy); }, d); })(kind, x, vx, vy, i * (180 - level * 10));
+    }
+    if (fire <= 0) {
+      var extra = [];
+      if (phase >= 3 && Math.random() < 0.14) extra.push(LENHA);
+      if (phase >= 4 && Math.random() < 0.16) extra.push(FERRO);
+      if (phase >= 5 && bomb && Math.random() < 0.35) extra.push(BRASA);
+      extra.forEach(function (k, j) {
+        var x = W * (0.2 + Math.random() * 0.6), peak = peakMin + Math.random() * (peakMax - peakMin);
+        var vy = -Math.sqrt(2 * G * (H + 60 * S - peak)), vx = (W / 2 - x) * (0.4 + Math.random() * 0.5);
+        setTimeout(function () { if (running && !over) launch(k, x, vx, vy); }, 260 + j * 220);
+      });
     }
     nextWave = tGame + (fire > 0 ? 0.75 : Math.max(0.9, 2.3 - level * 0.13) + Math.random() * 0.6);
   }
@@ -313,6 +344,7 @@
     items = []; halves = []; bits = []; pops = []; trail = [];
     score = 0; lives = 3; tGame = 0; nextWave = 0.5; level = 0; cut = 0; bestCombo = 0;
     meter = 0; fire = 0; slow = 0; phase = 1; fires = 0; phaseEl.textContent = "Fase 1"; drawMeter();
+    smoke = 0; dull = 0; wind = 0; nextGust = 0; puffs = [];
     running = true; paused = false; over = false;
     document.getElementById("start").hidden = true;
     document.getElementById("over").hidden = true;
@@ -346,7 +378,29 @@
   }
   var swipeCuts = 0, swipeTimer = 0;
   function sliceAt(it, ang) {
+    var nowT = performance.now();
+    if (it.hp > 1) {
+      // Peça dura: cada corte tira um pedaço; só a última passada abre a peça.
+      if (nowT - it.hitAt < 160) return;
+      it.hitAt = nowT; it.hp -= 1; it.vy = Math.min(it.vy, 0) - 140; it.va += (Math.random() - 0.5) * 4;
+      sfx.cut(1); for (var hh = 0; hh < 8; hh++) bits.push(spark(it.x, it.y, it.k.color, 220));
+      pops.push({ x: it.x, y: it.y - 30, txt: "Falta" + (it.hp === 1 ? " 1 corte" : "m " + it.hp + " cortes"), c: "#ffd0a0", life: 0.8 });
+      score += 2; drawScore();
+      return;
+    }
     it.dead = true;
+    if (it.k.id === "lenha") {
+      sfx.sizzle(); smoke = SMOKE_SECS; puffs = [];
+      for (var sp = 0; sp < 7; sp++) puffs.push({ x: Math.random() * W, y: H * (0.15 + Math.random() * 0.6), r: (110 + Math.random() * 90) * S, vx: (Math.random() - 0.5) * 40 });
+      pops.push({ x: it.x, y: it.y, txt: "Fumaça!", c: "#e6e6e6", life: 1 });
+      return;
+    }
+    if (it.k.id === "ferro") {
+      tone(1800, 0.25, 0.12, "square"); tone(1200, 0.3, 0.08, "square");
+      dull = DULL_SECS; swipeCuts = 0; flash = 0.25; flashColor = "180,190,200";
+      pops.push({ x: it.x, y: it.y, txt: "A faca cegou!", c: "#cfd8dc", life: 1.2 });
+      return;
+    }
     if (it.k.id === "brasa") {
       sfx.burn(); flash = 0.5;
       for (var i = 0; i < 30; i++) bits.push(spark(it.x, it.y, "#ff8a1e", 420));
@@ -384,6 +438,7 @@
     var ang = Math.atan2(p.y - q.y, p.x - q.x);
     for (var i = 0; i < items.length; i++) {
       var it = items[i];
+      if (dull > 0) break;
       if (!it.dead && segHitsCircle(q.x, q.y, p.x, p.y, it.x, it.y, it.k.r * S)) sliceAt(it, ang);
     }
   });
@@ -509,7 +564,27 @@
     ctx.fillStyle = "rgba(20,60,40,.18)"; ctx.fillRect(0, 0, W, H);
   }
 
+  function drawLenha() {
+    ctx.save(); ctx.rotate(-0.2);
+    var g = ctx.createLinearGradient(0, -18, 0, 18); g.addColorStop(0, "#8a5a2e"); g.addColorStop(1, "#4e2f14");
+    ctx.fillStyle = g; rr(-50, -17, 100, 34, 14); ctx.fill(); stroke(4);
+    ctx.fillStyle = "#c79a62"; ctx.beginPath(); ctx.ellipse(46, 0, 9, 16, 0, 0, Math.PI * 2); ctx.fill(); stroke(3);
+    ctx.strokeStyle = "#8a5a2e"; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(46, 0, 4, 8, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = "rgba(40,20,5,.5)"; ctx.lineWidth = 3; for (var i = -2; i <= 1; i++) { ctx.beginPath(); ctx.moveTo(i * 18 - 6, -12); ctx.lineTo(i * 18 + 10, -12); ctx.stroke(); ctx.beginPath(); ctx.moveTo(i * 18, 10); ctx.lineTo(i * 18 + 14, 10); ctx.stroke(); }
+    ctx.fillStyle = "#5fb7ff"; [[-30, -26], [-8, -30], [18, -26]].forEach(function (d) { ctx.beginPath(); ctx.moveTo(d[0], d[1] - 8); ctx.quadraticCurveTo(d[0] + 6, d[1], d[0], d[1] + 4); ctx.quadraticCurveTo(d[0] - 6, d[1], d[0], d[1] - 8); ctx.fill(); });
+    ctx.restore();
+  }
+  function drawFerro() {
+    ctx.save(); ctx.rotate(-0.5);
+    var g = ctx.createLinearGradient(0, -4, 0, 4); g.addColorStop(0, "#f2f5f7"); g.addColorStop(1, "#8d989e");
+    ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-36, -4); ctx.lineTo(54, -1); ctx.lineTo(62, 0); ctx.lineTo(54, 1); ctx.lineTo(-36, 4); ctx.closePath(); ctx.fill(); stroke(2.5);
+    ctx.fillStyle = "#3a3f42"; rr(-60, -8, 26, 16, 6); ctx.fill(); stroke(3);
+    ctx.strokeStyle = "#9aa4aa"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(-66, 0, 8, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
   function drawItem(k, t) {
+    if (k.id === "lenha") return drawLenha();
+    if (k.id === "ferro") return drawFerro();
     if (k.id === "sal") return drawSal();
     if (k.id === "ouro") return drawOuro(t);
     var im = IMG[k.id];
@@ -538,6 +613,14 @@
     if (live) {
       if (fire > 0) { fire -= dt; if (fire <= 0) { fire = 0; pops.push({ x: W / 2, y: H * 0.42, txt: "O fogo baixou", c: "#ffd84a", life: 1 }); } drawMeter(); }
       if (slow > 0) { slow -= dt; if (slow <= 0) { slow = 0; drawMeter(); } }
+      if (smoke > 0) smoke = Math.max(0, smoke - dt);
+      if (dull > 0) dull = Math.max(0, dull - dt);
+      if (wind > 0) wind = Math.max(0, wind - dt);
+      if (phase >= 5 && fire <= 0 && nextGust && tGame >= nextGust) {
+        wind = GUST_SECS; windDir = Math.random() < 0.5 ? -1 : 1; nextGust = tGame + 9 + Math.random() * 6;
+        noise(1.2, 400, 0.15);
+        pops.push({ x: W / 2, y: H * 0.35, txt: windDir > 0 ? "Rajada de vento →" : "← Rajada de vento", c: "#dff3ff", life: 1.4 });
+      }
     }
     var step = paused ? 0 : dt * (slow > 0 ? 0.45 : 1);
 
@@ -546,16 +629,24 @@
     // assados no ar
     for (var i = items.length - 1; i >= 0; i--) {
       var it = items[i];
+      if (wind > 0) it.vx += windDir * 260 * step;
       it.vy += G * step; it.x += it.vx * step; it.y += it.vy * step; it.a += it.va * step;
       if (it.dead) { items.splice(i, 1); continue; }
       if (it.y > H + 90 * S && it.vy > 0) {
         items.splice(i, 1);
-        if (it.k.id !== "brasa" && !it.k.special && fire <= 0 && live) { sfx.miss(); pops.push({ x: Math.max(40, Math.min(W - 40, it.x)), y: H - 40, txt: "Caiu!", c: "#ff8a8a", life: 0.9 }); loseLife(); }
+        if (!it.k.hazard && !it.k.special && fire <= 0 && live) { sfx.miss(); pops.push({ x: Math.max(40, Math.min(W - 40, it.x)), y: H - 40, txt: "Caiu!", c: "#ff8a8a", life: 0.9 }); loseLife(); }
         continue;
       }
       ctx.save(); ctx.translate(it.x, it.y); ctx.scale(S, S); ctx.rotate(it.a);
       ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowOffsetY = 6;
       drawItem(it.k, tAll); ctx.restore();
+      if (it.hp > 1) {
+        // Quantos cortes faltam, em bolinhas acima da peça.
+        for (var d = 0; d < it.hp; d++) {
+          ctx.fillStyle = "#ffd84a"; ctx.strokeStyle = "#5a2d0c"; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(it.x + (d - (it.hp - 1) / 2) * 16 * S, it.y - it.k.r * S - 10 * S, 6 * S, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+      }
     }
     // metades cortadas
     for (var h = halves.length - 1; h >= 0; h--) {
@@ -579,9 +670,25 @@
       var po = pops[q]; po.life -= step; po.y -= 40 * step;
       if (po.life <= 0) { pops.splice(q, 1); continue; }
       ctx.globalAlpha = Math.min(1, po.life * 2);
-      ctx.font = "800 " + Math.round((po.big ? 46 : 26) * S) + "px 'Baloo 2', 'Trebuchet MS', sans-serif"; ctx.textAlign = "center";
+      ctx.font = "800 " + Math.round((po.big ? 46 : po.small ? 20 : 26) * S) + "px 'Baloo 2', 'Trebuchet MS', sans-serif"; ctx.textAlign = "center";
       ctx.lineWidth = 5; ctx.strokeStyle = "rgba(60,20,0,.8)"; ctx.strokeText(po.txt, po.x, po.y);
       ctx.fillStyle = po.c; ctx.fillText(po.txt, po.x, po.y); ctx.globalAlpha = 1;
+    }
+    if (wind > 0) {
+      ctx.strokeStyle = "rgba(235,245,255," + Math.min(0.5, wind * 0.4) + ")"; ctx.lineWidth = 2 * S; ctx.lineCap = "round";
+      for (var wl = 0; wl < 14; wl++) {
+        var wy = ((wl * 97 + tAll * 40) % H), wx = ((tAll * 900 * windDir + wl * 173) % (W + 200) + W + 200) % (W + 200) - 100;
+        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx - windDir * 70 * S, wy); ctx.stroke();
+      }
+    }
+    if (smoke > 0) {
+      var sa = Math.min(1, smoke / 0.8);
+      puffs.forEach(function (pf) {
+        pf.x += pf.vx * dt; pf.y -= 8 * dt;
+        var sg = ctx.createRadialGradient(pf.x, pf.y, 0, pf.x, pf.y, pf.r);
+        sg.addColorStop(0, "rgba(200,200,200," + 0.92 * sa + ")"); sg.addColorStop(0.6, "rgba(170,170,170," + 0.7 * sa + ")"); sg.addColorStop(1, "rgba(150,150,150,0)");
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2); ctx.fill();
+      });
     }
     // rastro do dedo
     var nowMs = performance.now();
@@ -590,7 +697,7 @@
       ctx.lineCap = "round"; ctx.lineJoin = "round";
       for (var s = 1; s < trail.length; s++) {
         var f = s / trail.length;
-        ctx.strokeStyle = "rgba(255,240,200," + (0.25 + 0.65 * f) + ")"; ctx.lineWidth = (3 + 9 * f) * S;
+        ctx.strokeStyle = dull > 0 ? "rgba(140,150,160," + (0.2 + 0.4 * f) + ")" : "rgba(255,240,200," + (0.25 + 0.65 * f) + ")"; ctx.lineWidth = (3 + 9 * f) * S;
         ctx.beginPath(); ctx.moveTo(trail[s - 1].x, trail[s - 1].y); ctx.lineTo(trail[s].x, trail[s].y); ctx.stroke();
       }
     }
