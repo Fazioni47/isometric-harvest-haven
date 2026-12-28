@@ -8,6 +8,7 @@ import {
   zoomStep,
 } from "@/game/camera";
 import {
+  Component,
   Suspense,
   lazy,
   memo,
@@ -52,6 +53,23 @@ import { NO_LOOKS, type Looks } from "@/game/specials";
 /** Mapa desenhado pelo Phaser (só na versão de teste); carregado só quando usado. */
 const PhaserWorld = lazy(() => import("./PhaserWorld"));
 
+/** Se o mapa novo quebrar (aparelho sem suporte, arquivo que não baixou), o jogo segue no antigo. */
+class EngineGuard extends Component<
+  { onError?: (() => void) | undefined; children: ReactNode },
+  { failed: boolean }
+> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch() {
+    this.props.onError?.();
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
 export interface TileClick {
   col: number;
   row: number;
@@ -92,6 +110,8 @@ interface Props {
   looks?: Looks;
   /** Quem desenha o mundo: o DOM de sempre ou o Phaser (versão de teste /sitio-beta). */
   engine?: "dom" | "phaser";
+  /** O mapa novo não conseguiu abrir neste aparelho: quem chamou volta ao antigo. */
+  onEngineError?: () => void;
 }
 
 interface View {
@@ -600,6 +620,7 @@ export function IsoMap({
   marks,
   looks = NO_LOOKS,
   engine = "dom",
+  onEngineError,
 }: Props) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1043,24 +1064,26 @@ export function IsoMap({
         />
       )}
       {engine === "phaser" && (
-        <Suspense fallback={null}>
-          <PhaserWorld
-            width={box.w}
-            height={box.h}
-            visible={ready}
-            state={state}
-            now={now}
-            view={view}
-            looks={looks}
-            marks={marks}
-            selectedId={selectedId}
-            hover={hover}
-            tapped={tapped}
-            ghost={ghost}
-            spot={spot}
-            ghostValid={!!ghostValid}
-          />
-        </Suspense>
+        <EngineGuard onError={onEngineError}>
+          <Suspense fallback={null}>
+            <PhaserWorld
+              width={box.w}
+              height={box.h}
+              visible={ready}
+              state={state}
+              now={now}
+              view={view}
+              looks={looks}
+              marks={marks}
+              selectedId={selectedId}
+              hover={hover}
+              tapped={tapped}
+              ghost={ghost}
+              spot={spot}
+              ghostValid={!!ghostValid}
+            />
+          </Suspense>
+        </EngineGuard>
       )}
       <div
         ref={surfaceRef}

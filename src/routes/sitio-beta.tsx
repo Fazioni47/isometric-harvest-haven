@@ -2,8 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { FarmEntrance } from "@/components/game/FarmEntrance";
 import { CloudGate } from "@/components/account/CloudGate";
 
-// Versão de teste do Sítio com o mapa desenhado pelo Phaser. Usa a mesma conta e o mesmo save
-// do /sitio; só muda quem desenha a fazenda. Fica fora do sitemap até o Guilherme aprovar.
+// Endereço de teste do Sítio: mesma conta e mesmo save do /sitio. Desde 28/12/2026 o /sitio também
+// usa o mapa novo (Phaser); este fica para testar as próximas etapas antes de irem para todos.
 export const Route = createFileRoute("/sitio-beta")({
   staticData: { sitemap: false },
   head: () => ({

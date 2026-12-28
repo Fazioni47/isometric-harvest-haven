@@ -70,6 +70,7 @@ import {
 } from "@/game/logic";
 import { clearGame, deliverBackup, loadGame, parseSave, saveGame } from "@/game/storage";
 import { paintScreenEdges } from "@/game/screenEdge";
+import { chooseEngine, saveEngine, type Engine } from "@/game/enginePref";
 import { Ambient } from "./Ambient";
 import { ComboMeter } from "./ComboMeter";
 import { DailyDialog } from "./DailyDialog";
@@ -142,7 +143,14 @@ const FRIENDS: Friend[] = [
   { id: "lia", name: "Lia", level: 5, points: 1_260, emoji: "👧" },
 ];
 
-export function FarmGame({ engine = "dom" }: { engine?: "dom" | "phaser" } = {}) {
+export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = {}) {
+  // Desenho do mapa: o novo por padrão, com volta ao antigo nas Configurações ou por ?mapa=antigo.
+  const [engine, setEngine] = useState<Engine>(startEngine);
+  useEffect(() => setEngine(chooseEngine(startEngine, window.location.search)), [startEngine]);
+  const pickEngine = useCallback((next: Engine) => {
+    saveEngine(next);
+    setEngine(next);
+  }, []);
   const [state, setState] = useState<GameState | null>(null);
   const stateRef = useRef<GameState | null>(null);
   const specials = useSpecials();
@@ -1088,6 +1096,7 @@ export function FarmGame({ engine = "dom" }: { engine?: "dom" | "phaser" } = {})
       ) : (
         <IsoMap
           engine={engine}
+          onEngineError={() => setEngine("dom")}
           state={state}
           now={now}
           ghost={ghost}
@@ -1263,6 +1272,8 @@ export function FarmGame({ engine = "dom" }: { engine?: "dom" | "phaser" } = {})
         onOpenChange={setSettingsOpen}
         muted={state.muted}
         onToggleSound={toggleSound}
+        animatedMap={engine === "phaser"}
+        onToggleAnimatedMap={() => pickEngine(engine === "phaser" ? "dom" : "phaser")}
         onReset={reset}
         onBackup={() => void deliverBackup(state)}
         onRestore={(file) => void restore(file)}

@@ -15,6 +15,9 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   muted: boolean;
   onToggleSound: () => void;
+  /** Mapa novo (animado) ligado; sem estes dois, a opção não aparece. */
+  animatedMap?: boolean;
+  onToggleAnimatedMap?: () => void;
   onReset: () => void;
   onBackup: () => void;
   onRestore: (file: File) => void;
@@ -23,7 +26,7 @@ interface Props {
   onRestoreBackup?: (index: number) => void;
 }
 
-export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, onReset, onBackup, onRestore, backups = [], onRestoreBackup }: Props) {
+export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, animatedMap, onToggleAnimatedMap, onReset, onBackup, onRestore, backups = [], onRestoreBackup }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
@@ -44,6 +47,18 @@ export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, onRes
           Efeitos sonoros
           <Switch checked={!muted} onCheckedChange={onToggleSound} aria-label="Efeitos sonoros" />
         </label>
+
+        {onToggleAnimatedMap && (
+          <label className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
+            <span>
+              Mapa animado
+              <span className="block text-xs font-bold text-muted-foreground">
+                Desligue para voltar ao mapa antigo. Seu progresso não muda.
+              </span>
+            </span>
+            <Switch checked={!!animatedMap} onCheckedChange={onToggleAnimatedMap} aria-label="Mapa animado" />
+          </label>
+        )}
 
         <div className="rounded-2xl bg-secondary p-3 text-sm font-bold text-muted-foreground">
           <p className="mb-1 font-display text-base font-extrabold text-foreground">Como jogar</p>
