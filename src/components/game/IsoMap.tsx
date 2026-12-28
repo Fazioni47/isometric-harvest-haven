@@ -20,7 +20,8 @@ import {
 } from "react";
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
-import { STRUCTURES } from "@/game/data";
+import { STRUCTURES, type StructureId } from "@/game/data";
+import { extrasOf, itemFxOn, produceOf } from "@/game/fx";
 import {
   HH,
   HW,
@@ -165,7 +166,8 @@ export function assetFor(obj: FarmObject, now: number, witherSince = 0): AssetKe
     return `${obj.crop}_${stage}`;
   }
   const def = STRUCTURES[obj.kind];
-  if (def.produce && produceProgress(obj, now) >= 1) return def.produce.readyAsset;
+  const produce = produceOf(obj.kind);
+  if (produce && produceProgress(obj, now) >= 1) return produce.readyAsset;
   return def.asset;
 }
 
@@ -327,8 +329,17 @@ export function alive(obj: FarmObject, now: number) {
 export function isReady(obj: FarmObject, now: number, witherSince: number): boolean {
   if (obj.kind === "plot")
     return !!obj.crop && cropProgress(obj, now) >= 1 && !isWithered(obj, now, witherSince);
-  return !!STRUCTURES[obj.kind].produce && produceProgress(obj, now) >= 1;
+  return !!produceOf(obj.kind) && produceProgress(obj, now) >= 1;
 }
+
+/** Corvo pousado neste canteiro (funções novas dos itens). */
+export const CROW_URL = "/sitio-arte/fx/corvo.png";
+export const hasCrow = (state: GameState, id: string) =>
+  itemFxOn() && extrasOf(state).crows.includes(id);
+
+/** Item que mostra o caixote de pronto: construções e, com as funções novas, os enfeites. */
+export const showsCrate = (kind: StructureId) =>
+  STRUCTURES[kind].tab === "construcoes" || (itemFxOn() && STRUCTURES[kind].tab === "decoracoes");
 
 const tilesOf = (size: number) =>
   Array.from({ length: size * size }, (_, i) => ({
@@ -1286,11 +1297,22 @@ export function IsoMap({
                   />
                 );
               }
+              if (hasCrow(state, o.id)) {
+                const b = tileTop(o.col + 1, o.row + 1);
+                return (
+                  <img
+                    key={`aviso-${o.id}`}
+                    src={CROW_URL}
+                    alt="Corvo"
+                    draggable={false}
+                    className="pointer-events-none absolute max-w-none select-none animate-ready"
+                    style={{ left: b.x - 18, top: b.y - HH * 2 - 26, width: 36, zIndex: 450 }}
+                  />
+                );
+              }
               const thirsty = needsWater(o, now);
               const crate =
-                o.kind !== "plot" &&
-                STRUCTURES[o.kind].tab === "construcoes" &&
-                isReady(o, now, state.witherSince);
+                o.kind !== "plot" && showsCrate(o.kind) && isReady(o, now, state.witherSince);
               const eggs =
                 o.kind === "galinheiro" && !!o.housed?.length && isReady(o, now, state.witherSince);
               if (thirsty) {

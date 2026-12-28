@@ -1,6 +1,7 @@
 import { RefreshCw } from "lucide-react";
 import { CROPS, NEIGHBORS } from "@/game/data";
 import { orderReady, type GameState } from "@/game/logic";
+import { GOODS, GOOD_ORDER, extrasOf, itemFxOn, type GoodId } from "@/game/fx";
 import { Sprite } from "./Sprite";
 import { CashIcon, CoinIcon, XpIcon } from "./icons";
 
@@ -8,16 +9,48 @@ interface Props {
   state: GameState;
   onDeliver: (id: number, x: number, y: number) => void;
   onSwap: (id: number) => void;
+  /** Vende um produto da despensa (funções novas dos itens). */
+  onSell?: ((good: GoodId) => void) | undefined;
 }
 
 /** Mural de pedidos dos vizinhos. */
-export function OrdersList({ state, onDeliver, onSwap }: Props) {
+export function OrdersList({ state, onDeliver, onSwap, onSell }: Props) {
+  const pantry = extrasOf(state).pantry;
+  const stocked = GOOD_ORDER.filter((g) => pantry[g] > 0);
   return (
     <ul className="space-y-1.5">
+      {itemFxOn() && (
+        <li className="rounded-xl bg-secondary p-2" aria-label="Despensa">
+          <div className="text-sm font-extrabold">Despensa</div>
+          {stocked.length === 0 ? (
+            <div className="text-[11px] font-bold text-muted-foreground">
+              Ovos, farinha, bolos, peixes e buquês aparecem aqui.
+            </div>
+          ) : (
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {stocked.map((g) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => onSell?.(g)}
+                  aria-label={`Vender 1 ${GOODS[g].name}`}
+                  title={`Vender 1 por ${GOODS[g].coins} moedas`}
+                  className="flex items-center gap-1 rounded-lg border-2 border-ink/20 bg-card px-1.5 py-0.5 text-xs font-extrabold"
+                >
+                  <span aria-hidden="true">{GOODS[g].emoji}</span>
+                  {pantry[g]}
+                  <span className="text-muted-foreground">· vender {GOODS[g].coins}</span>
+                  <CoinIcon className="size-3" />
+                </button>
+              ))}
+            </div>
+          )}
+        </li>
+      )}
       {state.orders.map((order) => {
         const who = NEIGHBORS[order.neighbor];
         if (!who) return null;
-        const done = orderReady(order);
+        const done = orderReady(order, state);
         return (
           <li
             key={order.id}
@@ -46,6 +79,19 @@ export function OrdersList({ state, onDeliver, onSwap }: Props) {
               )}
             </div>
             <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1">
+              {(order.goods ?? []).map((g) => (
+                <span key={g.good} className="flex items-center gap-1 text-xs font-extrabold">
+                  <span className="text-lg leading-none" aria-hidden="true">
+                    {GOODS[g.good].emoji}
+                  </span>
+                  {GOODS[g.good].name}{" "}
+                  <span
+                    className={pantry[g.good] >= g.need ? "text-primary" : "text-muted-foreground"}
+                  >
+                    {Math.min(pantry[g.good], g.need)}/{g.need}
+                  </span>
+                </span>
+              ))}
               {order.items.map((i) => (
                 <span key={i.crop} className="flex items-center gap-1 text-xs font-extrabold">
                   <span className="flex h-16 items-end" style={{ zoom: 0.36 }} aria-hidden="true">

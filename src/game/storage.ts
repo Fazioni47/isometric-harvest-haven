@@ -1,4 +1,5 @@
 import { parseLooks } from "./specials";
+import { GOODS, HOPPER_SIZE, emptyExtras, type Extras, type GoodId } from "./fx";
 import { addBackup, backupCurrent } from "@/lib/saveBackups";
 import {
   CROPS,
@@ -89,10 +90,19 @@ function parseOrder(raw: unknown): Order | null {
     return [{ crop: crop as CropId, need, have: Math.min(need, count(i["have"])) }];
   });
   if (items.length === 0) return null;
+  const goods = Array.isArray(o["goods"])
+    ? o["goods"].flatMap((r: unknown) => {
+        const g = (r ?? {}) as Record<string, unknown>;
+        const good = g["good"];
+        if (typeof good !== "string" || !(good in GOODS)) return [];
+        return [{ good: good as GoodId, need: Math.max(1, count(g["need"], 1)) }];
+      })
+    : [];
   return {
     id: count(o["id"]),
     neighbor: count(o["neighbor"]) % NEIGHBORS.length,
     items,
+    ...(goods.length ? { goods } : {}),
     coins: count(o["coins"]),
     xp: count(o["xp"]),
     cash: count(o["cash"]),
@@ -123,6 +133,28 @@ function parseNeighbor(raw: unknown): GameState["neighbor"] {
       ? n["helpedIds"].filter((id): id is string => typeof id === "string" && ids.has(id))
       : [],
   };
+}
+
+/** Despensa, moinho, silo, corvos e freguês das funções novas dos itens. */
+function parseExtras(raw: unknown, objects: FarmObject[]): Extras {
+  const e = (raw ?? {}) as Record<string, unknown>;
+  const base = emptyExtras(num(e["crowAt"], Date.now()));
+  const pantry = (e["pantry"] ?? {}) as Record<string, unknown>;
+  for (const g of Object.keys(base.pantry) as GoodId[]) base.pantry[g] = count(pantry[g]);
+  const silo = (e["silo"] ?? {}) as Record<string, unknown>;
+  base.silo = { trigo: count(silo["trigo"]), milho: count(silo["milho"]) };
+  base.hopper = Math.min(HOPPER_SIZE, count(e["hopper"]));
+  const plots = new Set(objects.filter((o) => o.kind === "plot").map((o) => o.id));
+  base.crows = Array.isArray(e["crows"])
+    ? e["crows"].filter((id): id is string => typeof id === "string" && plots.has(id))
+    : [];
+  const c = e["customer"] as Record<string, unknown> | null | undefined;
+  if (c && typeof c["crop"] === "string" && c["crop"] in CROPS) {
+    const need = Math.max(1, count(c["need"], 3));
+    base.customer = { crop: c["crop"] as CropId, need, have: Math.min(need, count(c["have"])) };
+  }
+  base.medals = count(e["medals"]);
+  return base;
 }
 
 /** Lê um progresso salvo (ou uma cópia guardada). Devolve null se o texto não for uma fazenda válida. */
@@ -168,7 +200,7 @@ export function parseSave(text: string): GameState | null {
       ? raw["orders"]
           .map(parseOrder)
           .filter((o): o is Order => o !== null)
-          .slice(0, VISIBLE_ORDERS)
+          .slice(0, VISIBLE_ORDERS + 1)
       : [];
     const dailyLast = raw["dailyLast"];
     return fillOrders({
@@ -200,6 +232,7 @@ export function parseSave(text: string): GameState | null {
       xpCurve: XP_CURVE,
       fencesCleared: true,
       looks: parseLooks(raw["looks"]),
+      ...(raw["extras"] ? { extras: parseExtras(raw["extras"], objects) } : {}),
     });
   } catch {
     return null;

@@ -49,6 +49,28 @@ import {
   type Stats,
   type StructureId,
 } from "./data";
+import {
+  BEE_CHANCE,
+  BEE_RADIUS,
+  CUSTOMER_NEED,
+  EGG_LAYERS,
+  GOODS,
+  HAY_BABY_CHANCE,
+  HOPPER_SIZE,
+  ORDER_GOOD_BONUS,
+  SILO_CROPS,
+  SILO_MAX,
+  TRACTOR_FIND_CHANCE,
+  TRACTOR_FIND_COINS,
+  WELL_RADIUS,
+  extrasOf,
+  gap,
+  itemFxOn,
+  produceOf,
+  reroll,
+  type Extras,
+  type GoodId,
+} from "./fx";
 
 export const SAVE_VERSION = 1;
 
@@ -80,6 +102,8 @@ export interface Order {
   id: number;
   neighbor: number;
   items: OrderItem[];
+  /** Produtos da despensa que o pedido também quer (funções novas dos itens). */
+  goods?: { good: GoodId; need: number }[];
   coins: number;
   xp: number;
   cash: number;
@@ -121,6 +145,8 @@ export interface GameState {
   fencesCleared: boolean;
   /** Itens especiais que o jogador escolheu usar (só valem os comprados, ver specials.ts). */
   looks: string[];
+  /** Despensa, moinho, silo, corvos, freguês e medalhas das funções novas dos itens (fx.ts). */
+  extras?: Extras;
 }
 
 export interface NeighborVisit {
@@ -149,6 +175,10 @@ export type Result =
       egg?: EggTier;
       /** Nasceu um Potrinho na coleta do Estábulo. */
       foal?: boolean;
+      /** Funções dos itens: o que aconteceu de especial nesta ação, para o aviso na tela. */
+      note?: string;
+      /** Produto que foi para a despensa. */
+      good?: GoodId;
     }
   | { ok: false; reason: string };
 
@@ -200,12 +230,61 @@ export function makeOrder(id: number, level: number): Order {
 }
 
 /** Completa o mural de pedidos. */
+/** Quantos pedidos cabem no mural: a Porteira traz um 4º visitante. */
+export function visibleOrders(state: GameState): number {
+  return VISIBLE_ORDERS + (itemFxOn() && state.objects.some((o) => o.kind === "porteira") ? 1 : 0);
+}
+
+/** Produtos que o sítio consegue fazer, para os pedidos novos pedirem. */
+function goodsMade(state: GameState): GoodId[] {
+  const kinds = new Set(state.objects.map((o) => o.kind));
+  const made: GoodId[] = [];
+  if (kinds.has("moinho")) made.push("farinha");
+  if (kinds.has("casa") && kinds.has("moinho")) made.push("bolo");
+  if (kinds.has("lagoa")) made.push("peixe");
+  if (kinds.has("flores") || kinds.has("rosas") || kinds.has("margaridas")) made.push("buque");
+  return made;
+}
+
 export function fillOrders(state: GameState): GameState {
-  if (state.orders.length >= VISIBLE_ORDERS) return state;
+  const max = visibleOrders(state);
+  if (state.orders.length >= max) return state;
   const orders = [...state.orders];
   let nextOrder = state.nextOrder;
-  while (orders.length < VISIBLE_ORDERS) orders.push(makeOrder(nextOrder++, state.level));
-  return { ...state, orders, nextOrder };
+  const fx = itemFxOn();
+  const made = fx ? goodsMade(state) : [];
+  let extras = state.extras;
+  while (orders.length < max) {
+    const id = nextOrder++;
+    let order = makeOrder(id, state.level);
+    if (made.length && hash01(id + 0.9) < 0.45) {
+      const good = made[Math.floor(hash01(id + 0.33) * made.length)] ?? made[0]!;
+      const need = good === "bolo" || good === "farinha" ? 1 : 2;
+      order = {
+        ...order,
+        goods: [{ good, need }],
+        coins: order.coins + Math.round((GOODS[good].coins * need * ORDER_GOOD_BONUS) / 5) * 5,
+        xp: order.xp + GOODS[good].xp * need,
+      };
+    }
+    // O Silo completa os grãos do pedido novo com o que guardou.
+    if (fx && state.objects.some((o) => o.kind === "silo")) {
+      const ex = extrasOf({ extras });
+      const silo = { ...ex.silo };
+      order = {
+        ...order,
+        items: order.items.map((i) => {
+          if (i.crop !== "trigo" && i.crop !== "milho") return i;
+          const take = Math.min(i.need - i.have, silo[i.crop]);
+          silo[i.crop] -= take;
+          return { ...i, have: i.have + take };
+        }),
+      };
+      extras = { ...ex, silo };
+    }
+    orders.push(order);
+  }
+  return { ...state, orders, nextOrder, ...(extras ? { extras } : {}) };
 }
 
 export function createInitialState(): GameState {
@@ -256,7 +335,7 @@ export function newGame(now: number): GameState {
     flip: false,
     crop: null,
     plantedAt: null,
-    lastCollect: kind !== "plot" && STRUCTURES[kind].produce ? now : null,
+    lastCollect: kind !== "plot" && produceOf(kind) ? now : null,
     watered: false,
     ...extra,
   });
@@ -387,12 +466,12 @@ export function cycleMs(obj: FarmObject): number {
   if (obj.kind === "plot") return 0;
   const shelter = SHELTERS[obj.kind];
   if (shelter && obj.housed?.length) return shelter.everyMs;
-  return STRUCTURES[obj.kind].produce?.everyMs ?? 0;
+  return produceOf(obj.kind)?.everyMs ?? 0;
 }
 
 export function produceProgress(obj: FarmObject, now: number): number {
   if (obj.kind === "plot") return 0;
-  const produce = STRUCTURES[obj.kind].produce;
+  const produce = produceOf(obj.kind);
   if (!produce || obj.lastCollect === null) return 0;
   return Math.min(1, Math.max(0, (now - obj.lastCollect) / cycleMs(obj)));
 }
@@ -400,11 +479,11 @@ export function produceProgress(obj: FarmObject, now: number): number {
 /** Quanto a coleta rende: o do próprio abrigo mais o de cada bicho guardado. */
 export function yieldOf(obj: FarmObject): { coins: number; xp: number } {
   if (obj.kind === "plot") return { coins: 0, xp: 0 };
-  const base = STRUCTURES[obj.kind].produce ?? { coins: 0, xp: 0 };
+  const base = produceOf(obj.kind) ?? { coins: 0, xp: 0 };
   let coins = base.coins;
   let xp = base.xp;
   for (const kind of obj.housed ?? []) {
-    const p = STRUCTURES[kind].produce;
+    const p = produceOf(kind);
     coins += p?.coins ?? 0;
     xp += p?.xp ?? 0;
   }
@@ -589,13 +668,69 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
   const newStars = masteryStars(before + 1);
   const golden = roll < goldenChance(state);
   const bonus = (hasBarn ? BARN_BONUS : 0) + stars * MASTERY_BONUS + comboBonus(combo);
-  const coins = Math.round(def.coins * (1 + bonus)) * (golden ? GOLDEN_MULTIPLIER : 1);
+  let coins = Math.round(def.coins * (1 + bonus)) * (golden ? GOLDEN_MULTIPLIER : 1);
+  let objects = replace(state, plotId, { crop: null, plantedAt: null, watered: false });
+  let extras = state.extras;
+  const notes: string[] = [];
+  if (itemFxOn()) {
+    const ex = { ...extrasOf(state) };
+    if (ex.crows.includes(plotId)) {
+      coins = Math.round(coins / 2);
+      ex.crows = ex.crows.filter((c) => c !== plotId);
+      notes.push("Um corvo bicou metade dessa colheita.");
+    }
+    if (ex.customer && ex.customer.crop === def.id) {
+      coins *= 2;
+      const have = ex.customer.have + 1;
+      if (have >= ex.customer.need) {
+        ex.customer = null;
+        objects = objects.map((o) => (o.kind === "barraca_feira" ? { ...o, lastCollect: now } : o));
+        notes.push("O freguês levou tudo e pagou o dobro!");
+      } else {
+        ex.customer = { ...ex.customer, have };
+        notes.push(`O freguês pagou o dobro (${have} de ${ex.customer.need}).`);
+      }
+    } else if (
+      def.id === "trigo" &&
+      objects.some((o) => o.kind === "moinho") &&
+      ex.hopper < HOPPER_SIZE
+    ) {
+      ex.hopper += 1;
+      coins = 0;
+      if (ex.hopper >= HOPPER_SIZE) {
+        objects = objects.map((o) =>
+          o.kind === "moinho" && o.lastCollect === null ? { ...o, lastCollect: now } : o,
+        );
+        notes.push("O moinho recebeu 5 trigos e começou a moer a farinha.");
+      } else notes.push(`O trigo foi para o moinho (${ex.hopper} de ${HOPPER_SIZE}).`);
+    } else if (def.id === "trigo" || def.id === "milho") {
+      const grain = def.id;
+      const wanted = state.orders.some((o) =>
+        o.items.some((i) => i.crop === grain && i.have < i.need),
+      );
+      if (!wanted && objects.some((o) => o.kind === "silo") && ex.silo[grain] < SILO_MAX) {
+        ex.silo = { ...ex.silo, [grain]: ex.silo[grain] + 1 };
+        notes.push("Sobrou: o silo guardou para os próximos pedidos.");
+      }
+    }
+    const bees = objects.some(
+      (o) => o.kind === "colmeia" && gap(rectOf(o), rectOf(plot)) <= BEE_RADIUS,
+    );
+    if (bees && reroll(roll, 0.37) < BEE_CHANCE) {
+      objects = objects.map((o) =>
+        o.id === plotId ? { ...o, crop: def.id, plantedAt: now, watered: false } : o,
+      );
+      notes.push("As abelhas devolveram a semente: o canteiro já está replantado.");
+    }
+    extras = ex;
+  }
   const res = reward(
     {
       ...state,
       combo,
       comboAt,
-      objects: replace(state, plotId, { crop: null, plantedAt: null, watered: false }),
+      objects,
+      ...(extras ? { extras } : {}),
       orders: state.orders.map((order) => ({
         ...order,
         items: order.items.map((i) =>
@@ -613,7 +748,14 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
     def.xp,
     newStars > stars ? 1 : 0,
   );
-  return res.ok ? { ...res, golden, ...(newStars > stars ? { mastery: newStars } : {}) } : res;
+  return res.ok
+    ? {
+        ...res,
+        golden,
+        ...(newStars > stars ? { mastery: newStars } : {}),
+        ...(notes.length ? { note: notes.join(" ") } : {}),
+      }
+    : res;
 }
 
 /**
@@ -622,8 +764,81 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
  */
 export function collect(state: GameState, id: string, now: number, roll = 1): Result {
   const obj = find(state, id);
+  if (!itemFxOn() || !obj || obj.kind === "plot") return collectBase(state, id, now, roll);
+  if (produceProgress(obj, now) >= 1) {
+    const special = collectFx(state, obj, now, roll);
+    if (special) return special;
+  }
+  let out = collectBase(state, id, now, roll);
+  if (!out.ok) return out;
+  const notes: string[] = [];
+  // Aves dão ovos para a despensa (as guardadas no Galinheiro também).
+  const layers =
+    (EGG_LAYERS.includes(obj.kind) ? 1 : 0) +
+    (obj.housed ?? []).filter((k) => EGG_LAYERS.includes(k)).length;
+  if (layers > 0) {
+    out = { ...out, state: addGood(out.state, "ovo", layers), good: "ovo" };
+    notes.push(`+${layers} ${layers === 1 ? "ovo" : "ovos"} na despensa.`);
+  }
+  // Bicho encostado no feno às vezes dá filhote.
+  const hay = out.state.objects.some((o) => o.kind === "feno" && gap(rectOf(o), rectOf(obj)) <= 1);
+  if (
+    hay &&
+    STRUCTURES[obj.kind].tab === "animais" &&
+    obj.kind !== "colmeia" &&
+    !SHELTERS[obj.kind] &&
+    reroll(roll, 0.71) < HAY_BABY_CHANCE
+  ) {
+    const spot = freeSpotNear(out.state, obj);
+    if (spot) {
+      const baby: FarmObject = {
+        id: `o${out.state.nextId}`,
+        kind: obj.kind,
+        col: spot.col,
+        row: spot.row,
+        flip: false,
+        crop: null,
+        plantedAt: null,
+        lastCollect: now,
+        watered: false,
+      };
+      out = {
+        ...out,
+        state: {
+          ...out.state,
+          nextId: out.state.nextId + 1,
+          objects: [...out.state.objects, baby],
+        },
+      };
+      notes.push(`Nasceu um filhote de ${STRUCTURES[obj.kind].name} perto do feno!`);
+    }
+  }
+  // O abrigo colhe de uma vez todos os bichos dele que estão soltos e prontos.
+  const shelter = SHELTERS[obj.kind];
+  if (shelter) {
+    let n = 0;
+    for (const o of out.state.objects) {
+      if (o.kind === "plot" || !shelter.accepts.includes(o.kind)) continue;
+      if (produceProgress(o, now) < 1) continue;
+      const r = collect(out.state, o.id, now, reroll(roll, ++n));
+      if (r.ok)
+        out = {
+          ...out,
+          ...r,
+          coins: out.coins + r.coins,
+          xp: out.xp + r.xp,
+          leveledTo: r.leveledTo ?? out.leveledTo,
+        };
+    }
+    if (n > 0) notes.push(`Colheu também ${n} ${n === 1 ? "bicho solto" : "bichos soltos"}.`);
+  }
+  return notes.length ? { ...out, note: [out.note, ...notes].filter(Boolean).join(" ") } : out;
+}
+
+function collectBase(state: GameState, id: string, now: number, roll = 1): Result {
+  const obj = find(state, id);
   if (!obj || obj.kind === "plot") return fail("Nada para coletar aqui.");
-  const produce = STRUCTURES[obj.kind].produce;
+  const produce = produceOf(obj.kind);
   if (!produce) return fail("Nada para coletar aqui.");
   if (produceProgress(obj, now) < 1) return fail("Ainda não está pronto.");
   const { combo, comboAt, bestCombo } = nextCombo(state, now);
@@ -661,6 +876,194 @@ export function collect(state: GameState, id: string, now: number, roll = 1): Re
     cash,
   );
   return res.ok ? { ...res, ...(egg ? { egg } : {}), ...(foal ? { foal } : {}) } : res;
+}
+
+const rectOf = (o: FarmObject) => ({ col: o.col, row: o.row, ...sizeOf(o.kind) });
+
+function addGood(state: GameState, good: GoodId, n: number): GameState {
+  const ex = extrasOf(state);
+  return { ...state, extras: { ...ex, pantry: { ...ex.pantry, [good]: ex.pantry[good] + n } } };
+}
+
+const FLOWER_SET = new Set<ObjKind>(["flores", "rosas", "margaridas"]);
+
+/** Itens que fazem algo diferente de dar moedas quando ficam prontos (funções novas). */
+function collectFx(state: GameState, obj: FarmObject, now: number, roll: number): Result | null {
+  if (obj.kind === "plot") return null;
+  const done = (s: GameState, coins: number, xp: number, note: string, cash = 0, good?: GoodId) => {
+    const res = reward(
+      {
+        ...s,
+        objects: s.objects.map((o) => (o.id === obj.id ? { ...o, lastCollect: now } : o)),
+        stats: { ...s.stats, collected: s.stats.collected + 1 },
+      },
+      coins,
+      xp,
+      cash,
+    );
+    return res.ok ? { ...res, coins, xp, note, ...(good ? { good } : {}) } : res;
+  };
+  const xp = produceOf(obj.kind)?.xp ?? 0;
+  const ex = extrasOf(state);
+  switch (obj.kind) {
+    case "poco": {
+      const dry = state.objects.filter(
+        (o) =>
+          o.kind === "plot" &&
+          !!o.crop &&
+          !o.watered &&
+          cropProgress(o, now) < 1 &&
+          gap(rectOf(o), rectOf(obj)) <= WELL_RADIUS,
+      );
+      if (dry.length === 0) return fail("Nenhum canteiro perto do poço precisa de água agora.");
+      let cur = state;
+      let gained = 0;
+      for (const o of dry) {
+        const r = water(cur, o.id, now);
+        if (r.ok) {
+          cur = r.state;
+          gained += r.xp;
+        }
+      }
+      const res = done(
+        cur,
+        0,
+        xp,
+        `O poço regou ${dry.length} ${dry.length === 1 ? "canteiro" : "canteiros"}.`,
+      );
+      return res.ok
+        ? {
+            ...res,
+            xp: xp + gained,
+            leveledTo: res.state.level > state.level ? res.state.level : null,
+          }
+        : res;
+    }
+    case "moinho": {
+      if (ex.hopper < HOPPER_SIZE)
+        return fail(`O moinho precisa de ${HOPPER_SIZE} trigos colhidos para moer.`);
+      const s = { ...addGood(state, "farinha", 1) };
+      const res = done(
+        { ...s, extras: { ...extrasOf(s), hopper: 0 } },
+        0,
+        xp,
+        "Saiu 1 saco de farinha para a despensa.",
+        0,
+        "farinha",
+      );
+      // Volta a esperar trigo: só conta de novo com mais 5.
+      return res.ok
+        ? {
+            ...res,
+            state: { ...res.state, objects: replace(res.state, obj.id, { lastCollect: null }) },
+          }
+        : res;
+    }
+    case "casa": {
+      if (ex.pantry.farinha < 1 || ex.pantry.ovo < 3)
+        return fail("A vovó precisa de 1 farinha e 3 ovos na despensa para assar o bolo.");
+      const pantry = { ...ex.pantry, farinha: ex.pantry.farinha - 1, ovo: ex.pantry.ovo - 3 };
+      return done(
+        { ...state, extras: { ...ex, pantry: { ...pantry, bolo: pantry.bolo + 1 } } },
+        0,
+        xp,
+        "A vovó assou um bolo! Ele foi para a despensa.",
+        0,
+        "bolo",
+      );
+    }
+    case "barraca_feira": {
+      if (ex.customer) return fail("O freguês ainda está esperando as colheitas dele.");
+      const pool = CROP_ORDER.filter((c) => CROPS[c].level <= state.level).slice(-4);
+      const crop = pool[Math.floor(roll * pool.length) % pool.length] ?? "trigo";
+      const res = done(
+        { ...state, extras: { ...ex, customer: { crop, need: CUSTOMER_NEED, have: 0 } } },
+        0,
+        xp,
+        `Chegou um freguês: quer ${CUSTOMER_NEED} ${CROPS[crop].name.toLowerCase()} e paga o dobro.`,
+      );
+      return res.ok
+        ? {
+            ...res,
+            state: { ...res.state, objects: replace(res.state, obj.id, { lastCollect: null }) },
+          }
+        : res;
+    }
+    case "lagoa":
+      return done(addGood(state, "peixe", 1), 0, xp, "Você pescou um peixe!", 0, "peixe");
+    case "piquenique": {
+      const who = roll < 0.5 ? "O Zé" : "A Dona Clô";
+      const coins = produceOf("piquenique")?.coins ?? 60;
+      return done(state, coins, xp, `${who} veio lanchar e deixou ${coins} moedas de presente.`);
+    }
+    case "cerejeira_flor": {
+      if (roll < 0.05) return done(state, 0, xp, "Presente surpresa: 1 Nota Verde!", 1);
+      if (roll < 0.4) {
+        const tank = fuelNow(state, now);
+        const fuel = Math.min(fuelMax(state.level), tank.fuel + 5);
+        return done(
+          { ...state, fuel, fuelAt: tank.fuelAt },
+          0,
+          xp,
+          "Presente surpresa: +5 de combustível!",
+        );
+      }
+      const coins = 60 + Math.round(roll * 90);
+      return done(state, coins, xp, `Presente surpresa: ${coins} moedas!`);
+    }
+    default:
+      if (FLOWER_SET.has(obj.kind))
+        return done(addGood(state, "buque", 1), 0, xp, "Um buquê foi para a despensa.", 0, "buque");
+      return null;
+  }
+}
+
+/** Carrinho de Mão: colhe de uma vez os canteiros prontos encostados nele. */
+export function cartHarvest(state: GameState, id: string, now: number, roll = 1): Result {
+  const cart = find(state, id);
+  if (!cart || cart.kind !== "carrinho_mao") return fail("Carrinho não encontrado.");
+  const ready = state.objects.filter(
+    (o) =>
+      o.kind === "plot" &&
+      !!o.crop &&
+      cropProgress(o, now) >= 1 &&
+      !isWithered(o, now, state.witherSince) &&
+      gap(rectOf(o), rectOf(cart)) <= 1,
+  );
+  if (ready.length === 0) return fail("Nenhum canteiro pronto encostado no carrinho.");
+  let out: Result | null = null;
+  let n = 0;
+  for (const o of ready) {
+    const r = harvest(out?.ok ? out.state : state, o.id, now, reroll(roll, ++n));
+    if (!r.ok) continue;
+    out =
+      out && out.ok
+        ? {
+            ...r,
+            coins: out.coins + r.coins,
+            xp: out.xp + r.xp,
+            golden: !!out.golden || !!r.golden,
+            leveledTo: r.leveledTo ?? out.leveledTo,
+          }
+        : r;
+  }
+  if (!out || !out.ok) return fail("Nenhum canteiro pronto encostado no carrinho.");
+  return {
+    ...out,
+    count: n,
+    note: `O carrinho levou ${n} ${n === 1 ? "colheita" : "colheitas"} de uma vez.`,
+  };
+}
+
+/** Vende um produto da despensa. */
+export function sellGood(state: GameState, good: GoodId): Result {
+  const ex = extrasOf(state);
+  if (ex.pantry[good] < 1) return fail(`Não há ${GOODS[good].name.toLowerCase()} na despensa.`);
+  return reward(
+    { ...state, extras: { ...ex, pantry: { ...ex.pantry, [good]: ex.pantry[good] - 1 } } },
+    GOODS[good].coins,
+    GOODS[good].xp,
+  );
 }
 
 /** Rega a planta: adianta parte do tempo de crescer, uma vez por plantio. */
@@ -746,7 +1149,8 @@ export function place(
     flip: false,
     crop: null,
     plantedAt: null,
-    lastCollect: def.produce ? now : null,
+    // Com as funções novas, o Moinho só começa a contar quando recebe os 5 trigos.
+    lastCollect: produceOf(type) && !(itemFxOn() && type === "moinho") ? now : null,
     watered: false,
   };
   return reward(
@@ -821,15 +1225,23 @@ export function machineCells(
   col: number,
   row: number,
   size = GRID_SIZE,
+  span = 2,
 ): { col: number; row: number }[] {
-  const c = Math.max(0, Math.min(size - 2, col));
-  const r = Math.max(0, Math.min(size - 2, row));
-  return [
-    { col: c, row: r },
-    { col: c + 1, row: r },
-    { col: c, row: r + 1 },
-    { col: c + 1, row: r + 1 },
-  ];
+  const c = Math.max(0, Math.min(size - span, col));
+  const r = Math.max(0, Math.min(size - span, row));
+  const cells: { col: number; row: number }[] = [];
+  for (let dr = 0; dr < span; dr++)
+    for (let dc = 0; dc < span; dc++) cells.push({ col: c + dc, row: r + dr });
+  return cells;
+}
+
+/** Lado da área da máquina: com a Colheitadeira no sítio, a ferramenta dela colhe 3x3. */
+export function machineSpan(state: GameState, machine: MachineId): number {
+  return itemFxOn() &&
+    machine === "colheitadeira" &&
+    state.objects.some((o) => o.kind === "colheitadeira")
+    ? 3
+    : 2;
 }
 
 /** Quadrados (dos 4) em que a máquina tem o que fazer agora. */
@@ -840,13 +1252,15 @@ export function machineTargets(
   row: number,
   now: number,
 ): { col: number; row: number }[] {
-  return machineCells(col, row, state.size).filter(({ col: c, row: r }) => {
-    const o = objectAt(state, c, r);
-    if (machine === "trator") return !o;
-    if (!o || o.kind !== "plot") return false;
-    if (machine === "semeadeira") return !o.crop;
-    return !!o.crop && cropProgress(o, now) >= 1 && !isWithered(o, now, state.witherSince);
-  });
+  return machineCells(col, row, state.size, machineSpan(state, machine)).filter(
+    ({ col: c, row: r }) => {
+      const o = objectAt(state, c, r);
+      if (machine === "trator") return !o;
+      if (!o || o.kind !== "plot") return false;
+      if (machine === "semeadeira") return !o.crop;
+      return !!o.crop && cropProgress(o, now) >= 1 && !isWithered(o, now, state.witherSince);
+    },
+  );
 }
 
 /**
@@ -879,7 +1293,8 @@ export function runMachine(
         : machine === "semeadeira"
           ? "canteiro vazio para plantar"
           : "planta pronta para colher";
-    return fail(`Não há ${what} nesses 4 quadrados.`);
+    const n = machineSpan(state, machine) ** 2;
+    return fail(`Não há ${what} nesses ${n} quadrados.`);
   }
   let cur = state;
   let coins = 0;
@@ -888,8 +1303,16 @@ export function runMachine(
   let golden = false;
   let mastery: number | undefined;
   let lastError = "";
+  const fx = itemFxOn();
+  const finder = fx && machine === "trator" && state.objects.some((o) => o.kind === "trator");
+  const replant =
+    fx && machine === "colheitadeira" && state.objects.some((o) => o.kind === "semeadeira");
+  let foundFuel = 0;
+  let foundCoins = 0;
+  let replanted = 0;
   for (const { col: c, row: r } of targets) {
     const obj = objectAt(cur, c, r);
+    const harvestedCrop = obj?.crop ?? null;
     const res =
       machine === "trator"
         ? plow(cur, c, r)
@@ -906,15 +1329,41 @@ export function runMachine(
     count += 1;
     golden ||= !!res.golden;
     if (res.mastery) mastery = res.mastery;
+    if (finder) {
+      const luck = options.roll ? options.roll() : 1;
+      if (luck < TRACTOR_FIND_CHANCE / 3) foundFuel += 1;
+      else if (luck < TRACTOR_FIND_CHANCE) foundCoins += TRACTOR_FIND_COINS;
+    }
+    if (replant && harvestedCrop && obj) {
+      const again = plant(cur, obj.id, harvestedCrop, now);
+      if (again.ok) {
+        cur = again.state;
+        coins += again.coins;
+        replanted += 1;
+      }
+    }
   }
   if (count === 0) return fail(lastError || "Nada para fazer aqui.");
   const left = fuelNow(cur, now);
   const fuelAt = left.fuel >= fuelMax(cur.level) ? now : left.fuelAt;
+  const notes: string[] = [];
+  if (foundCoins) notes.push(`O trator achou ${foundCoins} moedas na terra.`);
+  if (foundFuel) notes.push(`O trator achou ${foundFuel} de combustível.`);
+  if (replanted)
+    notes.push(
+      `A semeadeira replantou ${replanted} ${replanted === 1 ? "canteiro" : "canteiros"}.`,
+    );
   return {
     ok: true,
-    state: { ...cur, fuel: left.fuel - 1, fuelAt },
-    coins,
+    state: {
+      ...cur,
+      coins: cur.coins + foundCoins,
+      fuel: Math.min(fuelMax(cur.level), left.fuel - 1 + foundFuel),
+      fuelAt,
+    },
+    coins: coins + foundCoins,
     xp,
+    ...(notes.length ? { note: notes.join(" ") } : {}),
     leveledTo: cur.level > state.level ? cur.level : null,
     golden,
     count,
@@ -987,15 +1436,25 @@ export function buyExpansion(state: GameState): Result {
   return reward({ ...state, size: next.size }, -next.cost, Math.round(next.cost / 20));
 }
 
-export const orderReady = (order: Order) => order.items.every((i) => i.have >= i.need);
+export const orderReady = (order: Order, state?: GameState) =>
+  order.items.every((i) => i.have >= i.need) &&
+  (order.goods ?? []).every((g) => !state || extrasOf(state).pantry[g.good] >= g.need);
 
 export function deliverOrder(state: GameState, orderId: number): Result {
   const order = state.orders.find((o) => o.id === orderId);
   if (!order) return fail("Pedido não encontrado.");
   if (!orderReady(order)) return fail("Ainda faltam colheitas para este pedido.");
+  if (!orderReady(order, state)) {
+    const g = (order.goods ?? []).find((x) => extrasOf(state).pantry[x.good] < x.need)!;
+    return fail(`Falta ${GOODS[g.good].name.toLowerCase()} na despensa para este pedido.`);
+  }
+  const ex = extrasOf(state);
+  const pantry = { ...ex.pantry };
+  for (const g of order.goods ?? []) pantry[g.good] -= g.need;
   const res = reward(
     {
       ...state,
+      ...(order.goods?.length ? { extras: { ...ex, pantry } } : {}),
       orders: state.orders.filter((o) => o.id !== orderId),
       stats: { ...state.stats, orders: state.stats.orders + 1 },
     },
@@ -1062,7 +1521,7 @@ export function safetyNet(
   const growing = state.objects.some(
     (o) => o.kind === "plot" && o.crop && !isWithered(o, now, state.witherSince),
   );
-  const producer = state.objects.some((o) => o.kind !== "plot" && STRUCTURES[o.kind].produce);
+  const producer = state.objects.some((o) => o.kind !== "plot" && produceOf(o.kind));
   const emptyPlot = state.objects.some(
     (o) => o.kind === "plot" && (!o.crop || isWithered(o, now, state.witherSince)),
   );

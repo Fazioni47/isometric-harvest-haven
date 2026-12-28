@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import type * as PhaserNS from "phaser";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
-import { STRUCTURES } from "@/game/data";
 import { HH, HW, TILE_W, farmCenter, inBounds, tileTop } from "@/game/iso";
 import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from "@/game/logic";
 import type { Looks } from "@/game/specials";
@@ -19,6 +18,9 @@ import {
   isReady,
   liftOf,
   padLayers,
+  CROW_URL,
+  hasCrow,
+  showsCrate,
   sceneryW,
   sceneryH,
   soilOf,
@@ -747,6 +749,10 @@ function makeScene(Phaser: typeof PhaserNS) {
           icon(o.id, url, b.x, b.y - lift, 30);
           continue;
         }
+        if (hasCrow(s.state, o.id)) {
+          icon(o.id, CROW_URL, b.x, b.y - HH * 2 - 26, 36);
+          continue;
+        }
         if (needsWater(o, s.now)) {
           // Gotinha pequena no canto de cima do canteiro.
           const t = tileTop(o.col, o.row);
@@ -763,9 +769,7 @@ function makeScene(Phaser: typeof PhaserNS) {
           continue;
         }
         const crate =
-          o.kind !== "plot" &&
-          STRUCTURES[o.kind].tab === "construcoes" &&
-          isReady(o, s.now, s.state.witherSince);
+          o.kind !== "plot" && showsCrate(o.kind) && isReady(o, s.now, s.state.witherSince);
         const eggs =
           o.kind === "galinheiro" && !!o.housed?.length && isReady(o, s.now, s.state.witherSince);
         const url = eggs ? urlOf("ovo_ouro") : crate ? urlOf("i_caixa") : null;

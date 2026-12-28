@@ -4,6 +4,7 @@ import { ASSETS } from "@/config/assetsConfig";
 import { MISSIONS, VISIBLE_MISSIONS } from "@/game/data";
 import { orderReady, type GameState } from "@/game/logic";
 import { OrdersList } from "./OrdersList";
+import type { GoodId } from "@/game/fx";
 import { CashIcon, CoinIcon, XpIcon } from "./icons";
 
 interface Props {
@@ -11,18 +12,27 @@ interface Props {
   onClaim: (missionId: string, x: number, y: number) => void;
   onDeliver: (orderId: number, x: number, y: number) => void;
   onSwap: (orderId: number) => void;
+  onSell?: ((good: GoodId) => void) | undefined;
   /** Aberto pelo botão de Missões aqui em cima ou pela medalha da grade verde. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export function MissionsPanel({ state, onClaim, onDeliver, onSwap, open, onOpenChange }: Props) {
+export function MissionsPanel({
+  state,
+  onClaim,
+  onDeliver,
+  onSwap,
+  onSell,
+  open,
+  onOpenChange,
+}: Props) {
   const setOpen = (fn: (o: boolean) => boolean) => onOpenChange(fn(open));
   const [tab, setTab] = useState<"missoes" | "pedidos">("missoes");
 
   const active = MISSIONS.filter((m) => !state.claimed.includes(m.id)).slice(0, VISIBLE_MISSIONS);
   const ready = active.filter((m) => m.progress(state.stats) >= m.goal).length;
-  const deliveries = state.orders.filter(orderReady).length;
+  const deliveries = state.orders.filter((o) => orderReady(o, state)).length;
   const badge = (n: number) =>
     n > 0 && (
       <span className="rounded-full bg-destructive px-1.5 text-xs text-destructive-foreground">
@@ -76,7 +86,7 @@ export function MissionsPanel({ state, onClaim, onDeliver, onSwap, open, onOpenC
             ))}
           </div>
           {tab === "pedidos" ? (
-            <OrdersList state={state} onDeliver={onDeliver} onSwap={onSwap} />
+            <OrdersList state={state} onDeliver={onDeliver} onSwap={onSwap} onSell={onSell} />
           ) : (
             <ul className="space-y-1.5">
               {active.length === 0 && (

@@ -56,6 +56,9 @@ import {
   revive,
   rotate,
   runMachine,
+  cartHarvest,
+  machineSpan,
+  sellGood,
   safetyNet,
   sizeOf,
   stageOf,
@@ -71,6 +74,8 @@ import {
 import { clearGame, deliverBackup, loadGame, parseSave, saveGame } from "@/game/storage";
 import { paintScreenEdges } from "@/game/screenEdge";
 import { chooseEngine, saveEngine, type Engine } from "@/game/enginePref";
+import { describeItem, itemFxOn, produceOf, setItemFx, GOODS, type GoodId } from "@/game/fx";
+import { fxStatus, tickExtras } from "@/game/itemFx";
 import { Ambient } from "./Ambient";
 import { ComboMeter } from "./ComboMeter";
 import { DailyDialog } from "./DailyDialog";
@@ -143,7 +148,12 @@ const FRIENDS: Friend[] = [
   { id: "lia", name: "Lia", level: 5, points: 1_260, emoji: "👧" },
 ];
 
-export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = {}) {
+export function FarmGame({
+  engine: startEngine = "dom",
+  itemFx = false,
+}: { engine?: Engine; itemFx?: boolean } = {}) {
+  // Funções novas dos itens (corvos, moinho, despensa...): por enquanto só no /beta.
+  setItemFx(itemFx);
   // Desenho do mapa: o novo por padrão, com volta ao antigo nas Configurações ou por ?mapa=antigo.
   const [engine, setEngine] = useState<Engine>(startEngine);
   useEffect(() => setEngine(chooseEngine(startEngine, window.location.search)), [startEngine]);
@@ -210,6 +220,26 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
   useEffect(() => {
     if (state) setSaveFailed(!saveGame(state));
   }, [state]);
+
+  // O que acontece sozinho: caixa-d'água regando, corvos, cachorro e medalhas do sítio.
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const cur = stateRef.current;
+      if (!cur) return;
+      const { state: next, events } = tickExtras(cur, Date.now());
+      if (next !== cur) {
+        stateRef.current = next;
+        setState(next);
+      }
+      for (const e of events) {
+        if (e.kind === "caixa") continue;
+        if (e.kind === "medalha") sfx.levelUp();
+        else if (e.kind === "cachorro") sfx.animal("cachorro");
+        toast(e.text, { id: `fx-${e.kind}` });
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const apply = useCallback((fn: (s: GameState) => Result): Result => {
     const cur = stateRef.current;
@@ -385,6 +415,7 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
         toast.success("Nasceu um Potrinho no Estábulo!", { id: "potrinho" });
       }
       spawnGain(x, y, res.coins, res.xp, res.golden, res.state.combo === 1);
+      if (res.note) toast(res.note, { id: "fx-nota" });
       if (res.mastery && obj.crop) {
         toast.success(
           `${CROPS[obj.crop].name}: ${res.mastery}ª estrela de maestria! Rende mais 5% e veio 1 Nota Verde.`,
@@ -441,7 +472,8 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
 
       if (isMachine(tool)) {
         if (!info.inBounds) return;
-        const anchor = machineCells(col, row, stateRef.current?.size)[0]!;
+        const cur = stateRef.current;
+        const anchor = machineCells(col, row, cur?.size, cur ? machineSpan(cur, tool) : 2)[0]!;
         // No celular não há prévia passando o mouse: o primeiro toque mostra a área, o segundo usa.
         if (info.touch && (machineAt?.col !== anchor.col || machineAt?.row !== anchor.row)) {
           sfx.click();
@@ -463,6 +495,7 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
         else sfx.harvest(res.state.combo);
         if (res.coins > 0 || res.xp > 0)
           spawnGain(clientX, clientY, Math.max(0, res.coins), res.xp, res.golden);
+        if (res.note) toast(res.note, { id: "fx-nota" });
         return;
       }
 
@@ -544,8 +577,16 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
           setShelterId(obj.id);
         }
         return;
-      } else if (STRUCTURES[obj.kind].produce && produceProgress(obj, t) >= 1) {
+      } else if (produceProgress(obj, t) >= 1) {
         gather(obj, clientX, clientY);
+        return;
+      } else if (itemFxOn() && obj.kind === "carrinho_mao") {
+        const res = apply((s) => cartHarvest(s, obj.id, t, Math.random()));
+        if (res.ok) {
+          sfx.harvest(res.state.combo);
+          spawnGain(clientX, clientY, res.coins, res.xp, res.golden);
+          if (res.note) toast(res.note, { id: "fx-nota" });
+        }
         return;
       }
       if (wasOpen !== obj.id) {
@@ -748,6 +789,15 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
     }
   };
 
+  const sell = (good: GoodId) => {
+    const res = apply((s) => sellGood(s, good));
+    if (!res.ok) return;
+    sfx.buy();
+    toast.success(`Vendeu 1 ${GOODS[good].name.toLowerCase()}: +${res.coins} moedas.`, {
+      id: "venda",
+    });
+  };
+
   const swap = (orderId: number) => {
     if (apply((s) => swapOrder(s, orderId)).ok) sfx.click();
   };
@@ -807,9 +857,10 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
     }
     if (tool === "hoe") return { w: 1, h: 1, ignoreId: null, assetKey: null };
     if (isMachine(tool)) {
+      const span = state ? machineSpan(state, tool) : 2;
       return {
-        w: 2,
-        h: 2,
+        w: span,
+        h: span,
         ignoreId: null,
         // A máquina aparece, meio transparente, sobre os 4 quadrados que vai trabalhar.
         assetKey: tool,
@@ -822,7 +873,7 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
       };
     }
     return null;
-  }, [activeSeed, machineAt, movingObj, placing, tool]);
+  }, [activeSeed, machineAt, movingObj, placing, state, tool]);
 
   if (!state) {
     return (
@@ -972,7 +1023,9 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
       );
     }
     const def = STRUCTURES[obj.kind];
-    if (def.produce && obj.lastCollect !== null) {
+    const produce = produceOf(obj.kind);
+    const status = fxStatus(state, obj);
+    if (produce && obj.lastCollect !== null) {
       const p = produceProgress(obj, now);
       const left = obj.lastCollect + cycleMs(obj) - now;
       const shelter = SHELTERS[obj.kind];
@@ -985,14 +1038,15 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
           sub={
             inside +
             (p >= 1
-              ? `${def.produce.label} prontos! Clique para coletar`
-              : `${def.produce.label} em ${formatTime(left)}`)
+              ? `${produce.label}: pronto! Toque para coletar`
+              : `${produce.label} em ${formatTime(left)}`) +
+            (status ? ` · ${status}` : "")
           }
           progress={p}
         />
       );
     }
-    return <Bubble title={def.name} sub={def.description} />;
+    return <Bubble title={def.name} sub={status ?? describeItem(obj.kind)} />;
   };
 
   let hint: ReactNode = null;
@@ -1085,7 +1139,7 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
     MISSIONS.filter((m) => !state.claimed.includes(m.id))
       .slice(0, VISIBLE_MISSIONS)
       .filter((m) => m.progress(state.stats) >= m.goal).length +
-    state.orders.filter(orderReady).length;
+    state.orders.filter((o) => orderReady(o, state)).length;
   // O relógio do jogo pode estar até meio segundo atrás da última colheita.
   const comboActive = now - state.comboAt <= COMBO_WINDOW_MS;
 
@@ -1127,6 +1181,7 @@ export function FarmGame({ engine: startEngine = "dom" }: { engine?: Engine } = 
             onClaim={claim}
             onDeliver={deliver}
             onSwap={swap}
+            onSell={sell}
             open={missionsOpen}
             onOpenChange={setMissionsOpen}
           />

@@ -8,7 +8,10 @@ const START: RegionPoint = { latitude: 5, longitude: -45 };
 const FICTIONAL: RegionPoint = { latitude: -20, longitude: -45 };
 const DURATION = 6400;
 
-export function FarmEntrance({ engine = "dom" }: { engine?: "dom" | "phaser" } = {}) {
+export function FarmEntrance({
+  engine = "dom",
+  itemFx = false,
+}: { engine?: "dom" | "phaser"; itemFx?: boolean } = {}) {
   const [entered, setEntered] = useState(false);
   const [phase, setPhase] = useState<"ready" | "locating" | "travelling">("ready");
   const [destination, setDestination] = useState(FICTIONAL);
@@ -77,7 +80,7 @@ export function FarmEntrance({ engine = "dom" }: { engine?: "dom" | "phaser" } =
     if (phase === "travelling") enterButton.current?.focus();
   }, [phase]);
 
-  if (entered) return <FarmGame engine={engine} />;
+  if (entered) return <FarmGame engine={engine} itemFx={itemFx} />;
   const eased = Math.min(1, progress / .65);
   const smooth = eased * eased * (3 - 2 * eased);
   let delta = destination.longitude - START.longitude;

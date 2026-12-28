@@ -24,6 +24,7 @@ import { nextExpansion, type GameState } from "@/game/logic";
 import { ASSETS } from "@/config/assetsConfig";
 import { SPECIALS, SPECIAL_GROUPS, formatBRL, type Special } from "@/game/specials";
 import { ShopArt } from "./ShopArt";
+import { describeItem, itemFxOn, produceOf } from "@/game/fx";
 import { CoinIcon } from "./icons";
 
 export type ShopTab = "sementes" | ShopSection | "veiculos" | "expansoes" | "especiais";
@@ -282,12 +283,22 @@ export function ShopDialog({
 
   const structureCard = (id: StructureId): Card => {
     const def = STRUCTURES[id];
+    const produce = produceOf(id);
     return {
       key: id,
       name: def.name,
       preview: <ShopArt assetKey={def.asset} tiles={def.w} zoom={def.w === 2 ? 0.42 : 0.55} />,
-      ...(def.produce ? { xp: def.produce.xp, time: def.produce.everyMs } : {}),
+      ...(produce ? { xp: produce.xp, time: produce.everyMs } : {}),
       sellFor: Math.floor(def.cost / 2),
+      ...(itemFxOn()
+        ? {
+            note: (
+              <p className="mt-0.5 text-[10px] font-bold leading-tight text-[#6b4a1e] sm:text-[11px]">
+                {describeItem(id)}
+              </p>
+            ),
+          }
+        : {}),
       cost: def.cost,
       level: def.level,
       action: "Comprar",
