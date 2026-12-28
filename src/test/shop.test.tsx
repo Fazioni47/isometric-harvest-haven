@@ -32,6 +32,28 @@ function Harness({ specials = noSpecials }: { specials?: SpecialsView }) {
 }
 
 describe("loja nova", () => {
+  it("tem um botão de fechar próprio, fora da fileira de abas", () => {
+    const onOpenChange = vi.fn();
+    render(
+      <ShopDialog
+        open
+        onOpenChange={onOpenChange}
+        tab="sementes"
+        onTabChange={() => {}}
+        state={createInitialState()}
+        plantMode={false}
+        onPickSeed={vi.fn()}
+        onPickStructure={vi.fn()}
+        onBuyExpansion={vi.fn()}
+        specials={noSpecials}
+      />,
+    );
+    const close = screen.getByRole("button", { name: "Fechar a loja" });
+    expect(close.closest("[role=tablist]")).toBeNull();
+    fireEvent.click(close);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it("mostra abas, filtros, cartões e paginação", () => {
     render(<Harness />);
     expect(screen.getByText("Trigo")).toBeTruthy();

@@ -1,6 +1,12 @@
-import { ChevronLeft, ChevronRight, Clock, Star } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Star, X } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   CROPS,
   CROP_ORDER,
@@ -390,7 +396,7 @@ export function ShopDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] max-w-4xl overflow-y-auto rounded-3xl border-[5px] border-[#4e2f12] p-2 pt-3 shadow-2xl sm:p-4 [background:repeating-linear-gradient(0deg,#9a6232_0px,#9a6232_34px,#86532a_34px,#86532a_36px),#9a6232]">
+      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] max-w-4xl overflow-y-auto rounded-3xl [&>button:last-child]:hidden border-[5px] border-[#4e2f12] p-2 pt-3 shadow-2xl sm:p-4 [background:repeating-linear-gradient(0deg,#9a6232_0px,#9a6232_34px,#86532a_34px,#86532a_36px),#9a6232]">
         <DialogTitle className="sr-only">Loja do Sítio</DialogTitle>
         <DialogDescription className="sr-only">
           {plantMode
@@ -398,15 +404,23 @@ export function ShopDialog({
             : "Sementes, árvores, animais, construções, decorações, veículos, expansões e itens especiais."}
         </DialogDescription>
 
-        <div
-          role="tablist"
-          className="flex gap-1.5 overflow-x-auto pb-1 pr-8 sm:flex-wrap sm:pr-10"
-        >
-          {TABS.map(([value, label]) => (
-            <Plaque key={value} on={tab === value} onClick={() => onTabChange(value)}>
-              {label}
-            </Plaque>
-          ))}
+        <div className="flex items-start gap-1.5">
+          <div
+            role="tablist"
+            className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 sm:flex-wrap"
+          >
+            {TABS.map(([value, label]) => (
+              <Plaque key={value} on={tab === value} onClick={() => onTabChange(value)}>
+                {label}
+              </Plaque>
+            ))}
+          </div>
+          <DialogClose
+            aria-label="Fechar a loja"
+            className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-[#3a2412] bg-gradient-to-b from-[#e86a4a] to-[#b8381f] text-white shadow-[0_3px_0_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 sm:size-10"
+          >
+            <X className="size-5 sm:size-6" strokeWidth={3} />
+          </DialogClose>
         </div>
         {groups.length > 0 && (
           <div role="tablist" className="mt-1 flex gap-1.5 overflow-x-auto pb-1">
