@@ -798,6 +798,7 @@ export function IsoMap({
           <PhaserWorld
             width={box.w}
             height={box.h}
+            visible={ready}
             state={state}
             now={now}
             view={view}

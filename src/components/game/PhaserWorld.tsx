@@ -41,6 +41,20 @@ export interface WorldSnapshot {
 
 const hex = (c: string) => parseInt(c.replace("#", ""), 16);
 
+/** Losango de um quadrado com recuo, igual ao diamondPoints do mapa em DOM. */
+function diamond(col: number, row: number, inset: number, w = 1, h = 1) {
+  const t = tileTop(col, row);
+  const r = tileTop(col + w, row);
+  const b = tileTop(col + w, row + h);
+  const l = tileTop(col, row + h);
+  return [
+    { x: t.x, y: t.y + inset },
+    { x: r.x - inset * 2, y: r.y },
+    { x: b.x, y: b.y - inset },
+    { x: l.x + inset * 2, y: l.y },
+  ];
+}
+
 /** Arte de cada chave: o endereço da imagem, ou null quando só existe o desenho provisório. */
 function urlOf(key: AssetKey): string | null {
   return ASSETS[key]?.imageUrl ?? null;
@@ -74,7 +88,11 @@ function makeScene(Phaser: typeof PhaserNS) {
     fenceSize = -1;
     icons = new Map<string, PhaserNS.GameObjects.Image>();
     ghostImg: PhaserNS.GameObjects.Image | null = null;
+    noImg: PhaserNS.GameObjects.Image | null = null;
+    last: WorldSnapshot | null = null;
     tapAt = 0;
+    /** Alguma textura terminou de carregar: o próximo sync redesenha tudo. */
+    dirty = false;
 
     constructor() {
       super("farm");
@@ -88,10 +106,14 @@ function makeScene(Phaser: typeof PhaserNS) {
       this.ghostG = this.add.graphics().setDepth(500);
       this.tapG = this.add.graphics().setDepth(3);
       this.cameras.main.setOrigin(0, 0);
-      this.load.on("filecomplete", () => this.snap && this.sync(this.snap));
+      this.load.on("filecomplete", () => {
+        this.dirty = true;
+        if (this.snap) this.sync(this.snap);
+      });
       this.load.on("loaderror", (file: { key: string }) => {
         this.failed.add(file.key);
         this.loading.delete(file.key);
+        this.dirty = true;
         if (this.snap) this.sync(this.snap);
       });
       if (this.snap) this.sync(this.snap);
@@ -123,6 +145,26 @@ function makeScene(Phaser: typeof PhaserNS) {
       this.snap = s;
       if (!this.soil) return;
       this.applyView();
+      // Arrastar e dar zoom só mexem na câmera: o resto fica como está.
+      const p = this.last;
+      this.last = s;
+      if (
+        p &&
+        p.state === s.state &&
+        p.now === s.now &&
+        p.looks === s.looks &&
+        p.marks === s.marks &&
+        p.selectedId === s.selectedId &&
+        p.hover === s.hover &&
+        p.tapped === s.tapped &&
+        p.ghost === s.ghost &&
+        p.spot?.col === s.spot?.col &&
+        p.spot?.row === s.spot?.row &&
+        p.ghostValid === s.ghostValid &&
+        !this.dirty
+      )
+        return;
+      this.dirty = false;
       this.drawScenery(s);
       this.drawSoil(s);
       this.drawObjects(s);
@@ -159,37 +201,28 @@ function makeScene(Phaser: typeof PhaserNS) {
         const t = tileTop(o.col, o.row);
         const soil = soilOf(o, s.now, s.state.witherSince);
         const c = SOIL_COLORS[soil];
-        const top = { x: t.x, y: t.y };
-        const right = { x: t.x + HW, y: t.y + HH };
-        const bottom = { x: t.x, y: t.y + HH * 2 };
-        const left = { x: t.x - HW, y: t.y + HH };
-        // Borda de grama clara: a terra parece cavada no gramado.
-        g.fillStyle(0x9fd04d, 0.55);
-        g.fillPoints([top, right, bottom, left], true);
-        const inset = (p: { x: number; y: number }, k: number) =>
-          lerp(p, { x: t.x, y: t.y + HH }, k);
-        const d = [top, right, bottom, left].map((p) => inset(p, 0.06));
+        // Mesmo desenho do PlotGround do mapa em DOM, ponto por ponto.
+        const pts = diamond(o.col, o.row, 1);
+        const top = { x: t.x, y: t.y + 3 };
+        const right = { x: t.x + HW - 6, y: t.y + HH };
+        const bottom = { x: t.x, y: t.y + HH * 2 - 3 };
+        const left = { x: t.x - HW + 6, y: t.y + HH };
         g.fillStyle(hex(c.base), 1);
-        g.fillPoints(d, true);
-        const [dt, dr, db, dl] = d as [
-          { x: number; y: number },
-          { x: number; y: number },
-          { x: number; y: number },
-          { x: number; y: number },
-        ];
+        g.fillPoints(pts, true);
+        // Sombra do lado de cima: a terra fica mais funda que a grama.
         g.fillStyle(hex(c.shade), 0.35);
-        g.fillPoints([dt, dr, { x: t.x, y: t.y + HH + 5 }, dl], true);
+        g.fillPoints([top, right, { x: t.x, y: t.y + HH + 5 }, left], true);
         g.lineStyle(2.5, hex(c.furrow), 0.8);
         for (const k of [0.2, 0.4, 0.6, 0.8]) {
-          const a = lerp(dt, dl, k);
-          const b = lerp(dr, db, k);
+          const a = lerp(top, left, k);
+          const b = lerp(right, bottom, k);
           g.lineBetween(a.x, a.y, b.x, b.y);
         }
         if (soil === "semeada") {
           g.fillStyle(0x2e1a0a, 0.75);
           for (const k of [0.3, 0.5, 0.7])
             for (const j of [0.25, 0.5, 0.75]) {
-              const p = lerp(lerp(dt, dl, k), lerp(dr, db, k), j);
+              const p = lerp(lerp(top, left, k), lerp(right, bottom, k), j);
               g.fillEllipse(p.x, p.y, 6, 3.6);
             }
         }
@@ -203,11 +236,19 @@ function makeScene(Phaser: typeof PhaserNS) {
           g.moveTo(t.x + 6, t.y + HH + 8);
           g.lineTo(t.x + 15, t.y + HH + 4);
           g.lineTo(t.x + 22, t.y + HH + 8);
+          g.moveTo(t.x - 6, t.y + 10);
+          g.lineTo(t.x - 1, t.y + 16);
+          g.lineTo(t.x - 5, t.y + 21);
           g.strokePath();
         }
+        // Borda de grama clara: a terra parece cavada no gramado.
+        g.lineStyle(5, 0x9fd04d, 0.6);
+        g.strokePoints(pts, true, true);
+        g.lineStyle(2.5, 0x9fd04d, 0.9);
+        g.strokePoints(pts, true, true);
         if (isReady(o, s.now, s.state.witherSince)) {
           g.lineStyle(3, 0xf5c542, 1);
-          g.strokePoints(d, true, true);
+          g.strokePoints(diamond(o.col, o.row, 2), true, true);
         }
       }
       // Brilho do quadrado sob o mouse ou tocado.
@@ -277,7 +318,9 @@ function makeScene(Phaser: typeof PhaserNS) {
           img = this.add.image(0, 0, url!).setOrigin(0.5, 1);
         } else {
           img = this.add
-            .text(0, 0, asset?.fallbackEmoji ?? "🌱", { fontSize: `${42 * w}px` })
+            .text(0, 0, asset?.fallbackEmoji ?? "🌱", {
+              fontSize: `${Math.round(42 * w * (asset?.scale ?? 1))}px`,
+            })
             .setOrigin(0.5, 1);
         }
         root.add(img);
@@ -461,6 +504,7 @@ function makeScene(Phaser: typeof PhaserNS) {
       const spot = s.spot;
       if (!ghost || !spot) {
         this.ghostImg?.setVisible(false);
+        this.noImg?.setVisible(false);
         return;
       }
       const t = tileTop(spot.col, spot.row);
@@ -485,6 +529,15 @@ function makeScene(Phaser: typeof PhaserNS) {
           .setPosition(b.x, b.y + asset.offsetY)
           .setDisplaySize(width, (width * this.ghostImg.height) / this.ghostImg.width);
       } else this.ghostImg?.setVisible(false);
+      // Lugar proibido: plaquinha de "não pode" em cima da prévia.
+      const no = urlOf("i_proibido");
+      if (!s.ghostValid && no && this.need(no)) {
+        if (!this.noImg) this.noImg = this.add.image(0, 0, no).setDepth(502);
+        this.noImg
+          .setVisible(true)
+          .setPosition(b.x, b.y - HH * ghost.h)
+          .setDisplaySize(36, (36 * this.noImg.height) / this.noImg.width);
+      } else this.noImg?.setVisible(false);
     }
 
     override update(time: number) {
@@ -539,7 +592,9 @@ function makeScene(Phaser: typeof PhaserNS) {
 
 type FarmSceneT = InstanceType<ReturnType<typeof makeScene>>;
 
-export default function PhaserWorld(props: WorldSnapshot & { width: number; height: number }) {
+export default function PhaserWorld(
+  props: WorldSnapshot & { width: number; height: number; visible: boolean },
+) {
   const hostRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<FarmSceneT | null>(null);
   const gameRef = useRef<PhaserNS.Game | null>(null);
@@ -565,6 +620,8 @@ export default function PhaserWorld(props: WorldSnapshot & { width: number; heig
         height: Math.max(1, host.clientHeight * dpr),
         transparent: true,
         antialias: true,
+        // Mipmaps: as artes ficam lisas também com o mapa afastado.
+        render: { mipmapFilter: "LINEAR_MIPMAP_LINEAR" },
         banner: false,
         input: false,
         audio: { noAudio: true },
@@ -597,5 +654,12 @@ export default function PhaserWorld(props: WorldSnapshot & { width: number; heig
     sceneRef.current?.sync(props);
   });
 
-  return <div ref={hostRef} className="pointer-events-none absolute inset-0" aria-hidden="true" />;
+  return (
+    <div
+      ref={hostRef}
+      className="pointer-events-none absolute inset-0"
+      style={{ visibility: props.visible ? "visible" : "hidden" }}
+      aria-hidden="true"
+    />
+  );
 }
