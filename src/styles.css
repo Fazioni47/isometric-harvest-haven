@@ -270,10 +270,10 @@
   background-image: linear-gradient(to bottom, var(--sky-top) 0%, var(--sky-bottom) 55%, var(--grass-alt) 100%);
 }
 
+/* Pronto para coletar: parado, com um contorno amarelo suave (sem balançar). */
 @utility animate-ready {
-  animation: ready-bounce 0.9s ease-in-out infinite;
-  transform-origin: bottom center;
-  filter: drop-shadow(0 0 6px var(--gold));
+  filter: drop-shadow(0 0 1.5px #ffe066) drop-shadow(0 0 1.5px #ffe066)
+    drop-shadow(0 0 6px rgb(255 205 60 / 0.75));
 }
 
 @utility animate-selected {

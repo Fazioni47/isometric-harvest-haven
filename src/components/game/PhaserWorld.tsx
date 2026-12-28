@@ -82,7 +82,12 @@ interface ObjView {
   enterAt: number;
   /** Hora em que o produto foi recolhido: dá uma sacudida rápida. */
   popAt: number;
+  /** Contorno amarelo suave de "pronto para coletar" (só no WebGL). */
+  glow: PhaserNS.FX.Glow | null;
 }
+
+/** Amarelo do contorno de "pronto para coletar". */
+const READY_GLOW = 0xffd84a;
 
 /** Quem pediu menos movimento no aparelho não vê partículas nem pulinhos. */
 const calm = () =>
@@ -528,6 +533,7 @@ function makeScene(Phaser: typeof PhaserNS) {
           speed: 1,
           enterAt: 0,
           popAt: 0,
+          glow: null,
         };
         this.objects.set(o.id, v);
       }
@@ -571,6 +577,7 @@ function makeScene(Phaser: typeof PhaserNS) {
             : life
               ? "idle"
               : null;
+      this.setGlow(v, v.anim === "ready");
       if (life) v.speed = 2.4 + (o.id.length % 5) * 0.36;
     }
 
@@ -782,6 +789,18 @@ function makeScene(Phaser: typeof PhaserNS) {
         }
     }
 
+    /** Liga ou desliga o contorno amarelo de "pronto para coletar", sem mexer a peça. */
+    setGlow(v: ObjView, on: boolean) {
+      const fx = v.img.preFX;
+      if (on && !v.glow && fx) {
+        fx.setPadding(10);
+        v.glow = fx.addGlow(READY_GLOW, 3, 0, false, 0.1, 8);
+      } else if (!on && v.glow) {
+        fx?.remove(v.glow);
+        v.glow = null;
+      }
+    }
+
     drawGhost(s: WorldSnapshot) {
       const g = this.ghostG;
       g.clear();
@@ -852,8 +871,8 @@ function makeScene(Phaser: typeof PhaserNS) {
           v.root.setScale(1, 1 + Math.sin(t * Math.PI * 4) * 0.015);
           img.setY(v.baseY - hop);
         } else if (v.anim === "ready") {
-          const t = time / 900 + v.phase;
-          img.setY(v.baseY - Math.abs(Math.sin(t * Math.PI)) * 4);
+          // Pronto para coletar: fica parado; quem avisa é o contorno amarelo.
+          img.setY(v.baseY);
           v.root.setScale(1);
         } else if (v.anim === "selected") {
           v.root.setScale(1);
@@ -866,10 +885,7 @@ function makeScene(Phaser: typeof PhaserNS) {
         }
         img.setAlpha(1);
       }
-      for (const img of this.icons.values()) {
-        const y = img.getData("y") as number;
-        img.setY(y - Math.abs(Math.sin(time / 450)) * 5);
-      }
+      for (const img of this.icons.values()) img.setY(img.getData("y") as number);
       // O quadrado tocado brilha e apaga devagar.
       const s = this.snap;
       this.tapG.clear();
