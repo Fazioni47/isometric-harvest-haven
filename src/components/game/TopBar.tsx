@@ -218,6 +218,10 @@ const BLUE =
 const PANEL =
   "rounded-lg border border-black/40 bg-black/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_6px_rgba(0,0,0,0.3)]";
 
+/** Número do XP curto: até 99.999 inteiro, depois em mil (123 mil). */
+const xpShort = (n: number) =>
+  n >= 100_000 ? `${Math.floor(n / 1000).toLocaleString("pt-BR")} mil` : String(n);
+
 /** Balãozinho de fala amarelo, ao lado do nome da fazenda. */
 function Balloon() {
   return (
@@ -255,6 +259,8 @@ function ClassicTop({
   const need = xpForLevel(state.level + 1) - base;
   const cur = state.xp - base;
   const pct = Math.min(100, Math.round((cur / need) * 100));
+  /** Texto do XP que sempre cabe na barra: números grandes viram "mil". */
+  const xpText = `${xpShort(Math.max(0, cur))}/${xpShort(need)}`;
   const money =
     "flex items-center gap-1 font-display text-sm font-black text-white [text-shadow:0_1px_0_rgba(0,0,0,0.8)] sm:gap-1.5 sm:text-lg";
   return (
@@ -271,7 +277,7 @@ function ClassicTop({
             aria-valuemin={0}
             aria-valuemax={need}
             aria-valuenow={cur}
-            className="relative h-4 w-20 overflow-hidden rounded-full border border-black/70 bg-[#3a2410] shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)] sm:h-5 sm:w-40"
+            className="relative h-4 w-24 shrink-0 overflow-hidden rounded-full border border-black/70 bg-[#3a2410] shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)] sm:h-5 sm:w-40"
           >
             <div
               className="h-full rounded-full bg-gradient-to-b from-[#ffc46b] via-[#f08a24] to-[#c9600d] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] transition-[width] duration-500"
@@ -279,9 +285,9 @@ function ClassicTop({
             />
             <span
               data-testid="hud-xp-texto"
-              className="absolute inset-0 flex items-center pl-2 whitespace-nowrap text-[9px] font-black text-white [text-shadow:0_1px_0_rgba(0,0,0,0.8)] sm:text-[11px]"
+              className={`absolute inset-0 flex items-center justify-center overflow-hidden whitespace-nowrap px-1.5 font-black leading-none tracking-tight text-white [text-shadow:0_1px_0_rgba(0,0,0,0.8)] ${xpText.length > 9 ? "text-[7px] sm:text-[10px]" : "text-[8px] sm:text-[11px]"}`}
             >
-              {cur}/{need}
+              {xpText}
             </span>
           </div>
           <img
@@ -306,7 +312,7 @@ function ClassicTop({
 
       <div className="flex min-w-0 flex-1 justify-center">
         <div
-          className={`${PANEL} pointer-events-auto flex items-center gap-2.5 px-2 py-1 sm:min-w-72 sm:gap-6 sm:px-5 sm:py-1.5`}
+          className={`${PANEL} pointer-events-auto flex items-center gap-1.5 px-1.5 py-1 sm:min-w-72 sm:gap-6 sm:px-5 sm:py-1.5`}
         >
           <div
             id="hud-coins"
@@ -349,7 +355,7 @@ function ClassicTop({
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-row gap-1 sm:gap-1.5">
+      <div className="flex shrink-0 flex-col gap-1 sm:flex-row sm:gap-1.5">
         {onTrophies && (
           <button
             type="button"
