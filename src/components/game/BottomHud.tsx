@@ -1,4 +1,5 @@
-import { Lock } from "lucide-react";
+import { ArrowUp, Lock } from "lucide-react";
+import { HUD_ART, type HudArt } from "./hudArt";
 import { useState, type ReactNode } from "react";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { MACHINES, MACHINE_ORDER, type MachineId } from "@/game/data";
@@ -50,11 +51,20 @@ const GREEN =
 
 /** Botão verde quadrado e brilhante do visual clássico (o brilho de cima vem de um span). */
 const GREEN_CLASSIC =
-  "relative flex size-10 items-center justify-center overflow-hidden rounded-lg border-2 border-[#1f5a0c] bg-gradient-to-b from-[#a6ec66] via-[#55b52a] to-[#2f8214] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),inset_0_-3px_0_rgba(0,0,0,0.22),0_3px_0_#174d08] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 sm:size-14";
+  "relative flex size-11 items-center justify-center rounded-xl border-2 border-[#d9f8b0] bg-gradient-to-b from-[#9fe85c] via-[#4fb026] to-[#2c7e12] shadow-[0_0_0_2px_#1f5a0c,inset_0_-3px_0_rgba(0,0,0,0.22),0_3px_0_2px_#174d08] transition-transform hover:-translate-y-0.5 active:translate-y-0.5 sm:size-14";
+/** Selinho branco com seta para cima, no canto das ferramentas. */
+const UP_BADGE = (
+  <span
+    aria-hidden="true"
+    className="absolute right-0.5 top-0.5 z-10 flex size-3.5 items-center justify-center rounded-full border border-white/80 bg-[#1f4f0b] text-white shadow sm:size-4"
+  >
+    <ArrowUp className="size-2.5 sm:size-3" strokeWidth={4} />
+  </span>
+);
 const GLOSS = (
   <span
     aria-hidden="true"
-    className="pointer-events-none absolute inset-x-1 top-0.5 h-1/2 rounded-md bg-gradient-to-b from-white/60 to-white/0"
+    className="pointer-events-none absolute inset-x-1 top-0.5 h-1/2 rounded-lg bg-gradient-to-b from-white/60 to-white/0"
   />
 );
 
@@ -80,6 +90,7 @@ export function BottomHud(props: Props) {
     on = false,
     nudge = false,
     extra?: ReactNode,
+    badge = false,
   ) => (
     <button
       key={id}
@@ -92,10 +103,26 @@ export function BottomHud(props: Props) {
     >
       {classic && GLOSS}
       <span className="relative">{icon}</span>
-      {extra}
+      {extra ?? (classic && badge ? UP_BADGE : null)}
     </button>
   );
   const ICON = "size-7 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.5)] sm:size-10";
+  /** No visual clássico, os ícones vetoriais nítidos; senão, as artes de sempre. */
+  const icon = (key: AssetKey, vector: HudArt, cls = ICON) =>
+    classic ? (
+      <img
+        src={HUD_ART[vector]}
+        alt=""
+        draggable={false}
+        className={
+          cls === ICON
+            ? "size-9 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] sm:size-12"
+            : cls
+        }
+      />
+    ) : (
+      img(key, cls)
+    );
 
   const pick = (fn: () => void) => () => {
     setToolsOpen(false);
@@ -158,11 +185,12 @@ export function BottomHud(props: Props) {
             type="button"
             title="Abrir a loja (6)"
             onClick={props.onShop}
-            className={`pointer-events-auto relative flex h-[84px] w-16 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border-[3px] transition-transform hover:-translate-y-0.5 sm:h-[118px] sm:w-24 ${classic ? "border-[#1f5a0c] bg-gradient-to-b from-[#a6ec66] via-[#55b52a] to-[#2f8214] shadow-[inset_0_2px_0_rgba(255,255,255,0.7),inset_0_-3px_0_rgba(0,0,0,0.22),0_3px_0_#174d08]" : "border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] shadow-[inset_0_0_0_2px_#f9e9c0,0_3px_0_#4d2f10]"} ${props.shopOpen ? "ring-4 ring-accent" : ""}`}
+            className={`pointer-events-auto relative flex h-[84px] w-16 shrink-0 flex-col items-center justify-center gap-0.5 overflow-hidden rounded-xl border-[3px] transition-transform hover:-translate-y-0.5 sm:h-[118px] sm:w-24 ${classic ? "border-[#d9f8b0] bg-gradient-to-b from-[#9fe85c] via-[#4fb026] to-[#2c7e12] shadow-[0_0_0_2px_#1f5a0c,inset_0_-3px_0_rgba(0,0,0,0.22),0_3px_0_2px_#174d08]" : "border-[#7a4f22] bg-gradient-to-b from-[#fbf0d2] to-[#e3c78e] shadow-[inset_0_0_0_2px_#f9e9c0,0_3px_0_#4d2f10]"} ${props.shopOpen ? "ring-4 ring-accent" : ""}`}
           >
             {classic && GLOSS}
-            {img(
+            {icon(
               "carrinho_mao",
+              "loja",
               "relative size-11 object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.35)] sm:size-16",
             )}
             <span
@@ -177,30 +205,37 @@ export function BottomHud(props: Props) {
             {green(
               "colher",
               "Seta: colher, plantar e interagir (1)",
-              img("icone_seta", ICON),
+              icon("icone_seta", "seta"),
               () => props.onTool("select"),
               tool === "select",
               attention === "select",
+              undefined,
+              true,
             )}
             {green(
               "arar",
               "Enxada: arar a terra (2)",
-              img("icone_enxada", ICON),
+              icon("icone_enxada", "enxada"),
               () => props.onTool("hoe"),
               tool === "hoe",
               attention === "hoe",
+              undefined,
+              true,
             )}
             {green(
               "vender",
               "Pá: vender ou remover (4)",
-              img("icone_pa", ICON),
+              icon("icone_pa", "pa"),
               () => props.onTool("shovel"),
               tool === "shovel",
+              false,
+              undefined,
+              true,
             )}
             {green(
               "missoes",
               "Missões",
-              img("estrela_xp", ICON),
+              icon("estrela_xp", "missoes"),
               props.onMissions,
               props.missionsOpen,
               false,
@@ -213,7 +248,7 @@ export function BottomHud(props: Props) {
             {green(
               "presente",
               props.giftReady ? "Presente do dia disponível" : "Presente do dia",
-              img("i_presente", ICON),
+              icon("i_presente", "presente"),
               props.onGift,
               false,
               props.giftReady,
@@ -224,16 +259,21 @@ export function BottomHud(props: Props) {
             {green(
               "mais",
               "Mover, regador e máquinas",
-              img(
-                tool in MACHINES
-                  ? (tool as AssetKey)
-                  : tool === "water"
-                    ? "i_regador"
-                    : "icone_mover",
-                ICON,
-              ),
+              classic && !moreActive
+                ? icon("icone_mover", "bau")
+                : img(
+                    tool in MACHINES
+                      ? (tool as AssetKey)
+                      : tool === "water"
+                        ? "i_regador"
+                        : "icone_mover",
+                    ICON,
+                  ),
               () => setToolsOpen((o) => !o),
               moreActive || toolsOpen,
+              false,
+              undefined,
+              true,
             )}
 
             {toolsOpen && (

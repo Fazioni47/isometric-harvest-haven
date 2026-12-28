@@ -18,7 +18,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { LocateFixed, Minus, Plus } from "lucide-react";
+import { Eye, EyeOff, LocateFixed, Maximize2, Minus, Plus } from "lucide-react";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { STRUCTURES, type StructureId } from "@/game/data";
 import { extrasOf, itemFxOn, produceOf } from "@/game/fx";
@@ -113,8 +113,10 @@ interface Props {
   engine?: "dom" | "phaser";
   /** O mapa novo não conseguiu abrir neste aparelho: quem chamou volta ao antigo. */
   onEngineError?: () => void;
-  /** Botões de zoom redondos e azuis, do visual da época. */
+  /** Botões de zoom azuis, do visual da época (com o olho que esconde a interface). */
   classicHud?: boolean;
+  hudHidden?: boolean;
+  onToggleHud?: () => void;
 }
 
 interface View {
@@ -635,6 +637,8 @@ export function IsoMap({
   engine = "dom",
   onEngineError,
   classicHud = false,
+  hudHidden = false,
+  onToggleHud,
 }: Props) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   const containerRef = useRef<HTMLDivElement>(null);
@@ -1421,7 +1425,18 @@ export function IsoMap({
         {[
           { label: "Aproximar", icon: <Plus className="size-5" />, run: () => zoomButton(1.25) },
           { label: "Afastar", icon: <Minus className="size-5" />, run: () => zoomButton(0.8) },
-          { label: "Centralizar mapa", icon: <LocateFixed className="size-5" />, run: fit },
+          classicHud
+            ? { label: "Ver o sítio inteiro", icon: <Maximize2 className="size-5" />, run: fit }
+            : { label: "Centralizar mapa", icon: <LocateFixed className="size-5" />, run: fit },
+          ...(classicHud && onToggleHud
+            ? [
+                {
+                  label: hudHidden ? "Mostrar os botões" : "Esconder os botões para ver o sítio",
+                  icon: hudHidden ? <Eye className="size-5" /> : <EyeOff className="size-5" />,
+                  run: onToggleHud,
+                },
+              ]
+            : []),
         ].map((b) => (
           <button
             key={b.label}
@@ -1431,11 +1446,11 @@ export function IsoMap({
             onClick={b.run}
             className={
               classicHud
-                ? "flex size-10 items-center justify-center rounded-full border-2 border-[#0d3f7a] bg-[radial-gradient(circle_at_50%_30%,#9fdcff_0%,#3a9df0_45%,#1663c4_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_3px_0_#0a2e5a] transition-transform hover:scale-105 active:scale-95"
+                ? "relative flex size-9 items-center justify-center overflow-hidden rounded-xl border-2 border-[#bfe6ff] bg-gradient-to-b from-[#6cc4ff] via-[#2f8ae6] to-[#1659b8] text-white shadow-[0_0_0_2px_#0d3f7a,inset_0_-2px_0_rgba(0,0,0,0.2),0_3px_0_2px_#0a2e5a] transition-transform [filter:drop-shadow(0_1px_0_rgba(0,0,0,0.3))] before:absolute before:inset-x-1 before:top-0.5 before:h-1/2 before:rounded-lg before:bg-gradient-to-b before:from-white/60 before:to-white/0 hover:scale-105 active:scale-95 sm:size-10"
                 : "glossy flex size-10 items-center justify-center rounded-xl border-2 border-bar-deep bg-bar text-bar-foreground transition-transform hover:scale-105 active:scale-95"
             }
           >
-            {b.icon}
+            <span className="relative drop-shadow-[0_1px_0_rgba(0,0,0,0.45)]">{b.icon}</span>
           </button>
         ))}
       </div>

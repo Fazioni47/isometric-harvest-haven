@@ -2,6 +2,7 @@ import { Settings } from "lucide-react";
 import { fuelMax, titleForLevel, xpForLevel } from "@/game/data";
 import type { GameState } from "@/game/logic";
 import { CashIcon, CoinIcon } from "./icons";
+import { HUD_ART } from "./hudArt";
 
 interface Props {
   state: GameState;
@@ -258,12 +259,25 @@ function ClassicTop({
               {cur}/{need}
             </span>
           </div>
-          <LevelStar level={state.level} />
+          <div
+            className="relative -ml-3 size-11 shrink-0 sm:size-14"
+            aria-label={`Nível ${state.level}`}
+          >
+            <img
+              src={HUD_ART.estrela}
+              alt=""
+              className="size-full object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.5)]"
+            />
+            <span
+              data-testid="hud-nivel"
+              className="hud-text absolute inset-0 flex items-center justify-center pt-1 font-display text-base font-black text-white sm:text-lg"
+            >
+              {state.level}
+            </span>
+          </div>
         </div>
         <h1 className="hud-text -mt-1 flex items-center gap-1 font-display text-sm font-black leading-tight text-white sm:text-lg">
-          <span aria-hidden="true" className="text-xs sm:text-sm">
-            🚩
-          </span>
+          <img src={HUD_ART.bandeira} alt="" className="size-4 object-contain sm:size-5" />
           {visiting ? "Fazenda do Zé" : "Minha Fazenda"}
         </h1>
         {children}
@@ -277,7 +291,7 @@ function ClassicTop({
             title="Moedas de Ouro"
             aria-label={`Moedas de Ouro: ${state.coins}`}
           >
-            <CoinIcon className="size-5 sm:size-7" />
+            <img src={HUD_ART.moeda} alt="" className="size-5 object-contain sm:size-7" />
             <span data-testid="hud-moedas">
               <span className="sm:hidden">{short(state.coins)}</span>
               <span className="hidden sm:inline">{fmt(state.coins)}</span>
@@ -289,7 +303,7 @@ function ClassicTop({
             title="Notas Verdes"
             aria-label={`Notas Verdes: ${state.cash}`}
           >
-            <CashIcon className="h-4 w-6 sm:h-5 sm:w-7" />
+            <img src={HUD_ART.notas} alt="" className="h-5 w-6 object-contain sm:h-7 sm:w-8" />
             <span data-testid="hud-notas">{fmt(state.cash)}</span>
           </div>
           <div
@@ -302,9 +316,7 @@ function ClassicTop({
                 : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${max})`
             }
           >
-            <span aria-hidden="true" className="text-xs sm:text-base">
-              ⛽
-            </span>
+            <img src={HUD_ART.combustivel} alt="" className="size-5 object-contain sm:size-6" />
             <span data-testid="hud-combustivel">{fuel}</span>
           </div>
         </div>
@@ -323,9 +335,7 @@ function ClassicTop({
             title="Mural de troféus"
             className={BLUE}
           >
-            <span aria-hidden="true" className="text-sm leading-none sm:text-base">
-              🏆
-            </span>
+            <img src={HUD_ART.trofeu} alt="" className="size-5 object-contain sm:size-6" />
             {trophyBadge > 0 && (
               <span className="absolute -right-1 -top-1 min-w-4 rounded-full border border-white bg-destructive px-1 text-[10px] font-black leading-4 text-white">
                 {trophyBadge}
@@ -340,12 +350,14 @@ function ClassicTop({
           title={state.muted ? "Som desligado" : "Som ligado"}
           className={BLUE}
         >
-          <span aria-hidden="true" className="text-sm leading-none sm:text-base">
-            {state.muted ? "🔇" : "🔊"}
-          </span>
+          <img
+            src={state.muted ? HUD_ART.mudo : HUD_ART.som}
+            alt=""
+            className="size-5 object-contain sm:size-6"
+          />
         </button>
         <button type="button" onClick={onSettings} aria-label="Configurações" className={BLUE}>
-          <Settings className="size-4 sm:size-5" />
+          <img src={HUD_ART.config} alt="" className="size-5 object-contain sm:size-6" />
         </button>
       </div>
     </header>

@@ -183,6 +183,7 @@ export function FarmGame({
   const [plantTarget, setPlantTarget] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [trophiesOpen, setTrophiesOpen] = useState(false);
+  const [hudHidden, setHudHidden] = useState(false);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [fx, setFx] = useState<Fx[]>([]);
   const fxId = useRef(0);
@@ -1164,6 +1165,8 @@ export function FarmGame({
           engine={engine}
           onEngineError={() => setEngine("dom")}
           classicHud={classicHud}
+          hudHidden={hudHidden}
+          onToggleHud={() => setHudHidden((h) => !h)}
           state={state}
           now={now}
           ghost={ghost}
@@ -1180,29 +1183,31 @@ export function FarmGame({
         />
       )}
 
-      <TopBar
-        state={state}
-        visiting={visiting}
-        fuel={fuelNow(state, now).fuel}
-        fuelNextMs={fuelNextIn(state, now)}
-        onSettings={() => setSettingsOpen(true)}
-        onToggleSound={toggleSound}
-        onTrophies={() => setTrophiesOpen(true)}
-        trophyBadge={trophiesReady(state)}
-        classic={classicHud}
-      >
-        {!visiting && (
-          <MissionsPanel
-            state={state}
-            onClaim={claim}
-            onDeliver={deliver}
-            onSwap={swap}
-            onSell={sell}
-            open={missionsOpen}
-            onOpenChange={setMissionsOpen}
-          />
-        )}
-      </TopBar>
+      {!(classicHud && hudHidden) && (
+        <TopBar
+          state={state}
+          visiting={visiting}
+          fuel={fuelNow(state, now).fuel}
+          fuelNextMs={fuelNextIn(state, now)}
+          onSettings={() => setSettingsOpen(true)}
+          onToggleSound={toggleSound}
+          onTrophies={() => setTrophiesOpen(true)}
+          trophyBadge={trophiesReady(state)}
+          classic={classicHud}
+        >
+          {!visiting && (
+            <MissionsPanel
+              state={state}
+              onClaim={claim}
+              onDeliver={deliver}
+              onSwap={swap}
+              onSell={sell}
+              open={missionsOpen}
+              onOpenChange={setMissionsOpen}
+            />
+          )}
+        </TopBar>
+      )}
       <Ambient />
       {comboActive && <ComboMeter combo={state.combo} comboAt={state.comboAt} />}
 
@@ -1256,53 +1261,55 @@ export function FarmGame({
         )}
       </div>
 
-      <BottomHud
-        classic={classicHud}
-        tool={tool}
-        shopOpen={shopOpen}
-        visiting={visiting}
-        level={state.level}
-        fuel={fuelNow(state, now).fuel}
-        fuelMax={fuelMax(state.level)}
-        friends={[
-          { id: "voce", name: "Você", level: state.level, points: state.xp, art: "casa" },
-          ...FRIENDS,
-        ]}
-        missionsOpen={missionsOpen}
-        missionsBadge={missionsBadge}
-        giftReady={giftReady}
-        attention={tutorial && !placing && tutorial.tool !== tool ? tutorial.tool : null}
-        onTool={chooseTool}
-        onMachine={chooseMachine}
-        onShop={() => {
-          sfx.click();
-          openShop(shopTab, null);
-        }}
-        onMissions={() => {
-          sfx.click();
-          setMissionsOpen((o) => !o);
-        }}
-        onGift={() => {
-          sfx.click();
-          setDailyOpen(true);
-        }}
-        onFriend={(id) => {
-          if (id === "voce") {
-            if (visiting) toggleVisit();
-          } else if (id === "ze") {
-            if (!visiting) toggleVisit();
-          } else {
+      {!(classicHud && hudHidden) && (
+        <BottomHud
+          classic={classicHud}
+          tool={tool}
+          shopOpen={shopOpen}
+          visiting={visiting}
+          level={state.level}
+          fuel={fuelNow(state, now).fuel}
+          fuelMax={fuelMax(state.level)}
+          friends={[
+            { id: "voce", name: "Você", level: state.level, points: state.xp, art: "casa" },
+            ...FRIENDS,
+          ]}
+          missionsOpen={missionsOpen}
+          missionsBadge={missionsBadge}
+          giftReady={giftReady}
+          attention={tutorial && !placing && tutorial.tool !== tool ? tutorial.tool : null}
+          onTool={chooseTool}
+          onMachine={chooseMachine}
+          onShop={() => {
             sfx.click();
-            const f = FRIENDS.find((x) => x.id === id);
-            toast(
-              `A fazenda de ${f?.name ?? "um vizinho"} ainda não abre para visitas. O Zé está esperando!`,
-              {
-                id: "aviso",
-              },
-            );
-          }
-        }}
-      />
+            openShop(shopTab, null);
+          }}
+          onMissions={() => {
+            sfx.click();
+            setMissionsOpen((o) => !o);
+          }}
+          onGift={() => {
+            sfx.click();
+            setDailyOpen(true);
+          }}
+          onFriend={(id) => {
+            if (id === "voce") {
+              if (visiting) toggleVisit();
+            } else if (id === "ze") {
+              if (!visiting) toggleVisit();
+            } else {
+              sfx.click();
+              const f = FRIENDS.find((x) => x.id === id);
+              toast(
+                `A fazenda de ${f?.name ?? "um vizinho"} ainda não abre para visitas. O Zé está esperando!`,
+                {
+                  id: "aviso",
+                },
+              );
+            }
+          }}
+        />
+      )}
 
       {/* Espera a sequência acabar para não cobrir a colheita no meio do deslize. */}
       {levelUp !== null && !comboActive && (
