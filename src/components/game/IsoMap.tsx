@@ -357,6 +357,54 @@ const Ground = memo(function Ground({
  * Canteiro cavado no gramado: terra escura com sulcos, sombra por dentro da borda e uma beirada
  * suave de grama, sem o "bloco" de terra por baixo.
  */
+/** Peças que já são chão (caminho, piso, lagoa, ponte, cercas soltas) não ganham piso por baixo. */
+const FLAT_KINDS = new Set<ObjKind>([
+  "caminho_terra",
+  "piso_pedra",
+  "lagoa",
+  "ponte",
+  "cerca",
+  "cerca_branca",
+  "cerca_canto",
+  "porteira",
+]);
+
+/** Cor do piso gasto sob os objetos (grama mais escura e pisada, como no Clash). */
+export const PAD_COLOR = "#3d5a1a";
+
+/**
+ * Piso de grama gasta sob cada bicho, construção ou enfeite: a área que ele ocupa na grade, um
+ * pouco maior, com cantos arredondados e borda que some aos poucos. São 4 losangos sobrepostos,
+ * do maior (quase invisível) ao menor; juntos dão cerca de 24% de escuro no meio.
+ */
+export function padLayers(obj: FarmObject): { pts: { x: number; y: number }[]; alpha: number }[] {
+  if (obj.kind === "plot" || FLAT_KINDS.has(obj.kind)) return [];
+  const { w, h } = sizeOf(obj.kind);
+  return [0.16, 0.09, 0.03, -0.04].map((m) => {
+    const c = [
+      tileTop(obj.col - m, obj.row - m),
+      tileTop(obj.col + w + m, obj.row - m),
+      tileTop(obj.col + w + m, obj.row + h + m),
+      tileTop(obj.col - m, obj.row + h + m),
+    ];
+    // Cada canto vira três pontos (corta a ponta e arredonda).
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i < 4; i++) {
+      const p = c[i]!;
+      const prev = c[(i + 3) % 4]!;
+      const next = c[(i + 1) % 4]!;
+      const k = 0.14;
+      const toward = (q: { x: number; y: number }, f: number) => ({
+        x: p.x + (q.x - p.x) * f,
+        y: p.y + (q.y - p.y) * f,
+      });
+      const mid = toward({ x: (prev.x + next.x) / 2, y: (prev.y + next.y) / 2 }, k * 0.35);
+      pts.push(toward(prev, k), mid, toward(next, k));
+    }
+    return { pts, alpha: 0.065 };
+  });
+}
+
 /** Como fica a terra do canteiro: arada, com sementes, seca (sem água) ou de planta murcha. */
 export type Soil = "arada" | "semeada" | "seca" | "murcha";
 
@@ -846,6 +894,17 @@ export function IsoMap({
               className="pointer-events-none absolute left-0 top-0"
               aria-hidden="true"
             >
+              {/* Piso gasto sob bichos, construções e enfeites */}
+              {sorted.flatMap((o) =>
+                padLayers(o).map((l, i) => (
+                  <polygon
+                    key={`piso-${o.id}-${i}`}
+                    points={l.pts.map((p) => `${p.x},${p.y}`).join(" ")}
+                    fill={PAD_COLOR}
+                    fillOpacity={l.alpha}
+                  />
+                )),
+              )}
               {sorted
                 .filter((o) => o.kind === "plot")
                 .map((o) => (

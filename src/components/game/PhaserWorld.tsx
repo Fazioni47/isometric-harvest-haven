@@ -7,6 +7,7 @@ import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from 
 import type { Looks } from "@/game/specials";
 import {
   SCENERY_CENTER,
+  PAD_COLOR,
   SOIL_COLORS,
   alive,
   assetFor,
@@ -14,6 +15,7 @@ import {
   fenceOf,
   isReady,
   liftOf,
+  padLayers,
   sceneryW,
   sceneryH,
   soilOf,
@@ -196,6 +198,12 @@ function makeScene(Phaser: typeof PhaserNS) {
         x: a.x + (b.x - a.x) * k,
         y: a.y + (b.y - a.y) * k,
       });
+      // Piso gasto sob bichos, construções e enfeites, antes da terra dos canteiros.
+      for (const o of s.state.objects)
+        for (const l of padLayers(o)) {
+          g.fillStyle(hex(PAD_COLOR), l.alpha);
+          g.fillPoints(l.pts, true);
+        }
       for (const o of s.state.objects) {
         if (o.kind !== "plot") continue;
         const t = tileTop(o.col, o.row);
