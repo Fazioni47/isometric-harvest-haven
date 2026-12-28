@@ -28,14 +28,19 @@ export interface HouseDef {
 }
 
 export const HOUSES: Record<HouseKind, HouseDef> = {
-  galinheiro: { slots: 6, step: 3, maxUp: 2, who: "galinhas, patos, gansos, perus e avestruz" },
+  galinheiro: {
+    slots: 6,
+    step: 3,
+    maxUp: 2,
+    who: "galinhas, patos, gansos, perus, avestruz e pavão",
+  },
   coelheira: { slots: 4, step: 2, maxUp: 1, who: "coelhos" },
   casinha_cachorro: { slots: 1, step: 0, maxUp: 0, who: "o cachorro" },
   casa_gato: { slots: 1, step: 0, maxUp: 0, who: "o gato" },
-  aprisco: { slots: 4, step: 2, maxUp: 2, who: "ovelhas e a cabra" },
+  aprisco: { slots: 4, step: 2, maxUp: 2, who: "ovelhas, a cabra e a lhama" },
   chiqueiro: { slots: 3, step: 2, maxUp: 1, who: "porcos" },
   estabulo: { slots: 4, step: 2, maxUp: 1, who: "cavalos e potrinhos" },
-  curral: { slots: 3, step: 2, maxUp: 1, who: "vacas" },
+  curral: { slots: 3, step: 2, maxUp: 1, who: "vacas e o búfalo" },
 };
 
 /** A casa de cada bicho. A colmeia não precisa de casa. */
@@ -47,6 +52,7 @@ export const HOUSE_OF: Partial<Record<StructureId, HouseKind>> = {
   ganso: "galinheiro",
   peru: "galinheiro",
   avestruz: "galinheiro",
+  pavao: "galinheiro",
   coelho: "coelheira",
   coelho_marrom: "coelheira",
   cachorro: "casinha_cachorro",
@@ -54,6 +60,7 @@ export const HOUSE_OF: Partial<Record<StructureId, HouseKind>> = {
   ovelha: "aprisco",
   ovelha_negra: "aprisco",
   cabra: "aprisco",
+  lhama: "aprisco",
   porco: "chiqueiro",
   porco_preto: "chiqueiro",
   cavalo: "estabulo",
@@ -63,6 +70,7 @@ export const HOUSE_OF: Partial<Record<StructureId, HouseKind>> = {
   potrinho: "estabulo",
   vaca: "curral",
   vaca_marrom: "curral",
+  bufalo: "curral",
 };
 
 export const isHouse = (kind: string): kind is HouseKind => kind in HOUSES;

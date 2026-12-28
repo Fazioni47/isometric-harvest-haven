@@ -204,7 +204,10 @@ export type AnimalId =
   | "potrinho"
   | "cavalo_pintado"
   | "cavalo_branco"
-  | "cavalo_preto";
+  | "cavalo_preto"
+  | "pavao"
+  | "bufalo"
+  | "lhama";
 export type BuildingId =
   | "poco"
   | "casinha_cachorro"
@@ -620,6 +623,9 @@ const NEW_STRUCTURES: StructureDef[] = [
   animal("cavalo_pintado", "Cavalo Pintado", "Passeios", 950, 5, 240, 42, 95),
   animal("cavalo_branco", "Cavalo Branco", "Passeios", 1100, 5, 280, 48, 100),
   animal("cavalo_preto", "Garanhão Negro", "Passeios", 1350, 6, 340, 55, 110),
+  animal("pavao", "Pavão", "Penas", 0, 4, 650, 75, 72 * 3600),
+  animal("lhama", "Lhama", "Lã fina", 0, 5, 680, 80, 72 * 3600),
+  animal("bufalo", "Búfalo", "Leite", 0, 6, 700, 85, 72 * 3600),
 
   building(
     "casinha_cachorro",
@@ -731,8 +737,8 @@ export interface AnimalProduction {
   /** Ícone do produto pronto, que aparece parado acima do bicho. */
   icon: string;
 }
-const OVO = "/sitio-arte/fx/ovo.webp";
 const prod = (n: string) => `/sitio-arte/produtos/${n}.webp`;
+const OVO = prod("ovo");
 export const ANIMAL_PRODUCTION: Partial<Record<StructureId, AnimalProduction>> = {
   // Inicial: retorno diário
   galinha: { hours: 24, coins: 50, xp: 10, product: "Ovos", icon: OVO },
@@ -759,7 +765,7 @@ export const ANIMAL_PRODUCTION: Partial<Record<StructureId, AnimalProduction>> =
     coins: 245,
     xp: 34,
     product: "Ovos dourados",
-    icon: "/sitio-arte/v2/ovo_ouro.webp",
+    icon: prod("ovo_ouro"),
   },
   peru: {
     hours: 48,
@@ -774,7 +780,10 @@ export const ANIMAL_PRODUCTION: Partial<Record<StructureId, AnimalProduction>> =
   vaca_marrom: { hours: 72, coins: 480, xp: 60, product: "Leite", icon: prod("leite") },
   cavalo: { hours: 72, coins: 480, xp: 58, product: "Ferraduras", icon: prod("ferradura") },
   cavalo_pintado: { hours: 72, coins: 570, xp: 68, product: "Ferraduras", icon: prod("ferradura") },
-  avestruz: { hours: 72, coins: 600, xp: 70, product: "Ovos gigantes", icon: OVO },
+  avestruz: { hours: 72, coins: 600, xp: 70, product: "Ovos gigantes", icon: prod("ovo_gigante") },
+  pavao: { hours: 72, coins: 650, xp: 75, product: "Penas", icon: prod("penas") },
+  lhama: { hours: 72, coins: 680, xp: 80, product: "Lã fina", icon: prod("la_fina") },
+  bufalo: { hours: 72, coins: 700, xp: 85, product: "Leite", icon: prod("leite") },
   cavalo_branco: { hours: 72, coins: 660, xp: 78, product: "Ferraduras", icon: prod("ferradura") },
   vaca: { hours: 72, coins: 800, xp: 95, product: "Leite", icon: prod("leite") },
   cavalo_preto: { hours: 72, coins: 810, xp: 95, product: "Ferraduras", icon: prod("ferradura") },
@@ -783,20 +792,16 @@ export const ANIMAL_PRODUCTION: Partial<Record<StructureId, AnimalProduction>> =
     coins: 840,
     xp: 100,
     product: "Ovos de ouro",
-    icon: "/sitio-arte/v2/ovo_ouro.webp",
+    icon: prod("ovo_ouro"),
   },
 };
 /** Preço em Notas Verdes (no lugar das moedas) dos bichos especiais. */
-export const CASH_PRICE: Partial<Record<StructureId, number>> = { avestruz: 8 };
-/**
- * Próximos bichos especiais (Notas Verdes ou presentes), esperando arte: pavão (penas, galinheiro),
- * búfalo (leite, curral) e lhama (lã fina, aprisco), todos com ciclo de 72h.
- */
-export const FUTURE_ANIMALS = [
-  { id: "pavao", name: "Pavão", product: "Penas", hours: 72, house: "galinheiro" },
-  { id: "bufalo", name: "Búfalo", product: "Leite", hours: 72, house: "curral" },
-  { id: "lhama", name: "Lhama", product: "Lã fina", hours: 72, house: "aprisco" },
-] as const;
+export const CASH_PRICE: Partial<Record<StructureId, number>> = {
+  avestruz: 8,
+  pavao: 10,
+  lhama: 12,
+  bufalo: 15,
+};
 /** Abrigos e casas que produzem sozinhos seguem o mesmo relógio longo. */
 const SHELTER_HOURS: Partial<Record<StructureId, number>> = { galinheiro: 8, estabulo: 12 };
 

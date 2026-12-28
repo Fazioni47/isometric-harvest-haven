@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ANIMAL_PRODUCTION, CASH_PRICE, STRUCTURES } from "@/game/data";
 import { HOUSE_OF, HOUSES, capacity, freeSlots, shopRoomText } from "@/game/houses";
@@ -72,6 +73,13 @@ describe("casas dos bichos", () => {
     expect(res.ok && res.coins).toBe(ANIMAL_PRODUCTION.galinha!.coins);
     expect(res.ok && res.xp).toBe(ANIMAL_PRODUCTION.galinha!.xp);
     expect(ok(res).objects.find((o) => o.id === hen)!.lastCollect).toBe(t0 + day);
+  });
+
+  it("ícones de produto e artes dos bichos novos existem", () => {
+    for (const a of Object.values(ANIMAL_PRODUCTION))
+      expect(existsSync(`public${a!.icon}`), a!.icon).toBe(true);
+    for (const n of ["pavao", "bufalo", "lhama"])
+      expect(existsSync(`public/sitio-arte/v2/${n}.webp`), n).toBe(true);
   });
 
   it("a avestruz custa Notas Verdes", () => {

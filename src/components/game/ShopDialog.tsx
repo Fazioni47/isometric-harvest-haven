@@ -79,8 +79,8 @@ const CROP_GROUPS: Record<string, CropId[]> = {
   Flores: ["girassol"],
 };
 const ANIMAL_GROUPS: Record<string, (id: StructureId) => boolean> = {
-  Aves: (id) => /galinha|pato|ganso|peru|avestruz|galinheiro/.test(id),
-  Gado: (id) => /vaca|porco|ovelha|cabra/.test(id),
+  Aves: (id) => /galinha|pato|ganso|peru|avestruz|pavao|galinheiro/.test(id),
+  Gado: (id) => /vaca|porco|ovelha|cabra|bufalo|lhama/.test(id),
   Cavalos: (id) => /cavalo|potrinho/.test(id),
   Outros: (id) => /coelho|cachorro|gato|colmeia/.test(id),
 };
