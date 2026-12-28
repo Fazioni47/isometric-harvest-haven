@@ -4,7 +4,7 @@ import { sitemapStaticPaths, sitemapXML } from "@/lib/sitemap";
 
 describe("public sitemap", () => {
   it("includes the game picker and both games and excludes the sitemap endpoint", () => {
-    expect(sitemapStaticPaths(getRouter())).toEqual(["/", "/fazioni", "/sitio"]);
+    expect(sitemapStaticPaths(getRouter())).toEqual(["/", "/assados", "/fazioni", "/sitio"]);
   });
 
   it("uses the public domain without inventing a modification date", () => {

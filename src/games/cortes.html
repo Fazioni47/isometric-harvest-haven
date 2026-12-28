@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Ninja Assados</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&display=swap">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2b1a10; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  body { font-family: "Baloo 2", "Nunito", "Trebuchet MS", system-ui, sans-serif; color: #fff; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: calc(env(safe-area-inset-top) + 10px) 14px 0; pointer-events: none; }
+  .score { font-size: 34px; font-weight: 800; line-height: 1; text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+  .score small { display: block; font-size: 14px; font-weight: 700; opacity: .85; margin-top: 4px; }
+  .lives { display: flex; gap: 6px; font-size: 26px; }
+  .lives span { transition: opacity .2s, transform .2s; filter: drop-shadow(0 2px 0 rgba(0,0,0,.35)); }
+  .lives span.off { opacity: .22; transform: scale(.8); }
+  .pause { pointer-events: auto; margin-left: 10px; width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff; background: rgba(0,0,0,.25); color: #fff; font-size: 18px; font-weight: 800; cursor: pointer; }
+  .right { display: flex; align-items: center; }
+  .screen { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(30, 14, 4, .62); padding: 20px; }
+  .screen[hidden] { display: none; }
+  .card { box-sizing: border-box; width: min(420px, calc(100vw - 32px)); text-align: center; background: #fff6e6; color: #5a2d0c; border: 5px solid #e8892b; border-radius: 28px; padding: 22px 20px 20px; box-shadow: 0 10px 0 rgba(0,0,0,.25); }
+  .card h1 { margin: 0; font-size: 34px; line-height: 1.05; color: #c4470f; }
+  .card p { margin: 10px 0 0; font-size: 16px; font-weight: 700; line-height: 1.35; }
+  .card .big { font-size: 52px; font-weight: 800; color: #c4470f; margin: 6px 0 0; line-height: 1; }
+  .btn { display: inline-block; margin-top: 16px; border: 0; border-radius: 999px; padding: 12px 30px; font: inherit; font-size: 22px; font-weight: 800; color: #fff; background: linear-gradient(#ff9a3c, #e2561a); box-shadow: 0 5px 0 #9c3507; cursor: pointer; text-decoration: none; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #9c3507; }
+  .link { display: block; margin-top: 12px; color: #8a4a1c; font-weight: 800; font-size: 15px; }
+  .menu { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 12px; font-size: 30px; }
+  .note { font-size: 13px !important; opacity: .8; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="hud">
+  <div class="score"><span id="pts">0</span><small id="best">Recorde 0</small></div>
+  <div class="right"><div class="lives" id="lives"></div><button class="pause" id="pauseBtn" aria-label="Pausar">II</button></div>
+</div>
+
+<div class="screen" id="start">
+  <div class="card">
+    <h1>NINJA ASSADOS</h1>
+    <p>Os assados saem voando da churrasqueira. Deslize o dedo para cortar cada um antes que caia.</p>
+    <div class="menu" aria-hidden="true">🍗 🌭 ❤️ 🥖 🍖 🥩 🥓</div>
+    <p class="note">Cuidado com a brasa: cortar o carvão aceso tira uma vida. Deixar um assado cair também.</p>
+    <button class="btn" id="playBtn">Jogar</button>
+    <a class="link" href="/">Voltar para a entrada</a>
+  </div>
+</div>
+
+<div class="screen" id="paused" hidden>
+  <div class="card">
+    <h1>Pausado</h1>
+    <button class="btn" id="resumeBtn">Continuar</button>
+    <a class="link" href="/">Voltar para a entrada</a>
+  </div>
+</div>
+
+<div class="screen" id="over" hidden>
+  <div class="card">
+    <h1>Fim da churrasqueira</h1>
+    <p>Você cortou</p>
+    <div class="big" id="finalPts">0</div>
+    <p id="finalInfo"></p>
+    <button class="btn" id="againBtn">Jogar de novo</button>
+    <a class="link" href="/">Voltar para a entrada</a>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var cv = document.getElementById("c");
+  var ctx = cv.getContext("2d");
+  var W = 0, H = 0, DPR = 1, S = 1;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    S = Math.max(0.75, Math.min(1.35, Math.min(W, H) / 520));
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  var BEST_KEY = "corta-assadao:recorde";
+  var best = 0;
+  try { best = Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) {}
+
+  // ---------- Sons simples, feitos na hora ----------
+  var actx = null;
+  function audio() {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (actx.state === "suspended") actx.resume();
+    return actx;
+  }
+  function noise(dur, freq, vol) {
+    var a = audio(); if (!a) return;
+    var n = Math.floor(a.sampleRate * dur), buf = a.createBuffer(1, n, a.sampleRate), d = buf.getChannelData(0);
+    for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    var src = a.createBufferSource(); src.buffer = buf;
+    var f = a.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = freq; f.Q.value = 1.2;
+    var g = a.createGain(); g.gain.value = vol;
+    src.connect(f); f.connect(g); g.connect(a.destination); src.start();
+  }
+  function tone(freq, dur, vol, type) {
+    var a = audio(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain();
+    o.type = type || "triangle"; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+    o.connect(g); g.connect(a.destination); o.start(); o.stop(a.currentTime + dur);
+  }
+  var sfx = {
+    swish: function () { noise(0.12, 2400, 0.12); },
+    cut: function (k) { noise(0.09, 900 + k * 120, 0.35); tone(520 + k * 60, 0.12, 0.08); },
+    sizzle: function () { noise(0.35, 5200, 0.08); },
+    miss: function () { tone(220, 0.25, 0.12, "sawtooth"); },
+    burn: function () { noise(0.4, 300, 0.5); tone(110, 0.4, 0.15, "square"); },
+    combo: function (n) { for (var i = 0; i < Math.min(n, 5); i++) (function (j) { setTimeout(function () { tone(660 + j * 110, 0.12, 0.08); }, j * 60); })(i); },
+  };
+
+  // ---------- Os assados, desenhados aqui mesmo ----------
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  var OUT = "#3b1d0a";
+  function stroke(w) { ctx.lineWidth = w; ctx.strokeStyle = OUT; ctx.stroke(); }
+  function grill(x0, x1, y0, y1, n) {
+    ctx.save(); ctx.strokeStyle = "rgba(60,25,5,.55)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    for (var i = 0; i < n; i++) { var t = (i + 1) / (n + 1); var x = x0 + (x1 - x0) * t; ctx.beginPath(); ctx.moveTo(x - 10, y0); ctx.lineTo(x + 10, y1); ctx.stroke(); }
+    ctx.restore();
+  }
+  function shine(x, y, rx, ry) { ctx.save(); ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, -0.5, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+
+  var DRAW = {
+    frango: function () {
+      // coxas com o ossinho
+      [-1, 1].forEach(function (s) {
+        ctx.save(); ctx.translate(s * 30, 20); ctx.rotate(s * 0.5);
+        ctx.fillStyle = "#c9762b"; ctx.beginPath(); ctx.ellipse(0, 0, 16, 22, 0, 0, Math.PI * 2); ctx.fill(); stroke(3);
+        ctx.fillStyle = "#fff4dc"; ctx.beginPath(); ctx.ellipse(0, 26, 6, 9, 0, 0, Math.PI * 2); ctx.fill(); stroke(3);
+        ctx.restore();
+      });
+      var g = ctx.createRadialGradient(-12, -14, 6, 0, 0, 44);
+      g.addColorStop(0, "#f5b24e"); g.addColorStop(0.6, "#d9822f"); g.addColorStop(1, "#a85316");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 42, 32, 0, 0, Math.PI * 2); ctx.fill(); stroke(4);
+      ctx.strokeStyle = "rgba(120,50,10,.5)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-6, -26); ctx.quadraticCurveTo(2, 0, -6, 26); ctx.stroke();
+      shine(-16, -14, 12, 6);
+    },
+    linguica: function () {
+      ctx.save(); ctx.rotate(-0.25);
+      var g = ctx.createLinearGradient(0, -18, 0, 18); g.addColorStop(0, "#d4553b"); g.addColorStop(1, "#8f2a17");
+      ctx.fillStyle = g; ctx.beginPath();
+      ctx.moveTo(-46, -8); ctx.quadraticCurveTo(0, -30, 46, -8); ctx.quadraticCurveTo(54, 4, 44, 12);
+      ctx.quadraticCurveTo(0, -6, -44, 12); ctx.quadraticCurveTo(-54, 4, -46, -8); ctx.closePath(); ctx.fill(); stroke(4);
+      ctx.strokeStyle = "rgba(60,15,5,.55)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+      for (var i = -2; i <= 2; i++) { ctx.beginPath(); ctx.moveTo(i * 15 - 6, -14 + Math.abs(i) * 2); ctx.lineTo(i * 15 + 6, -2 + Math.abs(i) * 2); ctx.stroke(); }
+      ctx.fillStyle = "#e8c58f"; [-50, 50].forEach(function (x) { ctx.beginPath(); ctx.arc(x, 2, 5, 0, Math.PI * 2); ctx.fill(); stroke(2); });
+      shine(-10, -14, 16, 4);
+      ctx.restore();
+    },
+    coracao: function () {
+      ctx.fillStyle = "#e7c08a"; rr(-56, -4, 112, 8, 4); ctx.fill(); stroke(3);
+      for (var i = 0; i < 4; i++) {
+        var x = -36 + i * 24;
+        var g = ctx.createRadialGradient(x - 4, -6, 2, x, 0, 16); g.addColorStop(0, "#c44a4a"); g.addColorStop(1, "#6e1414");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(x, -16); ctx.quadraticCurveTo(x + 14, -14, x + 11, 4); ctx.quadraticCurveTo(x + 6, 14, x, 18);
+        ctx.quadraticCurveTo(x - 6, 14, x - 11, 4); ctx.quadraticCurveTo(x - 14, -14, x, -16); ctx.closePath(); ctx.fill(); stroke(3);
+        shine(x - 4, -6, 4, 3);
+      }
+    },
+    pao: function () {
+      ctx.save(); ctx.rotate(-0.15);
+      var g = ctx.createLinearGradient(0, -24, 0, 24); g.addColorStop(0, "#f3c46e"); g.addColorStop(1, "#b9712a");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 50, 24, 0, 0, Math.PI * 2); ctx.fill(); stroke(4);
+      for (var i = -1; i <= 1; i++) {
+        ctx.fillStyle = "#fff0c2"; ctx.beginPath(); ctx.ellipse(i * 24, -2, 9, 15, 0.6, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#8f5215"; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = "#4f9a3a"; for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.arc(i * 24 - 3 + j * 3, -6 + j * 4, 1.8, 0, Math.PI * 2); ctx.fill(); }
+      }
+      shine(-20, -14, 14, 4);
+      ctx.restore();
+    },
+    costela: function () {
+      ctx.save(); ctx.rotate(0.1);
+      ctx.fillStyle = "#fff4dc";
+      for (var i = 0; i < 4; i++) { var x = -33 + i * 22; rr(x - 5, -40, 10, 22, 5); ctx.fill(); stroke(3); }
+      var g = ctx.createLinearGradient(0, -28, 0, 30); g.addColorStop(0, "#b4502a"); g.addColorStop(1, "#6a2610");
+      ctx.fillStyle = g; rr(-50, -26, 100, 52, 16); ctx.fill(); stroke(4);
+      ctx.fillStyle = "rgba(255,210,160,.25)"; rr(-44, -20, 88, 10, 5); ctx.fill();
+      grill(-50, 50, -16, 18, 4);
+      shine(-26, -16, 12, 4);
+      ctx.restore();
+    },
+    picanha: function () {
+      ctx.save(); ctx.rotate(-0.1);
+      ctx.fillStyle = "#fff2df"; ctx.beginPath(); ctx.moveTo(-48, -10); ctx.quadraticCurveTo(0, -42, 48, -10); ctx.lineTo(42, -2); ctx.quadraticCurveTo(0, -30, -42, -2); ctx.closePath(); ctx.fill(); stroke(3);
+      var g = ctx.createLinearGradient(0, -20, 0, 26); g.addColorStop(0, "#d6474b"); g.addColorStop(0.5, "#b0272c"); g.addColorStop(1, "#7c1a1f");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(-42, -2); ctx.quadraticCurveTo(0, -30, 42, -2); ctx.quadraticCurveTo(46, 18, 20, 24); ctx.quadraticCurveTo(0, 28, -20, 24); ctx.quadraticCurveTo(-46, 18, -42, -2); ctx.closePath(); ctx.fill(); stroke(4);
+      ctx.fillStyle = "rgba(90,30,15,.55)"; ctx.beginPath(); ctx.moveTo(-42, -2); ctx.quadraticCurveTo(0, -30, 42, -2); ctx.quadraticCurveTo(0, -18, -42, -2); ctx.fill();
+      grill(-36, 36, -6, 18, 3);
+      ctx.fillStyle = "#fff"; for (var i = 0; i < 6; i++) { ctx.beginPath(); ctx.arc(-24 + i * 9, -14 + (i % 2) * 3, 1.6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.restore();
+    },
+    medalhao: function () {
+      var g = ctx.createRadialGradient(-6, -6, 4, 0, 0, 30); g.addColorStop(0, "#f7d9a6"); g.addColorStop(1, "#d39a55");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill(); stroke(4);
+      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.arc(0, 0, 27, 0, Math.PI * 2, true); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = "#a8351f"; ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#f2b8a2"; ctx.lineWidth = 3;
+      for (var a = 0; a < 6.28; a += 0.5) { ctx.beginPath(); ctx.arc(0, 0, 32.5, a, a + 0.28); ctx.stroke(); }
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(0, 0, 38, 0, Math.PI * 2); stroke(4);
+      ctx.fillStyle = "#e7c08a"; ctx.save(); ctx.rotate(-0.7); rr(-3, -54, 6, 34, 3); ctx.fill(); stroke(2.5); ctx.restore();
+      shine(-10, -10, 8, 4);
+    },
+    brasa: function (t) {
+      var g = ctx.createRadialGradient(-6, -8, 4, 0, 0, 36); g.addColorStop(0, "#4a4a4a"); g.addColorStop(1, "#141414");
+      ctx.fillStyle = g; ctx.beginPath();
+      ctx.moveTo(-30, -14); ctx.lineTo(-10, -32); ctx.lineTo(18, -26); ctx.lineTo(34, -4); ctx.lineTo(26, 22); ctx.lineTo(-4, 32); ctx.lineTo(-30, 18); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = "#000"; ctx.stroke();
+      var glow = 0.6 + 0.4 * Math.sin(t * 9);
+      ctx.strokeStyle = "rgba(255," + Math.round(120 + 80 * glow) + ",30," + (0.7 + 0.3 * glow) + ")"; ctx.lineWidth = 4; ctx.lineCap = "round";
+      ctx.beginPath(); ctx.moveTo(-18, -10); ctx.lineTo(-2, 0); ctx.lineTo(10, -14); ctx.moveTo(-2, 0); ctx.lineTo(4, 18); ctx.moveTo(10, -14); ctx.lineTo(24, -6); ctx.stroke();
+      ctx.fillStyle = "rgba(255,140,40," + 0.35 * glow + ")"; ctx.beginPath(); ctx.arc(0, 0, 44, 0, Math.PI * 2); ctx.fill();
+    },
+  };
+
+  var KINDS = [
+    { id: "frango", pts: 10, r: 46, w: 16, color: "#f5b24e" },
+    { id: "linguica", pts: 5, r: 46, w: 22, color: "#d4553b" },
+    { id: "coracao", pts: 6, r: 48, w: 16, color: "#b83434" },
+    { id: "pao", pts: 5, r: 46, w: 18, color: "#f3c46e" },
+    { id: "costela", pts: 8, r: 50, w: 14, color: "#b4502a" },
+    { id: "picanha", pts: 15, r: 48, w: 7, color: "#d6474b" },
+    { id: "medalhao", pts: 12, r: 42, w: 10, color: "#f7d9a6" },
+  ];
+  var WSUM = KINDS.reduce(function (s, k) { return s + k.w; }, 0);
+  function pickKind() { var r = Math.random() * WSUM; for (var i = 0; i < KINDS.length; i++) { r -= KINDS[i].w; if (r <= 0) return KINDS[i]; } return KINDS[0]; }
+
+  // ---------- Estado ----------
+  var items = [], halves = [], bits = [], pops = [], trail = [];
+  var score = 0, lives = 3, running = false, paused = false, over = false;
+  var tGame = 0, nextWave = 0.6, level = 0, cut = 0, bestCombo = 0;
+  var G = 900; // gravidade, em pontos por segundo ao quadrado
+  var livesEl = document.getElementById("lives"), ptsEl = document.getElementById("pts"), bestEl = document.getElementById("best");
+
+  function drawLives() {
+    livesEl.innerHTML = "";
+    for (var i = 0; i < 3; i++) { var s = document.createElement("span"); s.textContent = "🍢"; if (i >= lives) s.className = "off"; livesEl.appendChild(s); }
+  }
+  function drawScore() { ptsEl.textContent = score; bestEl.textContent = "Recorde " + Math.max(best, score); }
+
+  function launch(kind, x, vx, vy) {
+    items.push({ k: kind, x: x, y: H + 60 * S, vx: vx, vy: vy, a: Math.random() * 6.28, va: (Math.random() - 0.5) * 5, dead: false });
+  }
+  function wave() {
+    level = Math.min(10, Math.floor(tGame / 18));
+    var n = 1 + Math.floor(Math.random() * (2 + Math.min(4, level)));
+    var bomb = tGame > 6 && Math.random() < 0.18 + level * 0.02;
+    var peakMin = H * 0.18, peakMax = H * 0.42;
+    for (var i = 0; i < n + (bomb ? 1 : 0); i++) {
+      var x = W * (0.18 + Math.random() * 0.64);
+      var peak = peakMin + Math.random() * (peakMax - peakMin);
+      var vy = -Math.sqrt(2 * G * (H + 60 * S - peak));
+      var vx = (W / 2 - x) * (0.4 + Math.random() * 0.5) + (Math.random() - 0.5) * 120;
+      var kind = bomb && i === n ? { id: "brasa", pts: 0, r: 44, color: "#ff8a1e" } : pickKind();
+      (function (k, xx, vvx, vvy, d) { setTimeout(function () { if (running && !over) launch(k, xx, vvx, vvy); }, d); })(kind, x, vx, vy, i * (180 - level * 10));
+    }
+    nextWave = tGame + Math.max(0.9, 2.3 - level * 0.13) + Math.random() * 0.6;
+  }
+
+  function start() {
+    audio();
+    items = []; halves = []; bits = []; pops = []; trail = [];
+    score = 0; lives = 3; tGame = 0; nextWave = 0.5; level = 0; cut = 0; bestCombo = 0;
+    running = true; paused = false; over = false;
+    document.getElementById("start").hidden = true;
+    document.getElementById("over").hidden = true;
+    document.getElementById("paused").hidden = true;
+    drawLives(); drawScore();
+  }
+  function loseLife() {
+    lives -= 1; drawLives();
+    if (lives <= 0) end();
+  }
+  function end() {
+    over = true; running = false;
+    if (score > best) { best = score; try { localStorage.setItem(BEST_KEY, String(best)); } catch (e) {} }
+    document.getElementById("finalPts").textContent = score;
+    document.getElementById("finalInfo").textContent =
+      cut + (cut === 1 ? " assado cortado" : " assados cortados") +
+      (bestCombo >= 3 ? ", melhor combo de " + bestCombo : "") +
+      ". Recorde: " + best + ".";
+    setTimeout(function () { document.getElementById("over").hidden = false; }, 600);
+    drawScore();
+  }
+
+  // ---------- Corte ----------
+  function segHitsCircle(ax, ay, bx, by, cx, cy, r) {
+    var dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    var t = l2 ? Math.max(0, Math.min(1, ((cx - ax) * dx + (cy - ay) * dy) / l2)) : 0;
+    var px = ax + t * dx - cx, py = ay + t * dy - cy;
+    return px * px + py * py <= r * r;
+  }
+  var swipeCuts = 0, swipeTimer = 0;
+  function sliceAt(it, ang) {
+    it.dead = true;
+    if (it.k.id === "brasa") {
+      sfx.burn(); flash = 0.5;
+      for (var i = 0; i < 30; i++) bits.push(spark(it.x, it.y, "#ff8a1e", 420));
+      pops.push({ x: it.x, y: it.y, txt: "Ai, a brasa!", c: "#ffb347", life: 1 });
+      loseLife();
+      return;
+    }
+    cut += 1; swipeCuts += 1; swipeTimer = 0.25;
+    sfx.cut(swipeCuts); if (Math.random() < 0.5) sfx.sizzle();
+    var nx = Math.cos(ang + Math.PI / 2), ny = Math.sin(ang + Math.PI / 2);
+    [1, -1].forEach(function (s) {
+      halves.push({ k: it.k, x: it.x, y: it.y, vx: it.vx * 0.6 + s * nx * 140, vy: Math.min(it.vy, 0) * 0.3 + s * ny * 140 - 120, a: it.a, va: it.va + s * 3, cut: ang - it.a, side: s, life: 2.4 });
+    });
+    for (var j = 0; j < 14; j++) bits.push(spark(it.x, it.y, it.k.color, 300));
+    var pts = it.k.pts;
+    score += pts; drawScore();
+    pops.push({ x: it.x, y: it.y - 20, txt: "+" + pts, c: "#fff", life: 0.9 });
+  }
+  function spark(x, y, c, sp) { var a = Math.random() * 6.28, v = sp * (0.3 + Math.random()); return { x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 120, life: 0.5 + Math.random() * 0.5, c: c, r: 2 + Math.random() * 4 }; }
+
+  var down = false, lastSwish = 0;
+  function pt(e) { return { x: e.clientX, y: e.clientY, t: performance.now() }; }
+  cv.addEventListener("pointerdown", function (e) { down = true; trail = [pt(e)]; swipeCuts = 0; cv.setPointerCapture && cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove", function (e) {
+    if (!down) return;
+    var p = pt(e), q = trail[trail.length - 1];
+    trail.push(p); if (trail.length > 14) trail.shift();
+    if (!q || !running || paused || over) return;
+    var dist = Math.hypot(p.x - q.x, p.y - q.y);
+    if (dist < 2) return;
+    if (dist > 18 && p.t - lastSwish > 140) { sfx.swish(); lastSwish = p.t; }
+    var ang = Math.atan2(p.y - q.y, p.x - q.x);
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it.dead && segHitsCircle(q.x, q.y, p.x, p.y, it.x, it.y, it.k.r * S)) sliceAt(it, ang);
+    }
+  });
+  function up() { down = false; }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up); cv.addEventListener("pointerleave", up);
+
+  // ---------- Desenho do fundo: a grelha da churrasqueira ----------
+  function background(t) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#3a2213"); g.addColorStop(0.55, "#4a2a15"); g.addColorStop(1, "#1d0f07");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // tijolos
+    ctx.strokeStyle = "rgba(0,0,0,.18)"; ctx.lineWidth = 2;
+    var bh = 34 * S, bw = 80 * S;
+    for (var y = 0; y < H * 0.62; y += bh) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+      var off = (Math.floor(y / bh) % 2) * bw / 2;
+      for (var x = -off; x < W; x += bw) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + bh); ctx.stroke(); }
+    }
+    // brasas no fundo
+    var base = H * 0.86;
+    var gl = ctx.createLinearGradient(0, base - 60 * S, 0, H);
+    gl.addColorStop(0, "rgba(255,120,30,0)"); gl.addColorStop(0.5, "rgba(255,110,30,.35)"); gl.addColorStop(1, "rgba(255,70,10,.55)");
+    ctx.fillStyle = gl; ctx.fillRect(0, base - 60 * S, W, H);
+    for (var i = 0; i < 26; i++) {
+      var cx = (i / 26) * W + ((i * 37) % 23), cy = base + 24 * S + ((i * 53) % 30) * S;
+      var fl = 0.5 + 0.5 * Math.sin(t * 3 + i);
+      ctx.fillStyle = "rgba(" + Math.round(150 + 80 * fl) + "," + Math.round(50 + 60 * fl) + ",15," + (0.45 + 0.3 * fl) + ")";
+      ctx.beginPath(); ctx.ellipse(cx, cy, (12 + (i % 4) * 4) * S, (7 + (i % 3) * 2) * S, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "rgba(30,15,8,.55)"; ctx.beginPath(); ctx.ellipse(cx + 3 * S, cy + 2 * S, (8 + (i % 4) * 3) * S, (4 + (i % 3)) * S, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    // grelha
+    ctx.strokeStyle = "rgba(170,170,170,.55)"; ctx.lineWidth = 4 * S;
+    ctx.beginPath(); ctx.moveTo(0, base); ctx.lineTo(W, base); ctx.stroke();
+    for (var gx = 12; gx < W; gx += 26 * S) { ctx.beginPath(); ctx.moveTo(gx, base - 8 * S); ctx.lineTo(gx - 8 * S, base + 14 * S); ctx.stroke(); }
+  }
+
+  function drawItem(k, t) { (DRAW[k.id] || DRAW.frango)(t); }
+
+  var flash = 0, last = performance.now(), tAll = 0;
+  function frame(now) {
+    var dt = Math.min(0.033, (now - last) / 1000); last = now; tAll += dt;
+    var live = running && !paused && !over;
+    if (live) {
+      tGame += dt;
+      if (tGame >= nextWave) wave();
+      if (swipeTimer > 0) { swipeTimer -= dt; if (swipeTimer <= 0) { if (swipeCuts >= 3) { var bonus = swipeCuts * 2; score += bonus; drawScore(); pops.push({ x: W / 2, y: H * 0.3, txt: "Combo " + swipeCuts + "! +" + bonus, c: "#ffd84a", life: 1.2 }); sfx.combo(swipeCuts); } bestCombo = Math.max(bestCombo, swipeCuts); swipeCuts = 0; } }
+    }
+    var step = paused ? 0 : dt;
+
+    background(tAll);
+
+    // assados no ar
+    for (var i = items.length - 1; i >= 0; i--) {
+      var it = items[i];
+      it.vy += G * step; it.x += it.vx * step; it.y += it.vy * step; it.a += it.va * step;
+      if (it.dead) { items.splice(i, 1); continue; }
+      if (it.y > H + 90 * S && it.vy > 0) {
+        items.splice(i, 1);
+        if (it.k.id !== "brasa" && live) { sfx.miss(); pops.push({ x: Math.max(40, Math.min(W - 40, it.x)), y: H - 40, txt: "Caiu!", c: "#ff8a8a", life: 0.9 }); loseLife(); }
+        continue;
+      }
+      ctx.save(); ctx.translate(it.x, it.y); ctx.scale(S, S); ctx.rotate(it.a);
+      ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowOffsetY = 6;
+      drawItem(it.k, tAll); ctx.restore();
+    }
+    // metades cortadas
+    for (var h = halves.length - 1; h >= 0; h--) {
+      var hv = halves[h];
+      hv.vy += G * step; hv.x += hv.vx * step; hv.y += hv.vy * step; hv.a += hv.va * step; hv.life -= step;
+      if (hv.life <= 0 || hv.y > H + 120) { halves.splice(h, 1); continue; }
+      ctx.save(); ctx.translate(hv.x, hv.y); ctx.scale(S, S); ctx.rotate(hv.a);
+      ctx.save(); ctx.rotate(hv.cut); ctx.beginPath(); ctx.rect(-80, hv.side > 0 ? 0 : -80, 160, 80); ctx.restore(); ctx.clip();
+      ctx.save(); ctx.rotate(hv.cut); ctx.translate(0, hv.side * 4); ctx.rotate(-hv.cut);
+      drawItem(hv.k, tAll); ctx.restore();
+      ctx.restore();
+    }
+    // respingos e faíscas
+    for (var b = bits.length - 1; b >= 0; b--) {
+      var p = bits[b]; p.vy += G * 0.6 * step; p.x += p.vx * step; p.y += p.vy * step; p.life -= step;
+      if (p.life <= 0) { bits.splice(b, 1); continue; }
+      ctx.globalAlpha = Math.min(1, p.life * 2); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * S, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+    }
+    // pontos que sobem
+    for (var q = pops.length - 1; q >= 0; q--) {
+      var po = pops[q]; po.life -= step; po.y -= 40 * step;
+      if (po.life <= 0) { pops.splice(q, 1); continue; }
+      ctx.globalAlpha = Math.min(1, po.life * 2);
+      ctx.font = "800 " + Math.round(26 * S) + "px 'Baloo 2', 'Trebuchet MS', sans-serif"; ctx.textAlign = "center";
+      ctx.lineWidth = 5; ctx.strokeStyle = "rgba(60,20,0,.8)"; ctx.strokeText(po.txt, po.x, po.y);
+      ctx.fillStyle = po.c; ctx.fillText(po.txt, po.x, po.y); ctx.globalAlpha = 1;
+    }
+    // rastro do dedo
+    var nowMs = performance.now();
+    while (trail.length && nowMs - trail[0].t > 160) trail.shift();
+    if (trail.length > 1) {
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      for (var s = 1; s < trail.length; s++) {
+        var f = s / trail.length;
+        ctx.strokeStyle = "rgba(255,240,200," + (0.25 + 0.65 * f) + ")"; ctx.lineWidth = (3 + 9 * f) * S;
+        ctx.beginPath(); ctx.moveTo(trail[s - 1].x, trail[s - 1].y); ctx.lineTo(trail[s].x, trail[s].y); ctx.stroke();
+      }
+    }
+    if (flash > 0) { ctx.fillStyle = "rgba(255,120,20," + flash + ")"; ctx.fillRect(0, 0, W, H); flash -= dt * 1.5; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // Na tela de início, alguns assados sobem sozinhos para enfeitar.
+  var demo = setInterval(function () {
+    if (running || over) return;
+    var x = W * (0.2 + Math.random() * 0.6), peak = H * (0.2 + Math.random() * 0.3);
+    launch(pickKind(), x, (W / 2 - x) * 0.6, -Math.sqrt(2 * G * (H + 60 * S - peak)));
+  }, 900);
+
+  function pause(v) {
+    if (!running || over) return;
+    paused = v; document.getElementById("paused").hidden = !v;
+  }
+  document.getElementById("playBtn").onclick = function () { clearInterval(demo); items = []; start(); };
+  document.getElementById("againBtn").onclick = start;
+  document.getElementById("pauseBtn").onclick = function () { pause(!paused); };
+  document.getElementById("resumeBtn").onclick = function () { pause(false); };
+  document.addEventListener("visibilitychange", function () { if (document.hidden) pause(true); });
+  drawLives(); drawScore();
+})();
+</script>
+</body>
+</html>

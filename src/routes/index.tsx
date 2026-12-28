@@ -15,9 +15,9 @@ const TEXT: Record<Site, { title: string; description: string }> = {
       "Are a terra, plante, colha e decore sua fazenda isométrica. Grátis, com o progresso salvo na sua conta.",
   },
   fazioni: {
-    title: "Fazioni: Mercado e Assadão — jogo do mercado no navegador",
+    title: "Jogos do Fazioni — Mercado e Assadão e Ninja Assados",
     description:
-      "Toque o dia no Mercado e Assadão Fazioni: asse frangos e carnes, cuide da padaria e entregue as encomendas. Grátis, com o progresso salvo na sua conta.",
+      "Toque o dia no Mercado e Assadão Fazioni ou corte os assados que voam da churrasqueira no Ninja Assados. Grátis, no navegador.",
   },
 };
 
@@ -56,7 +56,7 @@ function GamePicker() {
             {site === "sitio"
               ? "Sítio Pé de Vento"
               : site === "fazioni"
-                ? "Fazioni: Mercado e Assadão"
+                ? "Jogos do Fazioni"
                 : "Escolha seu jogo"}
           </h1>
           <p className="mt-1 font-body text-sm font-bold text-sky-900/80 sm:mt-2 sm:text-base">
@@ -66,7 +66,7 @@ function GamePicker() {
 
         <nav
           aria-label="Jogos"
-          className={`grid w-full gap-3 sm:gap-5 ${both ? "sm:grid-cols-2" : "max-w-md"}`}
+          className={`grid w-full gap-3 sm:gap-5 ${site === "sitio" ? "max-w-md" : "sm:grid-cols-2"}`}
         >
           {site !== "fazioni" && (
             <Link
@@ -110,6 +110,31 @@ function GamePicker() {
                 </span>
                 <span className="font-body text-xs font-bold opacity-85 sm:text-sm">
                   Atenda os clientes, asse os frangos e entregue as encomendas.
+                </span>
+              </span>
+              <span className="shrink-0 rounded-full bg-white/85 px-4 py-2 font-display text-base font-extrabold sm:px-5 sm:text-lg">
+                Jogar
+              </span>
+            </a>
+          )}
+
+          {site !== "sitio" && (
+            <a
+              href="/assados"
+              className={`${cardBase} border-red-800 bg-gradient-to-b from-amber-300 to-red-500 text-red-950`}
+            >
+              <span
+                aria-hidden
+                className="text-4xl transition-transform group-hover:scale-110 sm:text-6xl"
+              >
+                🔪
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5 sm:items-center sm:gap-2">
+                <span className="font-display text-xl font-extrabold leading-tight sm:text-3xl">
+                  NINJA ASSADOS
+                </span>
+                <span className="font-body text-xs font-bold opacity-85 sm:text-sm">
+                  Deslize o dedo e corte os assados que voam da churrasqueira.
                 </span>
               </span>
               <span className="shrink-0 rounded-full bg-white/85 px-4 py-2 font-display text-base font-extrabold sm:px-5 sm:text-lg">
