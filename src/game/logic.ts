@@ -687,6 +687,8 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
   const bonus = (hasBarn ? BARN_BONUS : 0) + stars * MASTERY_BONUS + comboBonus(combo);
   let coins = Math.round(def.coins * (1 + bonus)) * (golden ? GOLDEN_MULTIPLIER : 1);
   let objects = replace(state, plotId, { crop: null, plantedAt: null, watered: false });
+  // Guia de 28/12/2026: a terra precisa ser arada de novo a cada ciclo.
+  let keepPlot = false;
   let extras = state.extras;
   const notes: string[] = [];
   if (itemFxOn()) {
@@ -735,6 +737,7 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
       (o) => o.kind === "colmeia" && gap(rectOf(o), rectOf(plot)) <= BEE_RADIUS,
     );
     if (bees && reroll(roll, 0.37) < BEE_CHANCE) {
+      keepPlot = true;
       objects = objects.map((o) =>
         o.id === plotId ? { ...o, crop: def.id, plantedAt: now, watered: false } : o,
       );
@@ -743,6 +746,7 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
     }
     extras = ex;
   }
+  if (!keepPlot) objects = objects.filter((o) => o.id !== plotId);
   const res = reward(
     {
       ...state,
@@ -1153,16 +1157,12 @@ export function water(state: GameState, plotId: string, now: number): Result {
   );
 }
 
-/** Limpa com a foice uma planta que murchou, deixando o canteiro arado e vazio. */
+/** Limpa com a foice uma planta que murchou: a terra volta a ser grama e precisa ser arada. */
 export function clearWithered(state: GameState, plotId: string, now: number): Result {
   const plot = find(state, plotId);
   if (!plot || plot.kind !== "plot" || !isWithered(plot, now, state.witherSince))
     return fail("Não há planta murcha aqui.");
-  return reward(
-    { ...state, objects: replace(state, plotId, { crop: null, plantedAt: null, watered: false }) },
-    0,
-    0,
-  );
+  return reward({ ...state, objects: state.objects.filter((o) => o.id !== plotId) }, 0, 0);
 }
 
 /** Revive com Notas Verdes uma planta que murchou: ela volta pronta para colher. */
@@ -1422,10 +1422,15 @@ export function runMachine(
       else if (luck < TRACTOR_FIND_CHANCE) foundCoins += TRACTOR_FIND_COINS;
     }
     if (replant && harvestedCrop && obj) {
-      const again = plant(cur, obj.id, harvestedCrop, now);
+      // A colheita devolve a terra à grama: a semeadeira ara e planta de novo (o arado é cobrado).
+      const ready = cur.objects.some((o) => o.id === obj.id) ? cur : null;
+      const plowed = ready ? null : plow(cur, c, r);
+      const base = ready ?? (plowed?.ok ? plowed.state : null);
+      const plotId = ready ? obj.id : base?.objects[base.objects.length - 1]?.id;
+      const again = base && plotId ? plant(base, plotId, harvestedCrop, now) : fail("");
       if (again.ok) {
         cur = again.state;
-        coins += again.coins;
+        coins += again.coins + (plowed?.ok ? plowed.coins : 0);
         replanted += 1;
       }
     }

@@ -33,12 +33,13 @@ describe("regras da fazenda", () => {
     expect(plow(s, 3, 4).ok).toBe(false);
   });
 
+  const H = 3_600_000;
   const table: [CropId, number, number, number, number][] = [
-    ["trigo", 15_000, 10, 25, 5],
-    ["morango", 45_000, 25, 60, 12],
-    ["milho", 120_000, 50, 120, 25],
-    ["tomate", 300_000, 100, 250, 50],
-    ["abobora", 600_000, 200, 520, 100],
+    ["trigo", 8 * H, 10, 40, 5],
+    ["morango", 2 * H, 25, 45, 12],
+    ["milho", 24 * H, 50, 160, 25],
+    ["tomate", 16 * H, 100, 250, 50],
+    ["abobora", 12 * H, 200, 400, 100],
   ];
   it.each(table)("%s: tempo, custo e rendimento", (crop, ms, cost, coins, xp) => {
     expect(CROPS[crop].growMs).toBe(ms);
@@ -54,6 +55,8 @@ describe("regras da fazenda", () => {
     expect(res.coins).toBe(coins);
     expect(res.xp).toBe(xp);
     expect(res.state.coins - planted.coins).toBe(coins);
+    // A terra volta a ser grama: é preciso arar de novo para o próximo ciclo.
+    expect(objectAt(res.state, 0, 0)).toBeNull();
   });
 
   it("a planta cresce pelo horário de plantio e passa por 4 estágios", () => {
@@ -62,10 +65,11 @@ describe("regras da fazenda", () => {
     if (!plot) throw new Error("sem canteiro");
     const planted = objectAt(must(plant(plowed, plot.id, "trigo", 0)), 0, 0);
     if (!planted) throw new Error("sem canteiro");
-    expect(stageOf(cropProgress(planted, 1_000))).toBe(1);
-    expect(stageOf(cropProgress(planted, 5_000))).toBe(2);
-    expect(stageOf(cropProgress(planted, 10_000))).toBe(3);
-    expect(stageOf(cropProgress(planted, 3_600_000))).toBe(4);
+    const h = 3_600_000;
+    expect(stageOf(cropProgress(planted, 0.5 * h))).toBe(1);
+    expect(stageOf(cropProgress(planted, 3 * h))).toBe(2);
+    expect(stageOf(cropProgress(planted, 6 * h))).toBe(3);
+    expect(stageOf(cropProgress(planted, 8 * h))).toBe(4);
   });
 
   it("semente bloqueada por nível não pode ser plantada", () => {
@@ -108,7 +112,7 @@ describe("regras da fazenda", () => {
     if (!plot) throw new Error("sem canteiro");
     const planted = must(plant(plowed, plot.id, "trigo", 0));
     expect(tutorialStep(planted)).toBe("colher");
-    expect(tutorialStep(must(harvest(planted, plot.id, 15_000)))).toBeNull();
+    expect(tutorialStep(must(harvest(planted, plot.id, 8 * 3_600_000)))).toBeNull();
     expect(tutorialStep({ ...start, tutorialDone: true })).toBeNull();
   });
 

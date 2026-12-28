@@ -5,6 +5,7 @@ import {
   EGGS,
   HELP_EVERY_MS,
   STRUCTURES,
+  TREE_HOURS,
   convertLegacyXp,
   fuelMax,
   levelForXp,
@@ -12,6 +13,7 @@ import {
   xpForLevel,
 } from "@/game/data";
 import {
+  comboBonus,
   createInitialState,
   helpNeighbor,
   helpsNow,
@@ -58,11 +60,24 @@ describe("revisão de equilíbrio", () => {
     expect(res.state.neighbor.helps).toBe(5);
   });
 
-  it("animais e árvores se pagam em 4 coletas", () => {
+  it("construções se pagam em 4 coletas, uma por dia (o Moinho a cada 8h)", () => {
     for (const def of Object.values(STRUCTURES)) {
-      if (!def.produce || ANIMAL_PRODUCTION[def.id]) continue;
+      if (!def.produce || ANIMAL_PRODUCTION[def.id] || TREE_HOURS[def.id]) continue;
       expect(def.produce.coins, def.id).toBe(Math.round(def.cost * 0.25));
+      expect(def.produce.everyMs, def.id).toBeGreaterThanOrEqual(8 * 3_600_000);
     }
+    expect(STRUCTURES.poco.produce!.everyMs).toBe(24 * 3_600_000);
+  });
+
+  it("árvores dão frutos a cada 48h a 72h e se pagam em 4 dias", () => {
+    for (const [id, hours] of Object.entries(TREE_HOURS)) {
+      const def = STRUCTURES[id as keyof typeof STRUCTURES];
+      expect(def.produce!.everyMs, id).toBe(hours! * 3_600_000);
+      expect(hours, id).toBeGreaterThanOrEqual(48);
+      expect(hours, id).toBeLessThanOrEqual(72);
+      expect(def.produce!.coins, id).toBe(Math.round((def.cost * hours!) / 96));
+    }
+    expect(STRUCTURES.laranjeira.produce).toMatchObject({ everyMs: 48 * 3_600_000, coins: 110 });
   });
 
   it("animais de produção têm ciclos de 24h a 72h e pagam o Valor de Venda + XP", () => {
@@ -75,9 +90,16 @@ describe("revisão de equilíbrio", () => {
     }
   });
 
-  it("plantas murcham só depois de 3x o tempo de crescer, e nunca antes de 4 horas", () => {
-    expect(witherAfterMs(CROPS.trigo.growMs)).toBe(4 * 60 * 60 * 1000);
-    expect(witherAfterMs(2 * 60 * 60 * 1000)).toBe(6 * 60 * 60 * 1000);
+  it("plantas prontas murcham depois do mesmo tempo que levaram para crescer", () => {
+    expect(witherAfterMs(CROPS.trigo.growMs)).toBe(8 * 60 * 60 * 1000);
+    expect(witherAfterMs(CROPS.morango.growMs)).toBe(2 * 60 * 60 * 1000);
+  });
+
+  it("a sequência de colheitas dá no máximo +10%", () => {
+    expect(comboBonus(1)).toBe(0);
+    expect(comboBonus(2)).toBeCloseTo(0.01);
+    expect(comboBonus(11)).toBeCloseTo(0.1);
+    expect(comboBonus(50)).toBeCloseTo(0.1);
   });
 
   it("ovos misteriosos somam 100% com os prêmios combinados", () => {
@@ -89,11 +111,11 @@ describe("revisão de equilíbrio", () => {
     });
   });
 
-  it("as ajudas do vizinho voltam 1 a cada 30 segundos", () => {
-    expect(HELP_EVERY_MS).toBe(30_000);
+  it("as ajudas do vizinho voltam 1 a cada hora", () => {
+    expect(HELP_EVERY_MS).toBe(3_600_000);
     const s = { ...createInitialState(), neighbor: { helps: 0, helpsAt: 0, helpedIds: [] } };
-    expect(helpsNow(s, 30_000).helps).toBe(1);
-    expect(helpNeighbor(s, "ze-vaca", 29_999).ok).toBe(false);
-    expect(helpNeighbor(s, "ze-vaca", 30_000).ok).toBe(true);
+    expect(helpsNow(s, 3_600_000).helps).toBe(1);
+    expect(helpNeighbor(s, "ze-vaca", 3_599_999).ok).toBe(false);
+    expect(helpNeighbor(s, "ze-vaca", 3_600_000).ok).toBe(true);
   });
 });

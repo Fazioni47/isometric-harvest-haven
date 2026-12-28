@@ -138,11 +138,11 @@ describe("funções dos itens", () => {
     expect(extrasOf(s).hopper).toBe(5);
     const m = s.objects.find((o) => o.id === mill.id)!;
     expect(m.lastCollect).toBe(NOW);
-    s = ok(collect(s, mill.id, NOW + 300_001)).state;
+    s = ok(collect(s, mill.id, NOW + 8 * 3_600_000 + 1)).state;
     expect(extrasOf(s).pantry.farinha).toBe(1);
     expect(extrasOf(s).hopper).toBe(0);
 
-    const house = obj("casa", 10, 10, { lastCollect: NOW - 200_000 });
+    const house = obj("casa", 10, 10, { lastCollect: NOW - 9 * 3_600_000 });
     const noEggs = collect({ ...s, objects: [...s.objects, house] }, house.id, NOW);
     expect(noEggs.ok).toBe(false);
     const ex = extrasOf(s);
@@ -207,9 +207,9 @@ describe("funções dos itens", () => {
   });
 
   it("lagoa, flores, piquenique e cerejeira dão o que prometem", () => {
-    const pond = obj("lagoa", 0, 0, { lastCollect: NOW - 700_000 });
+    const pond = obj("lagoa", 0, 0, { lastCollect: NOW - 13 * 3_600_000 });
     expect(extrasOf(ok(collect(farm([pond]), pond.id, NOW)).state).pantry.peixe).toBe(1);
-    const roses = obj("rosas", 0, 0, { lastCollect: NOW - 1_900_000 });
+    const roses = obj("rosas", 0, 0, { lastCollect: NOW - 13 * 3_600_000 });
     expect(extrasOf(ok(collect(farm([roses]), roses.id, NOW)).state).pantry.buque).toBe(1);
     const pic = obj("piquenique", 0, 0, { lastCollect: NOW - 90_000_000 });
     expect(ok(collect(farm([pic]), pic.id, NOW, 0.2)).coins).toBe(60);

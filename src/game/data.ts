@@ -65,7 +65,8 @@ export const FOAL_CHANCE = 0.15;
 
 /** Visita ao vizinho, o Fazendeiro Zé: ajudas que recarregam com o tempo. */
 export const HELPS_MAX = 5;
-export const HELP_EVERY_MS = 30_000;
+/** Cada ajuda volta em 1 hora (era 30 segundos, e virava a maior fonte de moedas). */
+export const HELP_EVERY_MS = 3_600_000;
 export const HELP_COINS = 15;
 export const HELP_XP = 5;
 /** Bônus ao completar as 5 ajudas de uma rodada. */
@@ -154,15 +155,15 @@ export const WATER_SPEEDUP = 0.25;
 /** Com uma Caixa-d'água no sítio, o regador adianta mais. */
 export const WATER_SPEEDUP_TANK = 0.35;
 export const WATER_XP = 1;
-/** Depois de pronta, a planta espera 3x o tempo de crescer (e no mínimo 4 horas) e então murcha. */
-export const WITHER_FACTOR = 3;
-export const WITHER_MIN_MS = 4 * 60 * 60 * 1000;
-export const witherAfterMs = (growMs: number) => Math.max(WITHER_MIN_MS, growMs * WITHER_FACTOR);
+/** Regra clássica (guia do Guilherme, 28/12/2026): pronta, a planta murcha depois do mesmo tempo que levou para crescer. */
+export const WITHER_FACTOR = 1;
+export const witherAfterMs = (growMs: number) => growMs * WITHER_FACTOR;
 
 /** Tempo para emendar a próxima colheita e manter a sequência. */
 export const COMBO_WINDOW_MS = 2_500;
-export const COMBO_STEP = 0.05;
-export const COMBO_MAX_BONUS = 0.5;
+/** A sequência rende +1% por colheita emendada, até +10% (antes era +5% até +50%). */
+export const COMBO_STEP = 0.01;
+export const COMBO_MAX_BONUS = 0.1;
 /** Chance de uma colheita sair dourada (rende o triplo de moedas). */
 export const GOLDEN_CHANCE = 0.04;
 export const GOLDEN_MULTIPLIER = 3;
@@ -249,31 +250,34 @@ export interface CropDef {
   level: number;
 }
 
+const HOUR = 3_600_000;
+
+/** Tempos do guia de colheitas do Guilherme (28/12/2026): toda plantação é de horas. */
 export const CROPS: Record<CropId, CropDef> = {
-  trigo: { id: "trigo", name: "Trigo", growMs: 15_000, cost: 10, coins: 25, xp: 5, level: 1 },
+  trigo: { id: "trigo", name: "Trigo", growMs: 8 * HOUR, cost: 10, coins: 40, xp: 5, level: 1 },
   morango: {
     id: "morango",
     name: "Morango",
-    growMs: 45_000,
+    growMs: 2 * HOUR,
     cost: 25,
-    coins: 60,
+    coins: 45,
     xp: 12,
     level: 2,
   },
-  milho: { id: "milho", name: "Milho", growMs: 120_000, cost: 50, coins: 120, xp: 25, level: 3 },
+  milho: { id: "milho", name: "Milho", growMs: 24 * HOUR, cost: 50, coins: 160, xp: 25, level: 3 },
   cenoura: {
     id: "cenoura",
     name: "Cenoura",
-    growMs: 180_000,
+    growMs: 6 * HOUR,
     cost: 70,
-    coins: 170,
+    coins: 130,
     xp: 34,
     level: 4,
   },
   tomate: {
     id: "tomate",
     name: "Tomate",
-    growMs: 300_000,
+    growMs: 16 * HOUR,
     cost: 100,
     coins: 250,
     xp: 50,
@@ -282,27 +286,27 @@ export const CROPS: Record<CropId, CropDef> = {
   abobora: {
     id: "abobora",
     name: "Abóbora",
-    growMs: 600_000,
+    growMs: 12 * HOUR,
     cost: 200,
-    coins: 520,
+    coins: 400,
     xp: 100,
     level: 7,
   },
   girassol: {
     id: "girassol",
     name: "Girassol",
-    growMs: 1_200_000,
+    growMs: 24 * HOUR,
     cost: 350,
-    coins: 920,
+    coins: 700,
     xp: 180,
     level: 9,
   },
   melancia: {
     id: "melancia",
     name: "Melancia",
-    growMs: 1_800_000,
+    growMs: 48 * HOUR,
     cost: 500,
-    coins: 1350,
+    coins: 1250,
     xp: 260,
     level: 11,
   },
@@ -805,7 +809,25 @@ export const CASH_PRICE: Partial<Record<StructureId, number>> = {
 /** Abrigos e casas que produzem sozinhos seguem o mesmo relógio longo. */
 const SHELTER_HOURS: Partial<Record<StructureId, number>> = { galinheiro: 8, estabulo: 12 };
 
-/** Cada coleta rende 25% do preço de compra: o item se paga em 4 coletas. */
+/** Árvores frutíferas (guia de 28/12/2026): ciclos de 48h a 72h, sem murchar nem replantar. */
+export const TREE_HOURS: Partial<Record<StructureId, number>> = {
+  arvore: 48,
+  laranjeira: 48,
+  limoeiro: 48,
+  cerejeira: 60,
+  pessegueiro: 60,
+  bananeira: 72,
+  coqueiro: 72,
+  mangueira: 72,
+  abacateiro: 72,
+};
+/** Uma árvore se paga em 4 dias: cada colheita rende o preço x horas do ciclo / 96. */
+export const TREE_PAYBACK_HOURS = 96;
+/** Construções que produzem: uma coleta por dia (antes eram minutos), o Moinho a cada 8h. */
+export const BUILDING_HOURS = 24;
+const BUILDING_HOURS_OF: Partial<Record<StructureId, number>> = { moinho: 8 };
+
+/** Cada coleta de construção rende 25% do preço de compra: ela se paga em 4 coletas. */
 export const COLLECT_SHARE = 0.25;
 
 export const STRUCTURES = Object.fromEntries(
@@ -823,16 +845,33 @@ export const STRUCTURES = Object.fromEntries(
       ];
     }
     if (!def.produce) return [def.id, def];
-    const hours = SHELTER_HOURS[def.id];
+    const treeHours = TREE_HOURS[def.id];
+    if (treeHours) {
+      const everyMs = treeHours * 3_600_000;
+      return [
+        def.id,
+        {
+          ...def,
+          description: `Dá ${def.produce.label.toLowerCase()} a cada ${formatTime(everyMs)}.`,
+          produce: {
+            ...def.produce,
+            everyMs,
+            coins: Math.round((def.cost * treeHours) / TREE_PAYBACK_HOURS),
+          },
+        },
+      ];
+    }
+    const hours = SHELTER_HOURS[def.id] ?? BUILDING_HOURS_OF[def.id] ?? BUILDING_HOURS;
+    const everyMs = hours * 3_600_000;
+    const verb = def.description.split(" a cada ")[0];
     return [
       def.id,
       {
         ...def,
-        produce: {
-          ...def.produce,
-          coins: Math.round(def.cost * COLLECT_SHARE),
-          ...(hours ? { everyMs: hours * 3_600_000 } : {}),
-        },
+        description: !def.description.includes(" a cada ")
+          ? def.description
+          : `${verb} a cada ${formatTime(everyMs)}.`,
+        produce: { ...def.produce, coins: Math.round(def.cost * COLLECT_SHARE), everyMs },
       },
     ];
   }),

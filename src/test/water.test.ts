@@ -54,12 +54,12 @@ describe("regador", () => {
     expect(plot.plantedAt).toBe(-Math.round(grow * WATER_SPEEDUP_TANK));
   });
 
-  it("não rega planta pronta, e a colheita zera a rega", () => {
+  it("não rega planta pronta, e a colheita devolve a terra à grama", () => {
     const { s, id } = wheat();
     const watered = ok(water(s, id, 0));
     expect(water(watered, id, grow).ok).toBe(false);
     const after = ok(harvest(watered, id, grow, 1));
-    expect(after.objects[0]!.watered).toBe(false);
+    expect(after.objects.some((o) => o.id === id)).toBe(false);
   });
 });
 
@@ -76,14 +76,13 @@ describe("plantas murchas", () => {
   it("a foice limpa o canteiro e as Notas Verdes revivem a planta", () => {
     const { s, id } = wheat();
     const late = grow + witherAfterMs(grow) + 5;
-    const cleared = ok(clearWithered(s, id, late)).objects[0]!;
-    expect(cleared.crop).toBeNull();
-    expect(cleared.kind).toBe("plot");
+    // Limpa a planta murcha e a terra volta a ser grama, para arar de novo.
+    expect(ok(clearWithered(s, id, late)).objects.some((o) => o.id === id)).toBe(false);
     const alive = ok(revive(s, id, late));
     expect(alive.cash).toBe(s.cash - 1);
     expect(cropProgress(alive.objects[0]!, late)).toBe(1);
     expect(isWithered(alive.objects[0]!, late, alive.witherSince)).toBe(false);
-    expect(ok(harvest(alive, id, late, 1)).objects[0]!.crop).toBeNull();
+    expect(ok(harvest(alive, id, late, 1)).objects.some((o) => o.id === id)).toBe(false);
   });
 
   it("fazendas antigas não murcham tudo de uma vez ao abrir", () => {

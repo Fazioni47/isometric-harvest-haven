@@ -45,18 +45,19 @@ function must(res: Result) {
   if (!res.ok) throw new Error(res.reason);
   return res;
 }
-const T = 100_000;
+const T = CROPS.trigo.growMs + 100_000;
 
 describe("sequência, sorte e maestria", () => {
   it("colheitas emendadas rendem mais e a pausa recomeça a sequência", () => {
     const a = must(harvest(farm(), "o0", T));
     const b = must(harvest(a.state, "o1", T + 1_000));
-    expect([a.coins, b.coins]).toEqual([25, 26]);
+    // +1% por colheita emendada: 40 x 1,01 arredonda para 40.
+    expect([a.coins, b.coins]).toEqual([40, 40]);
     expect(b.state.combo).toBe(2);
     const c = must(harvest(b.state, "o2", T + 10_000));
     expect(c.state.combo).toBe(1);
     expect(c.state.stats.bestCombo).toBe(2);
-    expect(comboBonus(500)).toBe(0.5);
+    expect(comboBonus(500)).toBe(0.1);
   });
 
   it("colheita dourada triplica as moedas e o espantalho dobra a chance", () => {
