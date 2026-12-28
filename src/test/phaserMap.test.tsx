@@ -53,6 +53,10 @@ describe("mapa no Phaser (versão de teste)", () => {
 
     const dom = render(<IsoMap {...props} />);
     expect(dom.queryByTestId("phaser-world")).toBeNull();
-    expect(dom.container.querySelectorAll("img[src*='sitio-arte/galinha']").length).toBe(1);
+    expect(
+      dom.container.querySelectorAll("img[src*='sitio-arte/galinha']:not([data-sombra])").length,
+    ).toBe(1);
+    // A galinha também projeta a sua sombra no chão.
+    expect(dom.container.querySelectorAll("img[data-sombra][src*='galinha']").length).toBe(1);
   });
 });

@@ -8,10 +8,12 @@ import type { Looks } from "@/game/specials";
 import {
   SCENERY_CENTER,
   PAD_COLOR,
+  LIGHT,
   SOIL_COLORS,
   alive,
   assetFor,
   depthOf,
+  footLift,
   fenceOf,
   isReady,
   liftOf,
@@ -65,7 +67,9 @@ function urlOf(key: AssetKey): string | null {
 interface ObjView {
   root: PhaserNS.GameObjects.Container;
   img: PhaserNS.GameObjects.Image | PhaserNS.GameObjects.Text;
-  shadow: PhaserNS.GameObjects.Image | null;
+  /** Sombra projetada no chão (fica fora do container, numa camada só de sombras). */
+  cast: PhaserNS.GameObjects.Image | null;
+  castKey: string;
   key: string;
   baseY: number;
   anim: "idle" | "ready" | "selected" | null;
@@ -293,6 +297,7 @@ function makeScene(Phaser: typeof PhaserNS) {
       }
       for (const [id, v] of this.objects)
         if (!seen.has(id)) {
+          v.cast?.destroy();
           v.root.destroy();
           this.objects.delete(id);
         }
@@ -307,6 +312,7 @@ function makeScene(Phaser: typeof PhaserNS) {
       const textKey = usable ? url! : `emoji:${asset?.fallbackEmoji ?? "🌱"}`;
       let v = this.objects.get(o.id);
       if (v && v.key !== textKey) {
+        v.cast?.destroy();
         v.root.destroy();
         this.objects.delete(o.id);
         v = undefined;
@@ -314,15 +320,7 @@ function makeScene(Phaser: typeof PhaserNS) {
       if (!v) {
         const root = this.add.container(b.x, b.y);
         let img: PhaserNS.GameObjects.Image | PhaserNS.GameObjects.Text;
-        let shadow: PhaserNS.GameObjects.Image | null = null;
         if (usable) {
-          // Só no WebGL: no modo Canvas a cor preta não pega e a sombra viraria uma cópia.
-          if (o.kind !== "plot" && this.game.renderer.type === Phaser.WEBGL) {
-            // Sombra de contato: a própria silhueta, escura e um pouco abaixo.
-            shadow = this.add.image(0, 0, url!).setOrigin(0.5, 1).setTintFill(0x000000);
-            shadow.setAlpha(0.28);
-            root.add(shadow);
-          }
           img = this.add.image(0, 0, url!).setOrigin(0.5, 1);
         } else {
           img = this.add
@@ -333,7 +331,17 @@ function makeScene(Phaser: typeof PhaserNS) {
         }
         root.add(img);
         const k = (o.id.charCodeAt(o.id.length - 1) % 10) / 10;
-        v = { root, img, shadow, key: textKey, baseY: 0, anim: null, phase: k * 6, speed: 1 };
+        v = {
+          root,
+          img,
+          cast: null,
+          castKey: "",
+          key: textKey,
+          baseY: 0,
+          anim: null,
+          phase: k * 6,
+          speed: 1,
+        };
         this.objects.set(o.id, v);
       }
       v.root.setPosition(b.x, b.y);
@@ -350,11 +358,21 @@ function makeScene(Phaser: typeof PhaserNS) {
           .setY(v.baseY);
         const withered = o.kind === "plot" && isWithered(o, s.now, s.state.witherSince);
         if (withered) v.img.setTint(0x9c8c76);
-        else v.img.clearTint();
-        v.shadow
-          ?.setDisplaySize(width, width * ratio)
-          .setFlipX(flip)
-          .setY(v.baseY + 5);
+        else if (o.kind !== "plot") {
+          // Luz do alto à esquerda: os cantos de baixo e da direita ficam mais escuros.
+          const d = (k: number) => {
+            const c = Math.round(255 * (1 - LIGHT.shade * k));
+            return (c << 16) | (c << 8) | c;
+          };
+          const tl = d(0);
+          const tr = d(flip ? 0.25 : 0.55);
+          const bl = d(flip ? 0.55 : 0.25);
+          const br = d(1);
+          // No desenho espelhado, os cantos trocam de lado.
+          if (flip) v.img.setTint(tr, tl, br, bl);
+          else v.img.setTint(tl, tr, bl, br);
+        } else v.img.clearTint();
+        if (o.kind !== "plot") this.placeCast(v, key, url!, w, b, width, ratio, flip);
       } else {
         v.img.setY(v.baseY);
       }
@@ -367,6 +385,76 @@ function makeScene(Phaser: typeof PhaserNS) {
               ? "idle"
               : null;
       if (life) v.speed = 2.4 + (o.id.length % 5) * 0.36;
+    }
+
+    /**
+     * Sombra projetada: a silhueta da arte (sem a base de grama), achatada e inclinada para a
+     * direita, desenhada uma vez num canvas e guardada como textura.
+     */
+    castTexture(url: string, liftSrc: number, flip: boolean): string | null {
+      const key = `sombra:${url}:${Math.round(liftSrc)}:${flip ? 1 : 0}`;
+      if (this.textures.exists(key)) return key;
+      const src = this.textures.get(url).getSourceImage() as HTMLImageElement | HTMLCanvasElement;
+      const sw = src.width;
+      const foot = Math.max(1, Math.round(src.height - liftSrc));
+      const nh = Math.max(1, Math.round(foot * LIGHT.flat));
+      const shift = Math.round(nh * LIGHT.skew);
+      const pad = 8;
+      const sil = document.createElement("canvas");
+      sil.width = sw;
+      sil.height = foot;
+      const sc = sil.getContext("2d");
+      if (!sc) return null;
+      if (flip) {
+        sc.translate(sw, 0);
+        sc.scale(-1, 1);
+      }
+      sc.drawImage(src, 0, 0, sw, foot, 0, 0, sw, foot);
+      sc.setTransform(1, 0, 0, 1, 0, 0);
+      sc.globalCompositeOperation = "source-in";
+      sc.fillStyle = "#000";
+      sc.fillRect(0, 0, sw, foot);
+      const out = document.createElement("canvas");
+      out.width = sw + shift + pad * 2;
+      out.height = nh + pad * 2;
+      const oc = out.getContext("2d");
+      if (!oc) return null;
+      if ("filter" in oc) oc.filter = "blur(3px)";
+      // Cada ponto sobe menos (achatado) e vai para a direita quanto mais alto estiver.
+      oc.setTransform(1, 0, -shift / nh, 1, pad + shift, pad);
+      oc.drawImage(sil, 0, 0, sw, foot, 0, 0, sw, nh);
+      this.textures.addCanvas(key, out);
+      return key;
+    }
+
+    placeCast(
+      v: ObjView,
+      assetKey: AssetKey,
+      url: string,
+      tiles: number,
+      b: { x: number; y: number },
+      width: number,
+      ratio: number,
+      flip: boolean,
+    ) {
+      const img = v.img as PhaserNS.GameObjects.Image;
+      const k = width / img.width; // pontos do jogo por pixel da arte
+      const lift = footLift(assetKey, tiles);
+      const tex = this.castTexture(url, lift / k, flip);
+      if (!tex) return;
+      if (!v.cast) v.cast = this.add.image(0, 0, tex).setOrigin(0, 1).setDepth(4);
+      if (v.castKey !== tex) {
+        v.cast.setTexture(tex);
+        v.castKey = tex;
+      }
+      const t = this.textures.get(tex).getSourceImage() as HTMLCanvasElement;
+      const pad = 8;
+      const top = b.y + (ASSETS[assetKey]?.offsetY ?? 0) - width * ratio;
+      const footY = top + (img.height - lift / k) * k;
+      v.cast
+        .setPosition(b.x - width / 2 - pad * k, footY + pad * k)
+        .setDisplaySize(t.width * k, t.height * k)
+        .setAlpha(LIGHT.shadowAlpha);
     }
 
     drawFence(size: number) {
@@ -390,7 +478,7 @@ function makeScene(Phaser: typeof PhaserNS) {
         img.setFlipX(!!f.flip);
         const parts = [img];
         if (this.game.renderer.type === Phaser.WEBGL) {
-          const sh = this.add.image(b.x, b.y + asset.offsetY + 5, url).setOrigin(0.5, 1);
+          const sh = this.add.image(b.x + 4, b.y + asset.offsetY + 5, url).setOrigin(0.5, 1);
           sh.setTintFill(0x000000).setAlpha(0.25).setFlipX(!!f.flip);
           parts.unshift(sh);
         }

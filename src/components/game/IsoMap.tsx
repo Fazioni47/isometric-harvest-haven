@@ -197,8 +197,67 @@ function CornerPost() {
   );
 }
 
+/**
+ * Luz única do jogo: vem do alto à esquerda. Cada objeto projeta no chão uma sombra que cai para
+ * a direita (a silhueta achatada e inclinada), e escurece aos poucos para baixo e para a direita.
+ * Vale igual para todas as artes, sem redesenhar nenhuma.
+ */
+export const LIGHT = {
+  /** Escuro da sombra projetada. */
+  shadowAlpha: 0.36,
+  /** Quanto a silhueta é achatada para virar sombra no chão. */
+  flat: 0.36,
+  /** Inclinação para a direita (tan do ângulo). */
+  skew: 0.65,
+  /** Escurecimento máximo no canto de baixo à direita. */
+  shade: 0.24,
+} as const;
+
+/**
+ * Quantos pontos acima do pé da imagem fica o pé do objeto. Nas artes com base de grama, o pé é o
+ * meio do losango (a base não faz sombra); nos bichos e máquinas, é o próprio pé da imagem.
+ */
+export function footLift(key: AssetKey, tiles: number): number {
+  const a = ASSETS[key];
+  if (!a?.imageUrl?.startsWith("/sitio-arte/") || a.offsetY <= 0) return 0;
+  return a.offsetY + (TILE_W * tiles * a.scale) / 4;
+}
+
+/** Sombra projetada no estilo DOM: a mesma imagem, preta, achatada e inclinada para a direita. */
+function CastShadow({
+  assetKey,
+  tiles,
+  flip,
+}: {
+  assetKey: AssetKey;
+  tiles: number;
+  flip: boolean;
+}) {
+  const a = ASSETS[assetKey];
+  if (!a?.imageUrl) return null;
+  const lift = footLift(assetKey, tiles);
+  const deg = (Math.atan(LIGHT.skew) * 180) / Math.PI;
+  return (
+    <img
+      src={a.imageUrl}
+      alt=""
+      draggable={false}
+      data-sombra=""
+      className="absolute bottom-0 left-0 block max-w-none select-none"
+      style={{
+        width: TILE_W * tiles * a.scale,
+        height: "auto",
+        clipPath: lift ? `inset(0 0 ${lift}px 0)` : undefined,
+        transformOrigin: `50% calc(100% - ${lift}px)`,
+        transform: `translate(-50%, ${a.offsetY}px) skewX(-${deg.toFixed(1)}deg) scaleY(${LIGHT.flat}) scaleX(${flip ? -1 : 1})`,
+        filter: `brightness(0) opacity(${LIGHT.shadowAlpha}) blur(1.5px)`,
+      }}
+    />
+  );
+}
+
 /** Sombra de contato: tudo que fica em pé parece apoiado na grama. */
-const CONTACT_SHADOW = { filter: "drop-shadow(0px 6px 4px rgba(0,0,0,0.35))" };
+const CONTACT_SHADOW = { filter: "drop-shadow(4px 5px 3px rgba(0,0,0,0.3))" };
 
 /** Número estável (0 a 1) a partir de um inteiro, para enfeites que não mudam a cada desenho. */
 function rand(n: number): number {
@@ -942,6 +1001,26 @@ export function IsoMap({
               )}
             </svg>
 
+            {/* Sombras projetadas, no chão, por baixo de todos os objetos */}
+            {sorted.map((o) => {
+              if (o.kind === "plot") return null;
+              const base = assetFor(o, now, state.witherSince);
+              if (!base) return null;
+              const key = looks.kinds[o.kind]?.art ?? base;
+              const { w, h } = sizeOf(o.kind);
+              const b = tileTop(o.col + w, o.row + h);
+              const life = alive(o, now);
+              return (
+                <div
+                  key={`sombra-${o.id}`}
+                  className="pointer-events-none absolute"
+                  style={{ left: b.x, top: b.y, zIndex: 4 }}
+                >
+                  <CastShadow assetKey={key} tiles={w} flip={life ? life.flip : !!o.flip} />
+                </div>
+              );
+            })}
+
             {/* Objetos, do fundo para a frente */}
             {sorted.map((o) => {
               const base = assetFor(o, now, state.witherSince);
@@ -965,14 +1044,12 @@ export function IsoMap({
                 >
                   <div className="absolute bottom-0 left-0 -translate-x-1/2">
                     <div className={anim}>
-                      <div
-                        className={life ? "animal-idle" : undefined}
-                        style={{ ...life?.style, ...(o.kind === "plot" ? {} : CONTACT_SHADOW) }}
-                      >
+                      <div className={life ? "animal-idle" : undefined} style={life?.style}>
                         <Sprite
                           assetKey={key}
                           tiles={w}
                           flip={life ? life.flip : o.flip}
+                          lit={o.kind !== "plot"}
                           tint={
                             o.kind === "plot" && isWithered(o, now, state.witherSince)
                               ? WITHER_TINT
