@@ -215,7 +215,10 @@ export type BuildingId =
   | "estabulo"
   | "trator"
   | "semeadeira"
-  | "colheitadeira";
+  | "colheitadeira"
+  | HouseId;
+/** Casas dos bichos (28/12/2026): cada animal só entra no sítio se tiver vaga na casa dele. */
+export type HouseId = "coelheira" | "casa_gato" | "aprisco" | "chiqueiro" | "curral";
 export type DecorId =
   | "cerca_branca"
   | "porteira"
@@ -435,7 +438,7 @@ const BASE_STRUCTURES: Record<BaseStructureId, StructureDef> = {
     name: "Galinheiro",
     description: "Ocupa 2x2. Dá ovos a cada 2 minutos.",
     cost: 450,
-    level: 4,
+    level: 1,
     w: 2,
     h: 2,
     tab: "animais",
@@ -561,6 +564,17 @@ function building(
   };
 }
 
+function house(
+  id: HouseId,
+  name: string,
+  description: string,
+  cost: number,
+  level: number,
+  size: number,
+): StructureDef {
+  return { id, name, description, cost, level, w: size, h: size, tab: "construcoes", asset: id };
+}
+
 function thing(
   id: DecorId,
   tab: "decoracoes",
@@ -658,6 +672,11 @@ const NEW_STRUCTURES: StructureDef[] = [
     240,
     2,
   ),
+  house("coelheira", "Coelheira", "Casa dos coelhos.", 150, 1, 1),
+  house("casa_gato", "Casa do Gato", "Casinha para o gato.", 200, 2, 1),
+  house("aprisco", "Aprisco", "Ocupa 2x2. Casa das ovelhas e da cabra.", 350, 2, 2),
+  house("chiqueiro", "Chiqueiro", "Ocupa 2x2. Casa dos porcos.", 400, 3, 2),
+  house("curral", "Curral", "Ocupa 2x2. Casa das vacas.", 900, 4, 2),
 
   thing(
     "caminho_terra",

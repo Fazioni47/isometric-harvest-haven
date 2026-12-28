@@ -1,3 +1,4 @@
+import { isHouse } from "@/game/houses";
 import { describe, expect, it } from "vitest";
 import { CROPS, STRUCTURES, WATER_SPEEDUP, WATER_SPEEDUP_TANK, witherAfterMs } from "@/game/data";
 import {
@@ -109,7 +110,7 @@ describe("plantas murchas", () => {
 describe("construções que produzem", () => {
   it("todas as construções da loja nova dão coleta", () => {
     for (const def of Object.values(STRUCTURES)) {
-      if (def.tab === "construcoes" && def.id !== "celeiro")
+      if (def.tab === "construcoes" && def.id !== "celeiro" && !isHouse(def.id))
         expect(def.produce, def.id).toBeDefined();
     }
   });

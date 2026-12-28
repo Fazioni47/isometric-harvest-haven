@@ -232,9 +232,10 @@ describe("funções dos itens", () => {
   it("feno dá filhote e as medalhas saem a cada 10 cercas e caminhos", () => {
     const cow = obj("vaca", 0, 0, { lastCollect: NOW - 1_000_000 });
     const hay = obj("feno", 1, 0);
+    const pen = obj("curral", 4, 4);
     let baby = false;
     for (let i = 0; i < 60 && !baby; i++) {
-      const r = ok(collect(farm([cow, hay]), cow.id, NOW, i / 60));
+      const r = ok(collect(farm([cow, hay, pen]), cow.id, NOW, i / 60));
       baby = r.state.objects.filter((o) => o.kind === "vaca").length === 2;
     }
     expect(baby).toBe(true);

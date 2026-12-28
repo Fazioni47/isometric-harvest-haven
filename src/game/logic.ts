@@ -1,4 +1,13 @@
 import {
+  capacity,
+  hasRoomFor,
+  headcount,
+  isHouse,
+  noRoomText,
+  slotsOf,
+  upgradeCost,
+} from "./houses";
+import {
   BARN_BONUS,
   BOOST_CASH_COST,
   COMBO_MAX_BONUS,
@@ -92,6 +101,8 @@ export interface FarmObject {
   watered: boolean;
   /** Bichos guardados dentro do abrigo (Galinheiro ou Estábulo). */
   housed?: StructureId[];
+  /** Casas dos bichos: quantas vezes a casa foi ampliada. */
+  up?: number;
 }
 
 export interface OrderItem {
@@ -792,6 +803,7 @@ export function collect(state: GameState, id: string, now: number, roll = 1): Re
     STRUCTURES[obj.kind].tab === "animais" &&
     obj.kind !== "colmeia" &&
     !SHELTERS[obj.kind] &&
+    hasRoomFor(out.state, obj.kind) &&
     reroll(roll, 0.71) < HAY_BABY_CHANCE
   ) {
     const spot = freeSpotNear(out.state, obj);
@@ -867,7 +879,8 @@ function collectBase(state: GameState, id: string, now: number, roll = 1): Resul
       cash = prize.cash;
     } else if (roll < FOAL_CHANCE) {
       foal = true;
-      if (housed.length < shelter.slots) housed = [...housed, "potrinho"];
+      if (housed.length < shelter.slots && hasRoomFor(state, "potrinho"))
+        housed = [...housed, "potrinho"];
       else extraCoins = Math.floor(STRUCTURES.potrinho.cost / 2);
     }
   }
@@ -1192,6 +1205,7 @@ export function place(
   const def = STRUCTURES[type];
   if (state.level < def.level) return fail(`${def.name} libera no nível ${def.level}.`);
   if (state.coins < def.cost) return fail(`Faltam ${def.cost - state.coins} moedas.`);
+  if (!hasRoomFor(state, type)) return fail(noRoomText(type));
   if (!canOccupy(state, col, row, def.w, def.h)) return fail("Não cabe aqui.");
   const obj: FarmObject = {
     id: `o${state.nextId}`,
@@ -1234,6 +1248,16 @@ export function rotate(state: GameState, id: string): Result {
   return reward({ ...state, objects: replace(state, id, { flip: !obj.flip }) }, 0, 0);
 }
 
+/** Amplia uma casa de bichos: mais vagas, pagas em moedas. */
+export function expandHouse(state: GameState, id: string): Result {
+  const obj = find(state, id);
+  if (!obj || obj.kind === "plot" || !isHouse(obj.kind)) return fail("Casa não encontrada.");
+  const cost = upgradeCost(obj);
+  if (cost === null) return fail(`${STRUCTURES[obj.kind].name} já está no tamanho máximo.`);
+  if (state.coins < cost) return fail(`Faltam ${cost - state.coins} moedas.`);
+  return reward({ ...state, objects: replace(state, id, { up: (obj.up ?? 0) + 1 }) }, -cost, 0);
+}
+
 export function refundOf(obj: FarmObject): number {
   return obj.kind === "plot" ? 0 : Math.floor(STRUCTURES[obj.kind].cost / 2);
 }
@@ -1241,6 +1265,11 @@ export function refundOf(obj: FarmObject): number {
 export function remove(state: GameState, id: string): Result {
   const obj = find(state, id);
   if (!obj) return fail("Nada para remover aqui.");
+  if (obj.kind !== "plot" && isHouse(obj.kind)) {
+    const left = capacity(state, obj.kind) - slotsOf(obj);
+    if (headcount(state, obj.kind) > left)
+      return fail("Os bichos ficariam sem casa. Venda ou tire alguns bichos antes.");
+  }
   return reward({ ...state, objects: state.objects.filter((o) => o.id !== id) }, refundOf(obj), 0);
 }
 

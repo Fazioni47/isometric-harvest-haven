@@ -4,6 +4,7 @@ import {
   collect,
   createInitialState,
   eggFor,
+  expandHouse,
   houseAnimal,
   place,
   produceProgress,
@@ -29,6 +30,7 @@ describe("galinheiro e estábulo", () => {
   it("recolhe aves, libera o quadrado e solta de volta", () => {
     let s = ok(place(rich(), "galinheiro", 0, 0, 0));
     s = ok(place(s, "galinha", 5, 5, 0));
+    s = ok(place(s, "curral", 2, 2, 0));
     s = ok(place(s, "vaca", 6, 6, 0));
     const coop = idOf(s, "galinheiro");
     expect(houseAnimal(s, coop, idOf(s, "vaca"), 0).ok).toBe(false);
@@ -43,6 +45,7 @@ describe("galinheiro e estábulo", () => {
   it("respeita as vagas", () => {
     let s = ok(place(rich(), "estabulo", 0, 0, 0));
     const stable = idOf(s, "estabulo");
+    s = ok(expandHouse(s, stable));
     for (let i = 0; i < SHELTERS.estabulo!.slots + 1; i++) s = ok(place(s, "cavalo", 3 + i, 5, 0));
     const horses = s.objects.filter((o) => o.kind === "cavalo").map((o) => o.id);
     for (const id of horses.slice(0, 4)) s = ok(houseAnimal(s, stable, id, 0));

@@ -25,6 +25,7 @@ import { ASSETS } from "@/config/assetsConfig";
 import { SPECIALS, SPECIAL_GROUPS, formatBRL, type Special } from "@/game/specials";
 import { ShopArt } from "./ShopArt";
 import { describeItem, itemFxOn, produceOf } from "@/game/fx";
+import { hasRoomFor, shopRoomText } from "@/game/houses";
 import { CoinIcon } from "./icons";
 
 export type ShopTab = "sementes" | ShopSection | "veiculos" | "expansoes" | "especiais";
@@ -284,21 +285,35 @@ export function ShopDialog({
   const structureCard = (id: StructureId): Card => {
     const def = STRUCTURES[id];
     const produce = produceOf(id);
+    const room = shopRoomText(state, id);
+    const full = !hasRoomFor(state, id);
     return {
       key: id,
       name: def.name,
       preview: <ShopArt assetKey={def.asset} tiles={def.w} zoom={def.w === 2 ? 0.42 : 0.55} />,
       ...(produce ? { xp: produce.xp, time: produce.everyMs } : {}),
       sellFor: Math.floor(def.cost / 2),
-      ...(itemFxOn()
+      ...(itemFxOn() || room
         ? {
             note: (
-              <p className="mt-0.5 text-[10px] font-bold leading-tight text-[#6b4a1e] sm:text-[11px]">
-                {describeItem(id)}
-              </p>
+              <>
+                {itemFxOn() && (
+                  <p className="mt-0.5 text-[10px] font-bold leading-tight text-[#6b4a1e] sm:text-[11px]">
+                    {describeItem(id)}
+                  </p>
+                )}
+                {room && (
+                  <p
+                    className={`mt-0.5 text-[10px] font-extrabold leading-tight sm:text-[11px] ${full ? "text-[#b3261e]" : "text-[#2f6d14]"}`}
+                  >
+                    {room}
+                  </p>
+                )}
+              </>
             ),
           }
         : {}),
+      ...(full && state.level >= def.level ? { status: "Sem vaga" } : {}),
       cost: def.cost,
       level: def.level,
       action: "Comprar",

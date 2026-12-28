@@ -71,7 +71,9 @@ import {
   type FarmObject,
   type GameState,
   type Result,
+  expandHouse,
 } from "@/game/logic";
+import { HOUSES, capacity, headcount, isHouse, slotsOf, upgradeCost } from "@/game/houses";
 import { clearGame, deliverBackup, loadGame, parseSave, saveGame } from "@/game/storage";
 import { paintScreenEdges } from "@/game/screenEdge";
 import { chooseEngine, saveEngine, type Engine } from "@/game/enginePref";
@@ -96,7 +98,7 @@ import { activeLooks, toggleLook } from "@/game/specials";
 import { BottomHud, type Friend, type Tool } from "./BottomHud";
 import { TopBar } from "./TopBar";
 import { ASSETS } from "@/config/assetsConfig";
-import { CashIcon } from "./icons";
+import { CashIcon, CoinIcon } from "./icons";
 
 interface Popup {
   id: string;
@@ -901,6 +903,37 @@ export function FarmGame({
   const smallBtn =
     "glossy rounded-lg border-2 border-ink/40 px-2.5 py-1 font-display text-xs font-extrabold";
 
+  /** Vagas da casa de bichos e o botão de ampliar (só na bolha fixada). */
+  const houseInfo = (
+    obj: FarmObject,
+    pinned: boolean,
+  ): { sub: string; extra: ReactNode } | null => {
+    if (obj.kind === "plot" || !isHouse(obj.kind)) return null;
+    const cap = capacity(state, obj.kind);
+    const used = headcount(state, obj.kind);
+    const cost = upgradeCost(obj);
+    const step = HOUSES[obj.kind].step;
+    return {
+      sub: `${slotsOf(obj)} vagas · bichos: ${used} de ${cap}`,
+      extra:
+        pinned && cost !== null ? (
+          <button
+            type="button"
+            disabled={state.coins < cost}
+            className={`${smallBtn} mt-2 inline-flex items-center gap-1 bg-accent text-accent-foreground disabled:opacity-50`}
+            onClick={() => {
+              if (apply((s) => expandHouse(s, obj.id)).ok) {
+                sfx.place();
+                setPopup(null);
+              }
+            }}
+          >
+            Ampliar +{step} vagas · {cost} <CoinIcon className="size-3.5" />
+          </button>
+        ) : null,
+    };
+  };
+
   const renderBubble = (obj: FarmObject, pinned: boolean): ReactNode => {
     if (pinned && popup?.mode === "sell") {
       const isPlot = obj.kind === "plot";
@@ -1056,10 +1089,22 @@ export function FarmGame({
             (status ? ` · ${status}` : "")
           }
           progress={p}
-        />
+        >
+          {houseInfo(obj, pinned)?.extra}
+        </Bubble>
       );
     }
-    return <Bubble title={def.name} sub={status ?? describeItem(obj.kind)} />;
+    const home = houseInfo(obj, pinned);
+    return (
+      <Bubble
+        title={def.name}
+        sub={
+          home ? `${home.sub}${status ? ` · ${status}` : ""}` : (status ?? describeItem(obj.kind))
+        }
+      >
+        {home?.extra}
+      </Bubble>
+    );
   };
 
   let hint: ReactNode = null;
@@ -1409,6 +1454,9 @@ export function FarmGame({
         onCollect={(x, y) => {
           const shelter = stateRef.current?.objects.find((o) => o.id === shelterId);
           if (shelter) gather(shelter, x, y);
+        }}
+        onExpand={() => {
+          if (shelterId && apply((s) => expandHouse(s, shelterId)).ok) sfx.place();
         }}
       />
       <Floaters items={fx} onDone={removeFx} />

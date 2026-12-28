@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { EGGS, FOAL_CHANCE, SHELTERS, STRUCTURES, formatTime, type StructureId } from "@/game/data";
 import { cycleMs, produceProgress, yieldOf, type GameState } from "@/game/logic";
+import { HOUSES, capacity, headcount, isHouse, slotsOf, upgradeCost } from "@/game/houses";
 import { Sprite } from "./Sprite";
 import { CoinIcon, XpIcon } from "./icons";
 
@@ -20,6 +21,8 @@ interface Props {
   onHouseAll: () => void;
   onRelease: (slot: number) => void;
   onCollect: (x: number, y: number) => void;
+  /** Amplia a casa (mais vagas para bichos no sítio). */
+  onExpand?: () => void;
 }
 
 const BTN =
@@ -35,6 +38,7 @@ export function ShelterDialog({
   onHouseAll,
   onRelease,
   onCollect,
+  onExpand,
 }: Props) {
   const obj = shelterId ? state.objects.find((o) => o.id === shelterId) : undefined;
   const def = obj && obj.kind !== "plot" ? SHELTERS[obj.kind] : undefined;
@@ -68,6 +72,26 @@ export function ShelterDialog({
             Com bichos dentro, fica pronto a cada {formatTime(def.everyMs)}.
           </DialogDescription>
         </DialogHeader>
+
+        {isHouse(obj.kind) && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-border bg-muted/50 px-3 py-2 text-sm font-bold">
+            <span>
+              Casa com {slotsOf(obj)} vagas · bichos no sítio: {headcount(state, obj.kind)} de{" "}
+              {capacity(state, obj.kind)}
+            </span>
+            {onExpand && upgradeCost(obj) !== null && (
+              <button
+                type="button"
+                disabled={state.coins < (upgradeCost(obj) ?? 0)}
+                onClick={onExpand}
+                className={`${BTN} inline-flex items-center gap-1 bg-accent text-accent-foreground`}
+              >
+                Ampliar +{HOUSES[obj.kind].step} · {upgradeCost(obj)}{" "}
+                <CoinIcon className="size-3.5" />
+              </button>
+            )}
+          </div>
+        )}
 
         <ul className="grid grid-cols-3 gap-2">
           {Array.from({ length: def.slots }, (_, i) => {

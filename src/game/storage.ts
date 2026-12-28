@@ -73,6 +73,7 @@ function parseObject(raw: unknown): FarmObject | null {
     lastCollect: typeof lastCollect === "number" ? lastCollect : null,
     watered: !!validCrop && o["watered"] === true,
     ...(shelter && housed.length ? { housed } : {}),
+    ...(typeof o["up"] === "number" && o["up"] > 0 ? { up: Math.min(5, Math.floor(o["up"])) } : {}),
   };
 }
 
