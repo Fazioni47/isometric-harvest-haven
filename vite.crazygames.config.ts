@@ -7,6 +7,8 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 const src = fileURLToPath(new URL("./src", import.meta.url));
+/** CRAZY_SINGLE=1: um arquivo só (index.html com tudo dentro), para enviar pelo celular. */
+const single = process.env.CRAZY_SINGLE === "1";
 
 /** As artes moram em /sitio-arte/ no site; no portal o jogo roda dentro de uma pasta. */
 function relativeArt(): Plugin {
@@ -25,7 +27,7 @@ export default defineConfig({
   root: fileURLToPath(new URL("./crazygames", import.meta.url)),
   base: "./",
   publicDir: false,
-  plugins: [relativeArt(), react(), tailwindcss()],
+  plugins: [...(single ? [] : [relativeArt()]), react(), tailwindcss()],
   resolve: {
     alias: [
       { find: "@/lib/cloud", replacement: `${src}/crazygames/stubs/cloud.ts` },
@@ -37,9 +39,13 @@ export default defineConfig({
     ],
   },
   build: {
-    outDir: fileURLToPath(new URL("./dist-crazygames", import.meta.url)),
+    outDir: fileURLToPath(
+      new URL(single ? "./dist-crazygames-single" : "./dist-crazygames", import.meta.url),
+    ),
     emptyOutDir: true,
     assetsInlineLimit: 0,
-    chunkSizeWarningLimit: 2000,
+    chunkSizeWarningLimit: 4000,
+    cssCodeSplit: !single,
+    rollupOptions: single ? { output: { inlineDynamicImports: true } } : {},
   },
 });

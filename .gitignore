@@ -11,7 +11,9 @@ node_modules
 dist
 dist-ssr
 dist-crazygames
+dist-crazygames-single
 sitio-crazygames.zip
+sitio-crazygames-index.html
 .output
 .vinxi
 .tanstack/**

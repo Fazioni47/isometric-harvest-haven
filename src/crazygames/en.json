@@ -777,5 +777,12 @@
 "Ocupa 2x2. A vovó assa bolos a cada {0}.": "Takes 2x2. Grandma bakes cakes every {0}.",
 "Faz fretes a cada {0}.": "Makes deliveries every {0}.",
 "Separa sacos de semente a cada {0}.": "Sorts seed sacks every {0}.",
-"Ocupa 2x2. Enche sacos de grãos a cada {0}.": "Takes 2x2. Fills grain sacks every {0}."
+"Ocupa 2x2. Enche sacos de grãos a cada {0}.": "Takes 2x2. Fills grain sacks every {0}.",
+"Frutas": "Fruits",
+"Vegetais": "Vegetables",
+"Flores": "Flowers",
+"Aves": "Birds",
+"Gado": "Livestock",
+"Cavalos": "Horses",
+"Outros": "Others"
 }
