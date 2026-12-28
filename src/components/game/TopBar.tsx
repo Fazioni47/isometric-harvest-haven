@@ -11,6 +11,9 @@ interface Props {
   visiting: boolean;
   onSettings: () => void;
   onToggleSound: () => void;
+  /** Abre o mural de troféus (com quantos prêmios esperam resgate). */
+  onTrophies?: (() => void) | undefined;
+  trophyBadge?: number;
   /** O que vem logo abaixo de "Minha Fazenda" (o botão de Missões), no mesmo fluxo, sem sobrepor. */
   children?: React.ReactNode;
 }
@@ -60,6 +63,8 @@ export function TopBar({
   visiting,
   onSettings,
   onToggleSound,
+  onTrophies,
+  trophyBadge = 0,
   children,
 }: Props) {
   const max = fuelMax(state.level);
@@ -145,6 +150,28 @@ export function TopBar({
       </div>
 
       <div className="flex shrink-0 gap-1.5">
+        {onTrophies && (
+          <button
+            type="button"
+            onClick={onTrophies}
+            aria-label={
+              trophyBadge > 0
+                ? `Mural de troféus: ${trophyBadge} prêmios para resgatar`
+                : "Mural de troféus"
+            }
+            title="Mural de troféus"
+            className={`${roundBtn} relative`}
+          >
+            <span aria-hidden="true" className="text-base leading-none">
+              🏆
+            </span>
+            {trophyBadge > 0 && (
+              <span className="absolute -right-1 -top-1 min-w-4 rounded-full bg-destructive px-1 text-[10px] font-black leading-4 text-destructive-foreground">
+                {trophyBadge}
+              </span>
+            )}
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleSound}

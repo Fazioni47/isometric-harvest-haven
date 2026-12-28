@@ -71,6 +71,39 @@ export const GOOD_ORDER: GoodId[] = ["ovo", "farinha", "bolo", "peixe", "buque"]
 
 // ---------- O que fica guardado ----------
 
+/** Contadores das funções novas, para o mural de troféus. */
+export type CountKey =
+  | "peixe"
+  | "bolo"
+  | "farinha"
+  | "buque"
+  | "ovo"
+  | "corvo"
+  | "fregues"
+  | "medalha"
+  | "poco"
+  | "carrinho"
+  | "filhote"
+  | "presente"
+  | "achado"
+  | "semente";
+export const COUNT_KEYS: CountKey[] = [
+  "peixe",
+  "bolo",
+  "farinha",
+  "buque",
+  "ovo",
+  "corvo",
+  "fregues",
+  "medalha",
+  "poco",
+  "carrinho",
+  "filhote",
+  "presente",
+  "achado",
+  "semente",
+];
+
 export interface Customer {
   crop: CropId;
   need: number;
@@ -90,6 +123,10 @@ export interface Extras {
   customer: Customer | null;
   /** Medalhas do sítio já ganhas (uma a cada 10 cercas, caminhos, pisos e pontes). */
   medals: number;
+  /** Quantas vezes cada coisa nova aconteceu (para os troféus). */
+  counts: Partial<Record<CountKey, number>>;
+  /** Nível de cada troféu já resgatado (1 bronze, 2 prata, 3 ouro). */
+  trophies: Record<string, number>;
 }
 
 export function emptyExtras(now = 0): Extras {
@@ -101,10 +138,17 @@ export function emptyExtras(now = 0): Extras {
     crowAt: now,
     customer: null,
     medals: 0,
+    counts: {},
+    trophies: {},
   };
 }
 export const extrasOf = (state: { extras?: Extras | undefined }): Extras =>
   state.extras ?? emptyExtras();
+
+/** Soma no contador do troféu. */
+export function bumpCount(extras: Extras, key: CountKey, n = 1): Extras {
+  return { ...extras, counts: { ...extras.counts, [key]: (extras.counts[key] ?? 0) + n } };
+}
 
 // ---------- Números ----------
 

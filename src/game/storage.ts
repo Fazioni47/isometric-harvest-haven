@@ -1,5 +1,5 @@
 import { parseLooks } from "./specials";
-import { GOODS, HOPPER_SIZE, emptyExtras, type Extras, type GoodId } from "./fx";
+import { COUNT_KEYS, GOODS, HOPPER_SIZE, emptyExtras, type Extras, type GoodId } from "./fx";
 import { addBackup, backupCurrent } from "@/lib/saveBackups";
 import {
   CROPS,
@@ -154,6 +154,11 @@ function parseExtras(raw: unknown, objects: FarmObject[]): Extras {
     base.customer = { crop: c["crop"] as CropId, need, have: Math.min(need, count(c["have"])) };
   }
   base.medals = count(e["medals"]);
+  const counts = (e["counts"] ?? {}) as Record<string, unknown>;
+  for (const k of COUNT_KEYS) if (counts[k] !== undefined) base.counts[k] = count(counts[k]);
+  const trophies = (e["trophies"] ?? {}) as Record<string, unknown>;
+  for (const [id, tier] of Object.entries(trophies))
+    if (typeof tier === "number") base.trophies[id] = Math.min(3, count(tier));
   return base;
 }
 

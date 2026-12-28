@@ -49,6 +49,7 @@ import {
   type Stats,
   type StructureId,
 } from "./data";
+import { TIER_NAMES, TIER_PRIZES, TROPHIES, trophyClaimed, trophyTier } from "./trophies";
 import {
   BEE_CHANCE,
   BEE_RADIUS,
@@ -67,6 +68,8 @@ import {
   gap,
   itemFxOn,
   produceOf,
+  bumpCount,
+  type CountKey,
   reroll,
   type Extras,
   type GoodId,
@@ -684,6 +687,7 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
       const have = ex.customer.have + 1;
       if (have >= ex.customer.need) {
         ex.customer = null;
+        ex.counts = { ...ex.counts, fregues: (ex.counts.fregues ?? 0) + 1 };
         objects = objects.map((o) => (o.kind === "barraca_feira" ? { ...o, lastCollect: now } : o));
         notes.push("O freguês levou tudo e pagou o dobro!");
       } else {
@@ -720,6 +724,7 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
       objects = objects.map((o) =>
         o.id === plotId ? { ...o, crop: def.id, plantedAt: now, watered: false } : o,
       );
+      ex.counts = { ...ex.counts, semente: (ex.counts.semente ?? 0) + 1 };
       notes.push("As abelhas devolveram a semente: o canteiro já está replantado.");
     }
     extras = ex;
@@ -777,7 +782,7 @@ export function collect(state: GameState, id: string, now: number, roll = 1): Re
     (EGG_LAYERS.includes(obj.kind) ? 1 : 0) +
     (obj.housed ?? []).filter((k) => EGG_LAYERS.includes(k)).length;
   if (layers > 0) {
-    out = { ...out, state: addGood(out.state, "ovo", layers), good: "ovo" };
+    out = { ...out, state: bump(addGood(out.state, "ovo", layers), "ovo", layers), good: "ovo" };
     notes.push(`+${layers} ${layers === 1 ? "ovo" : "ovos"} na despensa.`);
   }
   // Bicho encostado no feno às vezes dá filhote.
@@ -804,11 +809,14 @@ export function collect(state: GameState, id: string, now: number, roll = 1): Re
       };
       out = {
         ...out,
-        state: {
-          ...out.state,
-          nextId: out.state.nextId + 1,
-          objects: [...out.state.objects, baby],
-        },
+        state: bump(
+          {
+            ...out.state,
+            nextId: out.state.nextId + 1,
+            objects: [...out.state.objects, baby],
+          },
+          "filhote",
+        ),
       };
       notes.push(`Nasceu um filhote de ${STRUCTURES[obj.kind].name} perto do feno!`);
     }
@@ -880,6 +888,11 @@ function collectBase(state: GameState, id: string, now: number, roll = 1): Resul
 
 const rectOf = (o: FarmObject) => ({ col: o.col, row: o.row, ...sizeOf(o.kind) });
 
+/** Soma no contador do troféu. */
+function bump(state: GameState, key: CountKey, n = 1): GameState {
+  return { ...state, extras: bumpCount(extrasOf(state), key, n) };
+}
+
 function addGood(state: GameState, good: GoodId, n: number): GameState {
   const ex = extrasOf(state);
   return { ...state, extras: { ...ex, pantry: { ...ex.pantry, [good]: ex.pantry[good] + n } } };
@@ -926,7 +939,7 @@ function collectFx(state: GameState, obj: FarmObject, now: number, roll: number)
         }
       }
       const res = done(
-        cur,
+        bump(cur, "poco"),
         0,
         xp,
         `O poço regou ${dry.length} ${dry.length === 1 ? "canteiro" : "canteiros"}.`,
@@ -942,7 +955,7 @@ function collectFx(state: GameState, obj: FarmObject, now: number, roll: number)
     case "moinho": {
       if (ex.hopper < HOPPER_SIZE)
         return fail(`O moinho precisa de ${HOPPER_SIZE} trigos colhidos para moer.`);
-      const s = { ...addGood(state, "farinha", 1) };
+      const s = bump(addGood(state, "farinha", 1), "farinha");
       const res = done(
         { ...s, extras: { ...extrasOf(s), hopper: 0 } },
         0,
@@ -964,7 +977,7 @@ function collectFx(state: GameState, obj: FarmObject, now: number, roll: number)
         return fail("A vovó precisa de 1 farinha e 3 ovos na despensa para assar o bolo.");
       const pantry = { ...ex.pantry, farinha: ex.pantry.farinha - 1, ovo: ex.pantry.ovo - 3 };
       return done(
-        { ...state, extras: { ...ex, pantry: { ...pantry, bolo: pantry.bolo + 1 } } },
+        bump({ ...state, extras: { ...ex, pantry: { ...pantry, bolo: pantry.bolo + 1 } } }, "bolo"),
         0,
         xp,
         "A vovó assou um bolo! Ele foi para a despensa.",
@@ -990,13 +1003,26 @@ function collectFx(state: GameState, obj: FarmObject, now: number, roll: number)
         : res;
     }
     case "lagoa":
-      return done(addGood(state, "peixe", 1), 0, xp, "Você pescou um peixe!", 0, "peixe");
+      return done(
+        bump(addGood(state, "peixe", 1), "peixe"),
+        0,
+        xp,
+        "Você pescou um peixe!",
+        0,
+        "peixe",
+      );
     case "piquenique": {
       const who = roll < 0.5 ? "O Zé" : "A Dona Clô";
       const coins = produceOf("piquenique")?.coins ?? 60;
-      return done(state, coins, xp, `${who} veio lanchar e deixou ${coins} moedas de presente.`);
+      return done(
+        bump(state, "presente"),
+        coins,
+        xp,
+        `${who} veio lanchar e deixou ${coins} moedas de presente.`,
+      );
     }
     case "cerejeira_flor": {
+      state = bump(state, "presente");
       if (roll < 0.05) return done(state, 0, xp, "Presente surpresa: 1 Nota Verde!", 1);
       if (roll < 0.4) {
         const tank = fuelNow(state, now);
@@ -1013,7 +1039,14 @@ function collectFx(state: GameState, obj: FarmObject, now: number, roll: number)
     }
     default:
       if (FLOWER_SET.has(obj.kind))
-        return done(addGood(state, "buque", 1), 0, xp, "Um buquê foi para a despensa.", 0, "buque");
+        return done(
+          bump(addGood(state, "buque", 1), "buque"),
+          0,
+          xp,
+          "Um buquê foi para a despensa.",
+          0,
+          "buque",
+        );
       return null;
   }
 }
@@ -1050,9 +1083,28 @@ export function cartHarvest(state: GameState, id: string, now: number, roll = 1)
   if (!out || !out.ok) return fail("Nenhum canteiro pronto encostado no carrinho.");
   return {
     ...out,
+    state: bump(out.state, "carrinho"),
     count: n,
     note: `O carrinho levou ${n} ${n === 1 ? "colheita" : "colheitas"} de uma vez.`,
   };
+}
+
+/** Resgata o próximo nível de um troféu do mural (bronze, prata ou ouro). */
+export function claimTrophy(state: GameState, id: string): Result {
+  const t = TROPHIES.find((x) => x.id === id);
+  if (!t) return fail("Troféu não encontrado.");
+  const claimed = trophyClaimed(state, id);
+  if (claimed >= 3) return fail("Esse troféu já está no ouro.");
+  if (trophyTier(state, t) <= claimed) return fail("Ainda falta para o próximo nível.");
+  const prize = TIER_PRIZES[claimed]!;
+  const ex = extrasOf(state);
+  const res = reward(
+    { ...state, extras: { ...ex, trophies: { ...ex.trophies, [id]: claimed + 1 } } },
+    prize.coins,
+    0,
+    prize.cash,
+  );
+  return res.ok ? { ...res, note: `${t.name}: ${TIER_NAMES[claimed]}!` } : res;
 }
 
 /** Vende um produto da despensa. */
@@ -1356,7 +1408,9 @@ export function runMachine(
   return {
     ok: true,
     state: {
-      ...cur,
+      ...(foundFuel || foundCoins
+        ? bump(cur, "achado", foundFuel + foundCoins / TRACTOR_FIND_COINS)
+        : cur),
       coins: cur.coins + foundCoins,
       fuel: Math.min(fuelMax(cur.level), left.fuel - 1 + foundFuel),
       fuelAt,

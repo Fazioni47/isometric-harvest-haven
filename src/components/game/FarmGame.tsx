@@ -57,6 +57,7 @@ import {
   rotate,
   runMachine,
   cartHarvest,
+  claimTrophy,
   machineSpan,
   sellGood,
   safetyNet,
@@ -76,6 +77,8 @@ import { paintScreenEdges } from "@/game/screenEdge";
 import { chooseEngine, saveEngine, type Engine } from "@/game/enginePref";
 import { describeItem, itemFxOn, produceOf, setItemFx, GOODS, type GoodId } from "@/game/fx";
 import { fxStatus, tickExtras } from "@/game/itemFx";
+import { trophiesReady } from "@/game/trophies";
+import { TrophyWall } from "./TrophyWall";
 import { Ambient } from "./Ambient";
 import { ComboMeter } from "./ComboMeter";
 import { DailyDialog } from "./DailyDialog";
@@ -178,6 +181,7 @@ export function FarmGame({
   const [shopTab, setShopTab] = useState<ShopTab>("sementes");
   const [plantTarget, setPlantTarget] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [trophiesOpen, setTrophiesOpen] = useState(false);
   const [levelUp, setLevelUp] = useState<number | null>(null);
   const [fx, setFx] = useState<Fx[]>([]);
   const fxId = useRef(0);
@@ -789,6 +793,13 @@ export function FarmGame({
     }
   };
 
+  const claimPrize = (id: string) => {
+    const res = apply((s) => claimTrophy(s, id));
+    if (!res.ok) return;
+    sfx.mission();
+    toast.success(`🏆 ${res.note ?? "Troféu resgatado!"} +${res.coins} moedas.`, { id: "trofeu" });
+  };
+
   const sell = (good: GoodId) => {
     const res = apply((s) => sellGood(s, good));
     if (!res.ok) return;
@@ -1174,6 +1185,8 @@ export function FarmGame({
         fuelNextMs={fuelNextIn(state, now)}
         onSettings={() => setSettingsOpen(true)}
         onToggleSound={toggleSound}
+        onTrophies={() => setTrophiesOpen(true)}
+        trophyBadge={trophiesReady(state)}
       >
         {!visiting && (
           <MissionsPanel
@@ -1321,6 +1334,12 @@ export function FarmGame({
         count={state.dailyCount}
         available={giftReady}
         onClaim={takeDaily}
+      />
+      <TrophyWall
+        state={state}
+        open={trophiesOpen}
+        onOpenChange={setTrophiesOpen}
+        onClaim={claimPrize}
       />
       <SettingsDialog
         open={settingsOpen}

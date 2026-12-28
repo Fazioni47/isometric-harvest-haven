@@ -9,6 +9,7 @@ import {
   SCARE_RADIUS,
   TANK_RADIUS,
   extrasOf,
+  bumpCount,
   gap,
   itemFxOn,
   produceOf,
@@ -132,6 +133,7 @@ export function tickExtras(
       const target = targets[Math.floor(rand() * targets.length) % targets.length]!;
       const crop = target.crop ? target.crop : "planta";
       if (cur.objects.some((o) => o.kind === "casinha_cachorro")) {
+        ex = bumpCount(ex, "corvo");
         events.push({ kind: "cachorro", text: "O cachorro correu e espantou um corvo!" });
       } else {
         ex = { ...ex, crows: [...ex.crows, target.id] };
@@ -152,7 +154,7 @@ export function tickExtras(
     const n = earned - ex.medals;
     coins = MEDAL_PRIZE.coins * n;
     xp = MEDAL_PRIZE.xp * n;
-    ex = { ...ex, medals: earned };
+    ex = bumpCount({ ...ex, medals: earned }, "medalha", n);
     changed = true;
     events.push({
       kind: "medalha",
