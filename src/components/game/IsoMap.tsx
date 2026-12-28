@@ -1,4 +1,12 @@
 import {
+  clampView,
+  momentumStep,
+  releaseVelocity,
+  rubberView,
+  viewRange,
+  zoomStep,
+} from "@/game/camera";
+import {
   Suspense,
   lazy,
   memo,
@@ -618,9 +626,24 @@ export function IsoMap({
     lastY: number;
   } | null>(null);
 
-  const setView = useCallback((v: View) => {
+  // No Phaser (/sitio-beta) a câmera tem limites do terreno, elástico, embalo e zoom suave.
+  const smoothRef = useRef(engine === "phaser");
+  smoothRef.current = engine === "phaser";
+  const animRef = useRef<number | null>(null);
+  const samplesRef = useRef<{ t: number; x: number; y: number }[]>([]);
+  const zoomGoal = useRef<{ z: number; px: number; py: number } | null>(null);
+
+  const setView = useCallback((v: View, mode: "hard" | "elastic" | "free" = "hard") => {
     const { w, h } = sizeRef.current;
     const z = clamp(v.z, MIN_Z, MAX_Z);
+    if (smoothRef.current) {
+      const r = viewRange(centerRef.current.size, z, w, h);
+      const at = { ...v, z };
+      const next = mode === "free" ? at : mode === "elastic" ? rubberView(at, r) : clampView(at, r);
+      viewRef.current = next;
+      setViewState(next);
+      return;
+    }
     // O centro do mapa nunca sai da tela.
     const c = centerRef.current;
     const cx = clamp(v.x + z * c.x, 0, w);
@@ -657,6 +680,70 @@ export function IsoMap({
     [setView],
   );
 
+  const stopCamera = useCallback(() => {
+    if (animRef.current !== null) cancelAnimationFrame(animRef.current);
+    animRef.current = null;
+    zoomGoal.current = null;
+  }, []);
+  useEffect(() => stopCamera, [stopCamera]);
+
+  /** Roda um passo da câmera por quadro até ele dizer que acabou. */
+  const runCamera = useCallback((step: (dt: number) => boolean) => {
+    if (animRef.current !== null) cancelAnimationFrame(animRef.current);
+    animRef.current = null;
+    // Sem quadros de animação (testes, aparelho antigo): faz tudo de uma vez.
+    if (typeof requestAnimationFrame !== "function") {
+      for (let i = 0; i < 600 && !step(16); i++);
+      return;
+    }
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min(48, Math.max(1, now - last));
+      last = now;
+      if (step(dt)) {
+        animRef.current = null;
+        return;
+      }
+      animRef.current = requestAnimationFrame(tick);
+    };
+    animRef.current = requestAnimationFrame(tick);
+  }, []);
+
+  /** Zoom da rodinha e dos botões: no Phaser chega ao alvo aos poucos; no DOM, na hora. */
+  const zoomTo = useCallback(
+    (px: number, py: number, nextZ: number) => {
+      if (!smoothRef.current) return zoomAt(px, py, nextZ);
+      const z = clamp(nextZ, MIN_Z, MAX_Z);
+      const running = zoomGoal.current !== null;
+      zoomGoal.current = { z, px, py };
+      if (running) return;
+      runCamera((dt) => {
+        const g = zoomGoal.current;
+        if (!g) return true;
+        const res = zoomStep(viewRef.current, g.z, g.px, g.py, dt);
+        setView(res.view);
+        if (res.done) zoomGoal.current = null;
+        return res.done;
+      });
+    },
+    [runCamera, setView, zoomAt],
+  );
+
+  /** Depois de soltar o dedo: embalo, e o elástico puxa o mapa de volta para dentro. */
+  const glide = useCallback(() => {
+    let vel = releaseVelocity(samplesRef.current);
+    const speed = Math.hypot(vel.vx, vel.vy);
+    if (speed > 3) vel = { vx: (vel.vx / speed) * 3, vy: (vel.vy / speed) * 3 };
+    runCamera((dt) => {
+      const { w, h } = sizeRef.current;
+      const v = viewRef.current;
+      const res = momentumStep(v, vel, dt, viewRange(centerRef.current.size, v.z, w, h));
+      vel = res.vel;
+      setView(res.view, res.done ? "hard" : "free");
+      return res.done;
+    });
+  }, [runCamera, setView]);
+
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
@@ -685,15 +772,17 @@ export function IsoMap({
       const dy = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 100 : 1);
       const rect = el.getBoundingClientRect();
       const intensity = e.ctrlKey ? 0.01 : 0.0015;
-      zoomAt(
+      // A pinça do trackpad (ctrl) acompanha o dedo; a rodinha soma no alvo do zoom suave.
+      const fromZ = e.ctrlKey ? viewRef.current.z : (zoomGoal.current?.z ?? viewRef.current.z);
+      (e.ctrlKey ? zoomAt : zoomTo)(
         e.clientX - rect.left,
         e.clientY - rect.top,
-        viewRef.current.z * Math.exp(-dy * intensity),
+        fromZ * Math.exp(-dy * intensity),
       );
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, [zoomAt]);
+  }, [zoomAt, zoomTo]);
 
   const toWorld = (clientX: number, clientY: number) => {
     const rect = surfaceRef.current?.getBoundingClientRect();
@@ -757,6 +846,9 @@ export function IsoMap({
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    // Tocar de novo segura o mapa que ainda deslizava.
+    stopCamera();
+    samplesRef.current = [{ t: performance.now(), x: e.clientX, y: e.clientY }];
     const v = viewRef.current;
     if (pointers.current.size === 1) {
       // Começar o deslize sobre algo pronto trabalha a terra; em qualquer outro lugar, move o mapa.
@@ -808,7 +900,14 @@ export function IsoMap({
       setHover(null);
     }
     if (g.moved && g.swept) sweepTo(e.clientX, e.clientY);
-    else if (g.moved) setView({ ...viewRef.current, x: g.panX + dx, y: g.panY + dy });
+    else if (g.moved) {
+      if (smoothRef.current) {
+        const list = samplesRef.current;
+        list.push({ t: performance.now(), x: e.clientX, y: e.clientY });
+        if (list.length > 8) list.splice(0, list.length - 8);
+      }
+      setView({ ...viewRef.current, x: g.panX + dx, y: g.panY + dy }, "elastic");
+    }
   };
 
   const endPointer = (e: React.PointerEvent<HTMLDivElement>, click: boolean) => {
@@ -817,6 +916,7 @@ export function IsoMap({
     const g = gesture.current;
     if (pointers.current.size === 0) {
       gesture.current = null;
+      if (smoothRef.current && g?.moved && !g.swept) glide();
       if (click && g && !g.moved) {
         const p = pick(e.clientX, e.clientY);
         if (e.pointerType !== "mouse") setTapped({ col: p.col, row: p.row, at: Date.now() });
@@ -884,7 +984,7 @@ export function IsoMap({
 
   const zoomButton = (delta: number) => {
     const { w, h } = sizeRef.current;
-    zoomAt(w / 2, h / 2, viewRef.current.z * delta);
+    zoomTo(w / 2, h / 2, (zoomGoal.current?.z ?? viewRef.current.z) * delta);
   };
 
   return (
