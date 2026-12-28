@@ -214,9 +214,30 @@ export function TopBar({
 const BLUE =
   "pointer-events-auto relative flex size-8 shrink-0 items-center justify-center rounded-full border-2 border-[#0d3f7a] bg-[radial-gradient(circle_at_50%_30%,#9fdcff_0%,#3a9df0_45%,#1663c4_100%)] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.8),0_2px_0_#0a2e5a] transition-transform hover:scale-105 active:scale-95 sm:size-10";
 
+/** Painel escuro e translúcido onde ficam o XP e o dinheiro. */
+const PANEL =
+  "rounded-lg border border-black/40 bg-black/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_2px_6px_rgba(0,0,0,0.3)]";
+
+/** Balãozinho de fala amarelo, ao lado do nome da fazenda. */
+function Balloon() {
+  return (
+    <svg viewBox="0 0 20 18" className="size-4 shrink-0 sm:size-5" aria-hidden="true">
+      <path
+        d="M3 1.5h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H9l-4.5 4v-4H3a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2Z"
+        fill="#ffc533"
+        stroke="#7a4a00"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M4.5 4.5h11M4.5 8h7" stroke="#b86e00" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /**
- * Topo clássico: barra de XP fina e dourada com a estrela do nível no alto à esquerda, o nome da
- * fazenda embaixo dela, o dinheiro numa faixa escura no centro e os botões azuis à direita.
+ * Topo clássico, como nos jogos de fazenda de 2009: à esquerda um painel escuro com a barra de XP
+ * laranja, a estrelinha e o nível; embaixo o nome da fazenda com o balão; no centro, outro painel
+ * escuro com moedas, notas e combustível; à direita, os botões azuis redondos lado a lado.
  */
 function ClassicTop({
   state,
@@ -234,11 +255,15 @@ function ClassicTop({
   const need = xpForLevel(state.level + 1) - base;
   const cur = state.xp - base;
   const pct = Math.min(100, Math.round((cur / need) * 100));
-  const money = "flex items-center gap-1 font-display text-sm font-black text-white sm:text-lg";
+  const money =
+    "flex items-center gap-1 font-display text-sm font-black text-white [text-shadow:0_1px_0_rgba(0,0,0,0.8)] sm:gap-1.5 sm:text-lg";
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start gap-1.5 p-1.5 pt-[max(0.375rem,env(safe-area-inset-top))] sm:gap-3 sm:p-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex min-w-0 shrink-0 flex-col gap-1">
-        <div className="flex items-center" title={titleForLevel(state.level)}>
+        <div
+          className={`${PANEL} pointer-events-auto flex items-center gap-1 py-1 pl-1 pr-1.5 sm:gap-1.5 sm:pl-1.5 sm:pr-2`}
+          title={titleForLevel(state.level)}
+        >
           <div
             id="hud-xp"
             role="progressbar"
@@ -246,52 +271,54 @@ function ClassicTop({
             aria-valuemin={0}
             aria-valuemax={need}
             aria-valuenow={cur}
-            className="relative h-4 w-24 overflow-hidden rounded-md border-2 border-[#3b2508] bg-[#2a1a06] shadow-[0_2px_0_rgba(0,0,0,0.45),inset_0_0_0_1px_#c98d2a] sm:h-5 sm:w-44"
+            className="relative h-4 w-20 overflow-hidden rounded-full border border-black/70 bg-[#3a2410] shadow-[inset_0_1px_2px_rgba(0,0,0,0.6)] sm:h-5 sm:w-40"
           >
             <div
-              className="h-full bg-gradient-to-b from-[#ffe27a] via-[#f7a928] to-[#d9750f] shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] transition-[width] duration-500"
+              className="h-full rounded-full bg-gradient-to-b from-[#ffc46b] via-[#f08a24] to-[#c9600d] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)] transition-[width] duration-500"
               style={{ width: `${pct}%` }}
             />
             <span
               data-testid="hud-xp-texto"
-              className="hud-text absolute inset-0 flex items-center justify-center whitespace-nowrap text-[9px] font-black text-white sm:text-[11px]"
+              className="absolute inset-0 flex items-center pl-2 whitespace-nowrap text-[9px] font-black text-white [text-shadow:0_1px_0_rgba(0,0,0,0.8)] sm:text-[11px]"
             >
               {cur}/{need}
             </span>
           </div>
-          <div
-            className="relative -ml-3 size-11 shrink-0 sm:size-14"
+          <img
+            src={HUD_ART.estrela}
+            alt=""
+            className="size-4 object-contain drop-shadow-[0_1px_0_rgba(0,0,0,0.6)] sm:size-5"
+          />
+          <span
+            data-testid="hud-nivel"
             aria-label={`Nível ${state.level}`}
+            className="font-display text-lg font-black leading-none text-white [text-shadow:0_1px_0_rgba(0,0,0,0.8)] sm:text-2xl"
           >
-            <img
-              src={HUD_ART.estrela}
-              alt=""
-              className="size-full object-contain drop-shadow-[0_2px_0_rgba(0,0,0,0.5)]"
-            />
-            <span
-              data-testid="hud-nivel"
-              className="hud-text absolute inset-0 flex items-center justify-center pt-1 font-display text-base font-black text-white sm:text-lg"
-            >
-              {state.level}
-            </span>
-          </div>
+            {state.level}
+          </span>
         </div>
-        <h1 className="hud-text -mt-1 flex items-center gap-1 font-display text-sm font-black leading-tight text-white sm:text-lg">
-          <img src={HUD_ART.bandeira} alt="" className="size-4 object-contain sm:size-5" />
+        <h1 className="hud-text flex items-center gap-1 pl-0.5 font-display text-xs font-black leading-tight text-white sm:text-base">
+          <Balloon />
           {visiting ? "Fazenda do Zé" : "Minha Fazenda"}
         </h1>
         {children}
       </div>
 
       <div className="flex min-w-0 flex-1 justify-center">
-        <div className="pointer-events-auto flex items-center gap-2 rounded-lg border border-black/50 bg-black/55 px-2 py-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_2px_6px_rgba(0,0,0,0.35)] sm:gap-4 sm:px-4 sm:py-1.5">
+        <div
+          className={`${PANEL} pointer-events-auto flex items-center gap-2.5 px-2 py-1 sm:min-w-72 sm:gap-6 sm:px-5 sm:py-1.5`}
+        >
           <div
             id="hud-coins"
             className={money}
             title="Moedas de Ouro"
             aria-label={`Moedas de Ouro: ${state.coins}`}
           >
-            <img src={HUD_ART.moeda} alt="" className="size-5 object-contain sm:size-7" />
+            <img
+              src={HUD_ART.moedasPilha}
+              alt=""
+              className="h-5 w-6 object-contain sm:h-7 sm:w-8"
+            />
             <span data-testid="hud-moedas">
               <span className="sm:hidden">{short(state.coins)}</span>
               <span className="hidden sm:inline">{fmt(state.coins)}</span>
@@ -316,13 +343,13 @@ function ClassicTop({
                 : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${max})`
             }
           >
-            <img src={HUD_ART.combustivel} alt="" className="size-5 object-contain sm:size-6" />
+            <img src={HUD_ART.combustivel} alt="" className="size-4 object-contain sm:size-6" />
             <span data-testid="hud-combustivel">{fuel}</span>
           </div>
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-col gap-1.5 sm:flex-row">
+      <div className="flex shrink-0 flex-row gap-1 sm:gap-1.5">
         {onTrophies && (
           <button
             type="button"
@@ -337,8 +364,8 @@ function ClassicTop({
           >
             <img src={HUD_ART.trofeu} alt="" className="size-5 object-contain sm:size-6" />
             {trophyBadge > 0 && (
-              <span className="absolute -right-1 -top-1 min-w-4 rounded-full border border-white bg-destructive px-1 text-[10px] font-black leading-4 text-white">
-                {trophyBadge}
+              <span className="absolute -right-1 -top-1.5 flex size-4 items-center justify-center rounded-full border border-white bg-[#e5262b] text-[10px] font-black leading-none text-white shadow sm:size-5">
+                !
               </span>
             )}
           </button>

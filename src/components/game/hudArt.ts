@@ -10,6 +10,7 @@ export const HUD_ART = {
   celeiro: "/sitio-arte/hud/celeiro.webp",
   loja: "/sitio-arte/hud/loja.webp",
   moeda: "/sitio-arte/hud/moeda.webp",
+  moedasPilha: "/sitio-arte/hud/moedas_pilha.webp",
   notas: "/sitio-arte/hud/notas.webp",
   combustivel: "/sitio-arte/hud/combustivel.webp",
   estrela: "/sitio-arte/hud/estrela.webp",
