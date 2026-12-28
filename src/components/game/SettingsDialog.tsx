@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { REASON_LABEL, type BackupReason } from "@/lib/saveBackups";
+import type { Platform } from "@/game/platform";
 
 interface Props {
   open: boolean;
@@ -24,9 +25,11 @@ interface Props {
   /** Cópias automáticas guardadas neste aparelho, a mais nova primeiro. */
   backups?: { at: number; reason: BackupReason; level: number | null }[];
   onRestoreBackup?: (index: number) => void;
+  /** Troca de idioma (só na versão para portais de jogos). */
+  language?: Platform["language"];
 }
 
-export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, animatedMap, onToggleAnimatedMap, onReset, onBackup, onRestore, backups = [], onRestoreBackup }: Props) {
+export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, animatedMap, onToggleAnimatedMap, onReset, onBackup, onRestore, backups = [], onRestoreBackup, language = null }: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
@@ -47,6 +50,25 @@ export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, anima
           Efeitos sonoros
           <Switch checked={!muted} onCheckedChange={onToggleSound} aria-label="Efeitos sonoros" />
         </label>
+
+        {language && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
+            Idioma
+            <div className="flex gap-1.5">
+              {language.options.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  lang={o.value}
+                  onClick={() => language.set(o.value)}
+                  className={`rounded-xl border-2 px-3 py-1 text-sm font-extrabold ${language.value === o.value ? "border-primary bg-primary text-primary-foreground" : "border-border bg-card"}`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {onToggleAnimatedMap && (
           <label className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">

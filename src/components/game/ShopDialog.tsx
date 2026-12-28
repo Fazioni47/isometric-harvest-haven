@@ -28,6 +28,7 @@ import { ShopArt } from "./ShopArt";
 import { describeItem, itemFxOn, produceOf } from "@/game/fx";
 import { hasRoomFor, shopRoomText } from "@/game/houses";
 import { CoinIcon } from "./icons";
+import { platform } from "@/game/platform";
 
 export type ShopTab = "sementes" | ShopSection | "veiculos" | "expansoes" | "especiais";
 
@@ -442,11 +443,13 @@ export function ShopDialog({
             role="tablist"
             className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 sm:flex-wrap"
           >
-            {TABS.map(([value, label]) => (
-              <Plaque key={value} on={tab === value} onClick={() => onTabChange(value)}>
-                {label}
-              </Plaque>
-            ))}
+            {TABS.filter(([value]) => value !== "especiais" || platform().paidExtras).map(
+              ([value, label]) => (
+                <Plaque key={value} on={tab === value} onClick={() => onTabChange(value)}>
+                  {label}
+                </Plaque>
+              ),
+            )}
           </div>
           <DialogClose
             aria-label="Fechar a loja"

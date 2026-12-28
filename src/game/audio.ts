@@ -1,13 +1,20 @@
 // Efeitos sonoros sintetizados com a Web Audio API (nenhum arquivo de áudio).
 let ctx: AudioContext | null = null;
 let muted = false;
+/** Silêncio pedido de fora do jogo (portal de jogos ou anúncio na tela). Vence o botão de som. */
+let forced = false;
 
 export function setMuted(value: boolean): void {
   muted = value;
 }
 
+export function setForcedMute(value: boolean): void {
+  forced = value;
+  if (ctx && forced && ctx.state === "running") void ctx.suspend();
+}
+
 function audio(): AudioContext | null {
-  if (muted || typeof window === "undefined") return null;
+  if (muted || forced || typeof window === "undefined") return null;
   if (!ctx) {
     const Ctor =
       window.AudioContext ??

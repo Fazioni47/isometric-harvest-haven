@@ -16,9 +16,21 @@ interface Props {
   count: number;
   available: boolean;
   onClaim: (x: number, y: number) => void;
+  /** Vídeo opcional que dobra o presente (versão para portais de jogos). */
+  onClaimDouble?: ((x: number, y: number) => void) | undefined;
+  /** O bloqueador de anúncios impede o vídeo: mostra um aviso no lugar do botão. */
+  adblock?: boolean;
 }
 
-export function DailyDialog({ open, onOpenChange, count, available, onClaim }: Props) {
+export function DailyDialog({
+  open,
+  onOpenChange,
+  count,
+  available,
+  onClaim,
+  onClaimDouble,
+  adblock = false,
+}: Props) {
   const size = DAILY_REWARDS.length;
   // Depois do 7º presente, o cartão cheio fica à mostra até o dia seguinte.
   const got = !available && count > 0 && count % size === 0 ? size : count % size;
@@ -80,6 +92,23 @@ export function DailyDialog({ open, onOpenChange, count, available, onClaim }: P
         >
           {available ? "Pegar presente" : "Volte amanhã"}
         </button>
+        {available && onClaimDouble && (
+          <button
+            type="button"
+            onClick={(e) => {
+              const r = e.currentTarget.getBoundingClientRect();
+              onClaimDouble(r.left + r.width / 2, r.top);
+            }}
+            className="glossy mx-auto -mt-1 flex items-center gap-1.5 rounded-2xl border-2 border-ink/40 bg-gold px-6 py-1.5 font-display text-base font-extrabold text-ink"
+          >
+            <span aria-hidden="true">🎬</span> Dobrar com vídeo
+          </button>
+        )}
+        {available && adblock && (
+          <p className="-mt-1 text-center text-xs font-bold text-muted-foreground">
+            O presente em dobro com vídeo não funciona com o bloqueador de anúncios ligado.
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );

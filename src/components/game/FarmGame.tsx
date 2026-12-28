@@ -20,6 +20,7 @@ import {
   type StructureId,
 } from "@/game/data";
 import { setMuted, sfx } from "@/game/audio";
+import { platform } from "@/game/platform";
 import {
   SAFETY_GIFT,
   STAGE_LABELS,
@@ -27,6 +28,7 @@ import {
   canClaimDaily,
   buyExpansion,
   claimDaily,
+  claimDailyDouble,
   clearWithered,
   claimMission,
   collect,
@@ -331,7 +333,14 @@ export function FarmGame({
     [],
   );
 
-  const closeLevelUp = useCallback(() => setLevelUp(null), []);
+  const levelUpRef = useRef(levelUp);
+  levelUpRef.current = levelUp;
+  // Fechar o banner de nível é uma pausa natural: nos portais de jogos pode vir um anúncio.
+  const closeLevelUp = useCallback(() => {
+    const level = levelUpRef.current;
+    setLevelUp(null);
+    if (level !== null) void platform().levelBreak(level);
+  }, []);
 
   const removeFx = useCallback((id: number) => {
     setFx((list) => list.filter((f) => f.id !== id));
@@ -824,6 +833,26 @@ export function FarmGame({
     spawnGain(x, y, res.coins, 0);
     setDailyOpen(false);
   };
+
+  // Versão para portais: um vídeo opcional dobra o presente. Se o vídeo falhar, nada muda e
+  // o presente normal continua lá.
+  const rewarded = platform().rewarded;
+  const takeDailyDouble =
+    typeof rewarded === "function"
+      ? async (x: number, y: number) => {
+          const ok = await rewarded();
+          if (!ok) {
+            toast("O vídeo não carregou. Pegue o presente normal ou tente mais tarde.");
+            return;
+          }
+          const res = apply((s) => claimDailyDouble(s, Date.now()));
+          if (!res.ok) return;
+          sfx.golden();
+          spawnGain(x, y, res.coins, 0);
+          toast.success("Presente em dobro!");
+          setDailyOpen(false);
+        }
+      : undefined;
 
   // Atalhos de teclado
   useEffect(() => {
@@ -1400,6 +1429,8 @@ export function FarmGame({
         count={state.dailyCount}
         available={giftReady}
         onClaim={takeDaily}
+        onClaimDouble={takeDailyDouble}
+        adblock={rewarded === "adblock"}
       />
       <TrophyWall
         state={state}
@@ -1419,6 +1450,7 @@ export function FarmGame({
         onRestore={(file) => void restore(file)}
         backups={backupList}
         onRestoreBackup={restoreBackup}
+        language={platform().language}
       />
       <ShelterDialog
         state={state}

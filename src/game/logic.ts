@@ -1586,6 +1586,18 @@ export function claimDaily(state: GameState, now: number): Result {
   );
 }
 
+/** Presente do dia em dobro, depois de assistir a um vídeo opcional (versão para portais). */
+export function claimDailyDouble(state: GameState, now: number): Result {
+  if (!canClaimDaily(state, now)) return fail("O próximo presente chega amanhã.");
+  const gift = DAILY_REWARDS[state.dailyCount % DAILY_REWARDS.length] ?? { coins: 50, cash: 0 };
+  return reward(
+    { ...state, dailyLast: dayKey(now), dailyCount: state.dailyCount + 1 },
+    gift.coins * 2,
+    0,
+    gift.cash * 2,
+  );
+}
+
 /** Balão que passa voando: tocar nele rende moedas conforme o nível. */
 export function popBalloon(state: GameState): Result {
   return reward(state, 20 + state.level * 10, 2 + state.level);
