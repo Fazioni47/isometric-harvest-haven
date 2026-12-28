@@ -6,7 +6,7 @@ export function ComboMeter({ combo, comboAt }: { combo: number; comboAt: number 
   if (combo < 2) return null;
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 bottom-[calc(180px+env(safe-area-inset-bottom))] z-30 flex justify-center"
+      className="pointer-events-none absolute inset-x-0 bottom-[calc(232px+env(safe-area-inset-bottom))] z-30 flex justify-center"
       aria-hidden="true"
     >
       <div key={comboAt} className="animate-combo text-center">

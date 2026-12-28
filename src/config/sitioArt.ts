@@ -51,6 +51,14 @@ export const NEW_ART = {
   trigo_a: a("trigo_a", 1.105, 10),
   trigo_b: a("trigo_b", 1.005, 10),
   trigo_c: a("trigo_c", 1.005, 10),
+  // Só as plantas, sem o bloco de terra (a terra do canteiro é desenhada pelo jogo). Mesmo
+  // quadro da arte de origem: a base do bloco tem 19 px de espessura, que viram 9 px no jogo.
+  planta_broto: a("plantas/broto", 1, 9),
+  planta_trigo_a: a("plantas/trigo_a", 1, 9),
+  planta_trigo_b: a("plantas/trigo_b", 1, 9),
+  planta_trigo_c: a("plantas/trigo_c", 1, 9),
+  planta_morango_c: a("plantas/morango_c", 1, 9),
+  planta_morango_d: a("plantas/morango_d", 1, 9),
   i_enxada: a("i_enxada", 1, 0),
   ze: a("ze", 1, 0),
   ovo_bronze: a("ovo_bronze", 1, 0),

@@ -113,11 +113,12 @@ function liftOf(kind: ObjKind): number {
 
 export function assetFor(obj: FarmObject, now: number, witherSince = 0): AssetKey | null {
   if (obj.kind === "plot") {
+    // A terra é desenhada pelo jogo (PlotGround); aqui só entra a planta. Semente ainda não
+    // aparece (as covinhas ficam na terra) e a planta murcha é o trigo crescido, apagado.
     if (!obj.crop) return null;
-    if (isWithered(obj, now, witherSince)) return "trigo_murcho";
+    if (isWithered(obj, now, witherSince)) return "planta_trigo_b";
     const stage = stageOf(cropProgress(obj, now));
-    // Semente sem água mostra a terra seca; depois de regada, a terra escura com as sementes.
-    if (stage === 1 && !obj.watered) return "terra_seca";
+    if (stage === 1) return null;
     return `${obj.crop}_${stage}`;
   }
   const def = STRUCTURES[obj.kind];
@@ -342,7 +343,28 @@ const Ground = memo(function Ground({
  * Canteiro cavado no gramado: terra escura com sulcos, sombra por dentro da borda e uma beirada
  * suave de grama, sem o "bloco" de terra por baixo.
  */
-function PlotGround({ obj, ready }: { obj: FarmObject; ready: boolean }) {
+/** Como fica a terra do canteiro: arada, com sementes, seca (sem água) ou de planta murcha. */
+export type Soil = "arada" | "semeada" | "seca" | "murcha";
+
+export function soilOf(obj: FarmObject, now: number, witherSince = 0): Soil {
+  if (!obj.crop) return "arada";
+  if (isWithered(obj, now, witherSince)) return "murcha";
+  if (!obj.watered && stageOf(cropProgress(obj, now)) === 1) return "seca";
+  return stageOf(cropProgress(obj, now)) === 1 ? "semeada" : "arada";
+}
+
+const SOIL_COLORS: Record<Soil, { base: string; furrow: string; shade: string }> = {
+  arada: { base: "#6a4322", furrow: "#4f3017", shade: "#3e2410" },
+  semeada: { base: "#5e3a1c", furrow: "#462a13", shade: "#3e2410" },
+  seca: { base: "#a9845a", furrow: "#8a6942", shade: "#6b5033" },
+  murcha: { base: "#7c6a58", furrow: "#5f5041", shade: "#463a2f" },
+};
+
+/** Planta murcha: o mesmo desenho, sem cor e mais escuro. */
+export const WITHER_TINT = "grayscale(0.75) sepia(0.45) brightness(0.78)";
+
+function PlotGround({ obj, ready, soil }: { obj: FarmObject; ready: boolean; soil: Soil }) {
+  const c = SOIL_COLORS[soil];
   const t = tileTop(obj.col, obj.row);
   const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, k: number) => ({
     x: a.x + (b.x - a.x) * k,
@@ -355,11 +377,11 @@ function PlotGround({ obj, ready }: { obj: FarmObject; ready: boolean }) {
   const pts = diamondPoints(obj.col, obj.row, 1, 1, 1);
   return (
     <g>
-      <polygon points={pts} fill="#6a4322" />
+      <polygon points={pts} fill={c.base} />
       {/* Sombra do lado de cima: a terra fica mais funda que a grama */}
       <polygon
         points={`${top.x},${top.y} ${right.x},${right.y} ${t.x},${t.y + HH + 5} ${left.x},${left.y}`}
-        fill="#3e2410"
+        fill={c.shade}
         opacity="0.35"
       />
       {[0.2, 0.4, 0.6, 0.8].map((k) => {
@@ -372,13 +394,43 @@ function PlotGround({ obj, ready }: { obj: FarmObject; ready: boolean }) {
             y1={a.y}
             x2={b.x}
             y2={b.y}
-            stroke="#4f3017"
+            stroke={c.furrow}
             strokeWidth="2.5"
             strokeLinecap="round"
             opacity="0.8"
           />
         );
       })}
+      {/* Covinhas das sementes ao longo dos sulcos */}
+      {soil === "semeada" &&
+        [0.3, 0.5, 0.7].flatMap((k) =>
+          [0.25, 0.5, 0.75].map((j) => {
+            const a = lerp(top, left, k);
+            const b = lerp(right, bottom, k);
+            const p = lerp(a, b, j);
+            return (
+              <ellipse
+                key={`${k}-${j}`}
+                cx={p.x}
+                cy={p.y}
+                rx="3"
+                ry="1.8"
+                fill="#2e1a0a"
+                opacity="0.75"
+              />
+            );
+          }),
+        )}
+      {/* Rachaduras da terra seca */}
+      {soil === "seca" && (
+        <path
+          d={`M${t.x - 22},${t.y + HH - 4} l10,5 l8,-3 l9,6 M${t.x + 6},${t.y + HH + 8} l9,-4 l7,4 M${t.x - 6},${t.y + 10} l5,6 l-4,5`}
+          stroke={c.furrow}
+          strokeWidth="1.6"
+          fill="none"
+          strokeLinecap="round"
+        />
+      )}
       <polygon
         points={pts}
         fill="none"
@@ -759,7 +811,12 @@ export function IsoMap({
             {sorted
               .filter((o) => o.kind === "plot")
               .map((o) => (
-                <PlotGround key={o.id} obj={o} ready={isReady(o, now, state.witherSince)} />
+                <PlotGround
+                  key={o.id}
+                  obj={o}
+                  ready={isReady(o, now, state.witherSince)}
+                  soil={soilOf(o, now, state.witherSince)}
+                />
               ))}
             {hover && !ghost && (
               <polygon
@@ -819,8 +876,13 @@ export function IsoMap({
                         assetKey={key}
                         tiles={w}
                         flip={life ? life.flip : o.flip}
-                        sunken={o.kind === "plot"}
-                        tint={look?.art ? undefined : look?.filter}
+                        tint={
+                          o.kind === "plot" && isWithered(o, now, state.witherSince)
+                            ? WITHER_TINT
+                            : look?.art
+                              ? undefined
+                              : look?.filter
+                        }
                       />
                     </div>
                   </div>
@@ -892,25 +954,42 @@ export function IsoMap({
               isReady(o, now, state.witherSince);
             const eggs =
               o.kind === "galinheiro" && !!o.housed?.length && isReady(o, now, state.witherSince);
-            const icon = thirsty
-              ? ASSETS.i_regador
-              : eggs
-                ? ASSETS.ovo_ouro
-                : crate
-                  ? ASSETS.i_caixa
-                  : null;
+            if (thirsty) {
+              // Gotinha pequena no canto de cima do canteiro: avisa sem cobrir a plantação.
+              const t = tileTop(o.col, o.row);
+              return (
+                <svg
+                  key={`aviso-${o.id}`}
+                  viewBox="0 0 12 16"
+                  width="11"
+                  height="15"
+                  className="water-drop pointer-events-none absolute"
+                  style={{ left: t.x - 5.5, top: t.y + 2, zIndex: 450 }}
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M6 1 C6 1 1 7.5 1 10.5 A5 5 0 0 0 11 10.5 C11 7.5 6 1 6 1Z"
+                    fill="#4fb3f6"
+                    stroke="#1d5f99"
+                    strokeWidth="1.2"
+                  />
+                  <ellipse cx="4.3" cy="10" rx="1.2" ry="2" fill="white" opacity="0.7" />
+                </svg>
+              );
+            }
+            const icon = eggs ? ASSETS.ovo_ouro : crate ? ASSETS.i_caixa : null;
             if (!icon?.imageUrl) return null;
             const { w, h } = sizeOf(o.kind);
             const b = tileTop(o.col + w, o.row + h);
-            const size = thirsty ? 26 : 34;
-            const lift = thirsty ? HH * 2 + 6 : liftOf(o.kind) + HH * w;
+            const size = 34;
+            const lift = liftOf(o.kind) + HH * w;
             return (
               <img
                 key={`aviso-${o.id}`}
                 src={icon.imageUrl}
                 alt=""
                 draggable={false}
-                className={`pointer-events-none absolute max-w-none select-none drop-shadow-[0_2px_0_var(--ink)] ${thirsty ? "opacity-90" : "animate-ready"}`}
+                className="pointer-events-none absolute max-w-none select-none animate-ready drop-shadow-[0_2px_0_var(--ink)]"
                 style={{ left: b.x - size / 2, top: b.y - lift, width: size, zIndex: 450 }}
               />
             );

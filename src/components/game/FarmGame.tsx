@@ -1088,7 +1088,7 @@ export function FarmGame() {
       <Ambient />
       {comboActive && <ComboMeter combo={state.combo} comboAt={state.comboAt} />}
 
-      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[148px]">
+      <div className="pointer-events-none absolute inset-x-0 bottom-[calc(158px+env(safe-area-inset-bottom))] z-30 flex flex-col items-center gap-1.5 px-2 sm:bottom-[204px]">
         {saveFailed && (
           <div
             role="alert"

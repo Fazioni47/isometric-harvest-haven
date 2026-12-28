@@ -645,3 +645,19 @@
     animation: none;
   }
 }
+
+/* Gotinha de "precisa de água" nos canteiros */
+@utility water-drop {
+  animation: water-drop 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.35));
+}
+
+@keyframes water-drop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
