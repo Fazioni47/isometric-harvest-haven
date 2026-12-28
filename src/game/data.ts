@@ -36,12 +36,12 @@ export const SHELTERS: Partial<Record<StructureId, ShelterDef>> = {
   galinheiro: {
     slots: 6,
     accepts: ["galinha", "galinha_marrom", "galinha_dourada", "pato", "ganso", "peru", "avestruz"],
-    everyMs: 60_000,
+    everyMs: 8 * 3_600_000,
   },
   estabulo: {
     slots: 4,
     accepts: ["cavalo", "cavalo_pintado", "cavalo_branco", "cavalo_preto", "potrinho"],
-    everyMs: 60_000,
+    everyMs: 12 * 3_600_000,
   },
 };
 
@@ -448,9 +448,9 @@ const BASE_STRUCTURES: Record<BaseStructureId, StructureDef> = {
   vaca: {
     id: "vaca",
     name: "Vaca Mimosa",
-    description: "Dá leite a cada 3 minutos.",
-    cost: 700,
-    level: 6,
+    description: "Dá leite a cada 3 dias.",
+    cost: 1000,
+    level: 5,
     w: 1,
     h: 1,
     tab: "animais",
@@ -603,7 +603,7 @@ const NEW_STRUCTURES: StructureDef[] = [
   animal("pato", "Pato", "Ovos", 160, 1, 40, 10, 40),
   animal("coelho_marrom", "Coelho Marrom", "Filhotes", 170, 2, 45, 10, 40),
   animal("ovelha", "Ovelha Branca", "Novelos de lã", 220, 2, 55, 12, 45),
-  animal("ganso", "Ganso Branco", "Ovos", 240, 2, 60, 14, 48),
+  animal("ganso", "Ganso Branco", "Ovos de ouro", 1200, 5, 840, 100, 72 * 3600),
   animal("cabra", "Cabra", "Queijos", 260, 2, 65, 14, 50),
   animal("cachorro", "Cachorro", "Ossos achados", 300, 2, 75, 15, 50),
   animal("gato", "Gato Laranja", "Ronrons", 300, 2, 75, 15, 50),
@@ -614,7 +614,7 @@ const NEW_STRUCTURES: StructureDef[] = [
   animal("colmeia", "Colmeia", "Potes de mel", 450, 3, 115, 22, 70),
   animal("porco_preto", "Porco Preto", "Petiscos", 480, 3, 120, 24, 65),
   animal("vaca_marrom", "Vaca Marrom", "Baldes de leite", 600, 4, 155, 30, 80),
-  animal("avestruz", "Avestruz", "Ovos", 720, 4, 185, 34, 85),
+  animal("avestruz", "Avestruz", "Ovos gigantes", 0, 4, 600, 70, 72 * 3600),
   animal("potrinho", "Potrinho", "Passeios", 750, 4, 190, 35, 85),
   animal("cavalo", "Cavalo Marrom", "Passeios", 800, 4, 200, 35, 90),
   animal("cavalo_pintado", "Cavalo Pintado", "Passeios", 950, 5, 240, 42, 95),
@@ -717,16 +717,120 @@ for (const id of Object.keys(LEGACY_KIND) as BaseStructureId[]) BASE_STRUCTURES[
 // A cerca rústica agora contorna o terreno sozinha; os pedaços soltos saem da loja.
 BASE_STRUCTURES.cerca.hidden = true;
 
+/**
+ * Animais de Produção (28/12/2026, especificação do Guilherme): ativos fixos com ciclos longos, de
+ * 8h a 72h, contados por relógio real (o tempo corre com o navegador fechado). Na coleta, o jogador
+ * recebe o Valor de Venda em moedas e o XP, e o ciclo recomeça do zero.
+ */
+export interface AnimalProduction {
+  hours: number;
+  /** Valor de Venda do produto, em moedas. */
+  coins: number;
+  xp: number;
+  product: string;
+  /** Ícone do produto pronto, que aparece parado acima do bicho. */
+  icon: string;
+}
+const OVO = "/sitio-arte/fx/ovo.webp";
+const prod = (n: string) => `/sitio-arte/produtos/${n}.webp`;
+export const ANIMAL_PRODUCTION: Partial<Record<StructureId, AnimalProduction>> = {
+  // Inicial: retorno diário
+  galinha: { hours: 24, coins: 50, xp: 10, product: "Ovos", icon: OVO },
+  galinha_marrom: { hours: 24, coins: 65, xp: 12, product: "Ovos", icon: OVO },
+  coelho: { hours: 24, coins: 70, xp: 12, product: "Ovos de chocolate", icon: prod("chocolate") },
+  pato: { hours: 24, coins: 80, xp: 14, product: "Penas e ovos", icon: OVO },
+  coelho_marrom: {
+    hours: 24,
+    coins: 85,
+    xp: 15,
+    product: "Ovos de chocolate",
+    icon: prod("chocolate"),
+  },
+  // Intermediário
+  cachorro: { hours: 24, coins: 150, xp: 22, product: "Ossos achados", icon: prod("osso") },
+  gato: { hours: 24, coins: 150, xp: 22, product: "Ratinhos caçados", icon: prod("ratinho") },
+  porco: { hours: 24, coins: 175, xp: 26, product: "Trufas", icon: prod("trufa") },
+  colmeia: { hours: 24, coins: 225, xp: 30, product: "Mel", icon: prod("mel") },
+  porco_preto: { hours: 24, coins: 240, xp: 32, product: "Trufas", icon: prod("trufa") },
+  ovelha: { hours: 48, coins: 140, xp: 24, product: "Lã", icon: prod("la") },
+  cabra: { hours: 48, coins: 165, xp: 26, product: "Leite de cabra", icon: prod("leite") },
+  galinha_dourada: {
+    hours: 48,
+    coins: 245,
+    xp: 34,
+    product: "Ovos dourados",
+    icon: "/sitio-arte/v2/ovo_ouro.webp",
+  },
+  peru: {
+    hours: 48,
+    coins: 260,
+    xp: 36,
+    product: "Penas coloridas",
+    icon: prod("penas_coloridas"),
+  },
+  ovelha_negra: { hours: 48, coins: 270, xp: 38, product: "Lã", icon: prod("la") },
+  // Avançado: 72h, a vaca dá o maior lucro por ciclo
+  potrinho: { hours: 72, coins: 450, xp: 55, product: "Ferraduras", icon: prod("ferradura") },
+  vaca_marrom: { hours: 72, coins: 480, xp: 60, product: "Leite", icon: prod("leite") },
+  cavalo: { hours: 72, coins: 480, xp: 58, product: "Ferraduras", icon: prod("ferradura") },
+  cavalo_pintado: { hours: 72, coins: 570, xp: 68, product: "Ferraduras", icon: prod("ferradura") },
+  avestruz: { hours: 72, coins: 600, xp: 70, product: "Ovos gigantes", icon: OVO },
+  cavalo_branco: { hours: 72, coins: 660, xp: 78, product: "Ferraduras", icon: prod("ferradura") },
+  vaca: { hours: 72, coins: 800, xp: 95, product: "Leite", icon: prod("leite") },
+  cavalo_preto: { hours: 72, coins: 810, xp: 95, product: "Ferraduras", icon: prod("ferradura") },
+  ganso: {
+    hours: 72,
+    coins: 840,
+    xp: 100,
+    product: "Ovos de ouro",
+    icon: "/sitio-arte/v2/ovo_ouro.webp",
+  },
+};
+/** Preço em Notas Verdes (no lugar das moedas) dos bichos especiais. */
+export const CASH_PRICE: Partial<Record<StructureId, number>> = { avestruz: 8 };
+/**
+ * Próximos bichos especiais (Notas Verdes ou presentes), esperando arte: pavão (penas, galinheiro),
+ * búfalo (leite, curral) e lhama (lã fina, aprisco), todos com ciclo de 72h.
+ */
+export const FUTURE_ANIMALS = [
+  { id: "pavao", name: "Pavão", product: "Penas", hours: 72, house: "galinheiro" },
+  { id: "bufalo", name: "Búfalo", product: "Leite", hours: 72, house: "curral" },
+  { id: "lhama", name: "Lhama", product: "Lã fina", hours: 72, house: "aprisco" },
+] as const;
+/** Abrigos e casas que produzem sozinhos seguem o mesmo relógio longo. */
+const SHELTER_HOURS: Partial<Record<StructureId, number>> = { galinheiro: 8, estabulo: 12 };
+
 /** Cada coleta rende 25% do preço de compra: o item se paga em 4 coletas. */
 export const COLLECT_SHARE = 0.25;
 
 export const STRUCTURES = Object.fromEntries(
-  [...Object.values(BASE_STRUCTURES), ...NEW_STRUCTURES].map((def) => [
-    def.id,
-    def.produce
-      ? { ...def, produce: { ...def.produce, coins: Math.round(def.cost * COLLECT_SHARE) } }
-      : def,
-  ]),
+  [...Object.values(BASE_STRUCTURES), ...NEW_STRUCTURES].map((def) => {
+    const a = ANIMAL_PRODUCTION[def.id];
+    if (a && def.produce) {
+      const everyMs = a.hours * 3_600_000;
+      return [
+        def.id,
+        {
+          ...def,
+          description: `${a.product} a cada ${formatTime(everyMs)}.`,
+          produce: { ...def.produce, everyMs, coins: a.coins, xp: a.xp, label: a.product },
+        },
+      ];
+    }
+    if (!def.produce) return [def.id, def];
+    const hours = SHELTER_HOURS[def.id];
+    return [
+      def.id,
+      {
+        ...def,
+        produce: {
+          ...def.produce,
+          coins: Math.round(def.cost * COLLECT_SHARE),
+          ...(hours ? { everyMs: hours * 3_600_000 } : {}),
+        },
+      },
+    ];
+  }),
 ) as Record<StructureId, StructureDef>;
 
 /** Ordem da loja e das estatísticas: por nível e depois por preço. */

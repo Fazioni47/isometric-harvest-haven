@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type * as PhaserNS from "phaser";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
+import { ANIMAL_PRODUCTION } from "@/game/data";
 import { HH, HW, TILE_W, farmCenter, inBounds, tileTop } from "@/game/iso";
 import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from "@/game/logic";
 import type { Looks } from "@/game/specials";
@@ -779,8 +780,13 @@ function makeScene(Phaser: typeof PhaserNS) {
           o.kind !== "plot" && showsCrate(o.kind) && isReady(o, s.now, s.state.witherSince);
         const eggs =
           o.kind === "galinheiro" && !!o.housed?.length && isReady(o, s.now, s.state.witherSince);
-        const url = eggs ? urlOf("ovo_ouro") : crate ? urlOf("i_caixa") : null;
-        if (url) icon(o.id, url, b.x, b.y - (liftOf(o.kind) + HH * w), 34);
+        // Bicho de produção pronto: o ícone do produto fica parado acima dele.
+        const product =
+          o.kind !== "plot" && isReady(o, s.now, s.state.witherSince)
+            ? ANIMAL_PRODUCTION[o.kind]?.icon
+            : undefined;
+        const url = eggs ? urlOf("ovo_ouro") : crate ? urlOf("i_caixa") : (product ?? null);
+        if (url) icon(o.id, url, b.x, b.y - (liftOf(o.kind) + HH * w), product && !crate ? 28 : 34);
       }
       for (const [id, img] of this.icons)
         if (!used.has(id)) {

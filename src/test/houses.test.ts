@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { STRUCTURES } from "@/game/data";
+import { ANIMAL_PRODUCTION, CASH_PRICE, STRUCTURES } from "@/game/data";
 import { HOUSE_OF, HOUSES, capacity, freeSlots, shopRoomText } from "@/game/houses";
 import {
+  collect,
   createInitialState,
   expandHouse,
   place,
@@ -57,6 +58,27 @@ describe("casas dos bichos", () => {
     expect(expandHouse(s, id).ok).toBe(false);
     const back = parseSave(serializeSave(s));
     expect(back && capacity(back, "aprisco")).toBe(8);
+  });
+
+  it("o relógio do bicho é real: passa no save e o ciclo recomeça do zero na coleta", () => {
+    const t0 = 1_800_000_000_000;
+    let s = ok(place(rich(), "galinheiro", 0, 0, t0));
+    s = ok(place(s, "galinha", 5, 5, t0));
+    const hen = idOf(s, "galinha");
+    const back = parseSave(serializeSave(s))!;
+    const day = 24 * 3_600_000;
+    expect(collect(back, hen, t0 + day - 1000).ok).toBe(false);
+    const res = collect(back, hen, t0 + day);
+    expect(res.ok && res.coins).toBe(ANIMAL_PRODUCTION.galinha!.coins);
+    expect(res.ok && res.xp).toBe(ANIMAL_PRODUCTION.galinha!.xp);
+    expect(ok(res).objects.find((o) => o.id === hen)!.lastCollect).toBe(t0 + day);
+  });
+
+  it("a avestruz custa Notas Verdes", () => {
+    const s = ok(place({ ...rich(), cash: 10 }, "galinheiro", 0, 0, 0));
+    expect(place({ ...s, cash: 2 }, "avestruz", 5, 5, 0).ok).toBe(false);
+    const r = ok(place(s, "avestruz", 5, 5, 0));
+    expect(r.cash).toBe(s.cash - CASH_PRICE.avestruz!);
   });
 
   it("não vende a casa se os bichos ficarem sem lugar", () => {

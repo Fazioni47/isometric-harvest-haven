@@ -1085,7 +1085,7 @@ export function FarmGame({
             inside +
             (p >= 1
               ? `${produce.label}: pronto! Toque para coletar`
-              : `${produce.label} em ${formatTime(left)}`) +
+              : `${produce.label} · Faltam ${formatTime(left)}`) +
             (status ? ` · ${status}` : "")
           }
           progress={p}

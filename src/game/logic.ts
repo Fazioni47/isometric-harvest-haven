@@ -16,6 +16,7 @@ import {
   CROPS,
   CROP_ORDER,
   EGGS,
+  CASH_PRICE,
   FOAL_CHANCE,
   SHELTERS,
   HELPS_MAX,
@@ -479,7 +480,9 @@ export function waterSpeedup(state: GameState): number {
 export function cycleMs(obj: FarmObject): number {
   if (obj.kind === "plot") return 0;
   const shelter = SHELTERS[obj.kind];
-  if (shelter && obj.housed?.length) return shelter.everyMs;
+  // Com bichos dentro, o abrigo fica pronto quando o mais demorado deles terminar.
+  if (shelter && obj.housed?.length)
+    return Math.max(shelter.everyMs, ...obj.housed.map((k) => produceOf(k)?.everyMs ?? 0));
   return produceOf(obj.kind)?.everyMs ?? 0;
 }
 
@@ -1205,6 +1208,8 @@ export function place(
   const def = STRUCTURES[type];
   if (state.level < def.level) return fail(`${def.name} libera no nível ${def.level}.`);
   if (state.coins < def.cost) return fail(`Faltam ${def.cost - state.coins} moedas.`);
+  const cashPrice = CASH_PRICE[type] ?? 0;
+  if (state.cash < cashPrice) return fail(`Faltam ${cashPrice - state.cash} Notas Verdes.`);
   if (!hasRoomFor(state, type)) return fail(noRoomText(type));
   if (!canOccupy(state, col, row, def.w, def.h)) return fail("Não cabe aqui.");
   const obj: FarmObject = {
@@ -1231,6 +1236,7 @@ export function place(
     },
     -def.cost,
     0,
+    -cashPrice,
   );
 }
 

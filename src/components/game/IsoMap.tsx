@@ -21,7 +21,7 @@ import {
 import { LocateFixed, Minus, Plus } from "lucide-react";
 import { HUD_ART } from "./hudArt";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
-import { STRUCTURES, type StructureId } from "@/game/data";
+import { ANIMAL_PRODUCTION, STRUCTURES, type StructureId } from "@/game/data";
 import { extrasOf, itemFxOn, produceOf } from "@/game/fx";
 import {
   HH,
@@ -1364,16 +1364,24 @@ export function IsoMap({
                   </svg>
                 );
               }
-              const icon = eggs ? ASSETS.ovo_ouro : crate ? ASSETS.i_caixa : null;
-              if (!icon?.imageUrl) return null;
+              const product =
+                o.kind !== "plot" && isReady(o, now, state.witherSince)
+                  ? ANIMAL_PRODUCTION[o.kind]?.icon
+                  : undefined;
+              const url = eggs
+                ? ASSETS.ovo_ouro.imageUrl
+                : crate
+                  ? ASSETS.i_caixa.imageUrl
+                  : (product ?? null);
+              if (!url) return null;
               const { w, h } = sizeOf(o.kind);
               const b = tileTop(o.col + w, o.row + h);
-              const size = 34;
+              const size = product && !crate && !eggs ? 28 : 34;
               const lift = liftOf(o.kind) + HH * w;
               return (
                 <img
                   key={`aviso-${o.id}`}
-                  src={icon.imageUrl}
+                  src={url}
                   alt=""
                   draggable={false}
                   className="pointer-events-none absolute max-w-none select-none animate-ready drop-shadow-[0_2px_0_var(--ink)]"

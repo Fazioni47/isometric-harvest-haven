@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EGGS, FOAL_CHANCE, SHELTERS, STRUCTURES } from "@/game/data";
 import {
   collect,
+  cycleMs,
   createInitialState,
   eggFor,
   expandHouse,
@@ -59,7 +60,7 @@ describe("galinheiro e estábulo", () => {
     const coop = idOf(s, "galinheiro");
     s = ok(houseAnimal(s, coop, idOf(s, "galinha"), 0));
     s = ok(houseAnimal(s, coop, idOf(s, "pato"), 0));
-    const every = SHELTERS.galinheiro!.everyMs;
+    const every = cycleMs(s.objects.find((o) => o.id === coop)!);
     expect(
       produceProgress(
         s.objects.find((o) => o.id === coop)!,
@@ -83,7 +84,12 @@ describe("galinheiro e estábulo", () => {
     s = ok(place(s, "cavalo", 5, 5, 0));
     const stable = idOf(s, "estabulo");
     s = ok(houseAnimal(s, stable, idOf(s, "cavalo"), 0));
-    const res = collect(s, stable, SHELTERS.estabulo!.everyMs, FOAL_CHANCE / 2);
+    const res = collect(
+      s,
+      stable,
+      cycleMs(s.objects.find((o) => o.id === stable)!),
+      FOAL_CHANCE / 2,
+    );
     expect(res.ok && res.foal).toBe(true);
     expect(ok(res).objects.find((o) => o.id === stable)!.housed).toEqual(["cavalo", "potrinho"]);
   });

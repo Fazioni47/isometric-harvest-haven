@@ -1,3 +1,4 @@
+import { ANIMAL_PRODUCTION } from "@/game/data";
 import { describe, expect, it } from "vitest";
 import {
   CROPS,
@@ -59,8 +60,18 @@ describe("revisão de equilíbrio", () => {
 
   it("animais e árvores se pagam em 4 coletas", () => {
     for (const def of Object.values(STRUCTURES)) {
-      if (!def.produce) continue;
+      if (!def.produce || ANIMAL_PRODUCTION[def.id]) continue;
       expect(def.produce.coins, def.id).toBe(Math.round(def.cost * 0.25));
+    }
+  });
+
+  it("animais de produção têm ciclos de 24h a 72h e pagam o Valor de Venda + XP", () => {
+    for (const [id, a] of Object.entries(ANIMAL_PRODUCTION)) {
+      const p = STRUCTURES[id as keyof typeof STRUCTURES].produce!;
+      expect(p.everyMs, id).toBeGreaterThanOrEqual(24 * 3_600_000);
+      expect(p.everyMs, id).toBeLessThanOrEqual(72 * 3_600_000);
+      expect(p.coins, id).toBe(a!.coins);
+      expect(p.xp, id).toBe(a!.xp);
     }
   });
 

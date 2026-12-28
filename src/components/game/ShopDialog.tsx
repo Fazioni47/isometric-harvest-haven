@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
+  CASH_PRICE,
   CROPS,
   CROP_ORDER,
   EXPANSIONS,
@@ -312,6 +313,10 @@ export function ShopDialog({
               </>
             ),
           }
+        : {}),
+      ...(CASH_PRICE[id] ? { priceLabel: `${CASH_PRICE[id]} Notas Verdes` } : {}),
+      ...(CASH_PRICE[id] && state.cash < CASH_PRICE[id] && state.level >= def.level
+        ? { status: `Faltam ${CASH_PRICE[id]! - state.cash} notas` }
         : {}),
       ...(full && state.level >= def.level ? { status: "Sem vaga" } : {}),
       cost: def.cost,

@@ -66,6 +66,8 @@ const ok = (r: ReturnType<typeof collect>) => {
   return r;
 };
 
+const DAY = 86_400_000;
+
 describe("funções dos itens", () => {
   beforeEach(() => setItemFx(true));
   afterEach(() => setItemFx(false));
@@ -183,8 +185,8 @@ describe("funções dos itens", () => {
     }
     expect(replanted).toBe(true);
 
-    const coop = obj("galinheiro", 5, 5, { lastCollect: NOW - 100_000, housed: ["galinha"] });
-    const hen = obj("galinha", 0, 0, { lastCollect: NOW - 100_000 });
+    const coop = obj("galinheiro", 5, 5, { lastCollect: NOW - 3 * DAY, housed: ["galinha"] });
+    const hen = obj("galinha", 0, 0, { lastCollect: NOW - 3 * DAY });
     const r = ok(collect(farm([coop, hen]), coop.id, NOW, 0.9));
     expect(r.state.objects.find((o) => o.id === hen.id)?.lastCollect).toBe(NOW);
     expect(extrasOf(r.state).pantry.ovo).toBe(2);
@@ -230,7 +232,7 @@ describe("funções dos itens", () => {
   });
 
   it("feno dá filhote e as medalhas saem a cada 10 cercas e caminhos", () => {
-    const cow = obj("vaca", 0, 0, { lastCollect: NOW - 1_000_000 });
+    const cow = obj("vaca", 0, 0, { lastCollect: NOW - 4 * DAY });
     const hay = obj("feno", 1, 0);
     const pen = obj("curral", 4, 4);
     let baby = false;
