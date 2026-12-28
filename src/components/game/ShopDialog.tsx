@@ -17,7 +17,7 @@ import {
 import { nextExpansion, type GameState } from "@/game/logic";
 import { ASSETS } from "@/config/assetsConfig";
 import { SPECIALS, SPECIAL_GROUPS, formatBRL, type Special } from "@/game/specials";
-import { Sprite } from "./Sprite";
+import { ShopArt } from "./ShopArt";
 import { CoinIcon } from "./icons";
 
 export type ShopTab = "sementes" | ShopSection | "veiculos" | "expansoes" | "especiais";
@@ -193,13 +193,12 @@ function SpecialPreview({ special }: { special: Special }) {
   }
   const big = special.kind === "estilo";
   return (
-    <div style={{ zoom: big ? 0.42 : 0.6 }}>
-      <Sprite
-        assetKey={special.art ?? special.preview}
-        tiles={big ? 2 : 1}
-        tint={special.art ? undefined : special.filter}
-      />
-    </div>
+    <ShopArt
+      assetKey={special.art ?? special.preview}
+      tiles={big ? 2 : 1}
+      zoom={big ? 0.42 : 0.6}
+      tint={special.art ? undefined : special.filter}
+    />
   );
 }
 
@@ -280,11 +279,7 @@ export function ShopDialog({
     return {
       key: id,
       name: def.name,
-      preview: (
-        <div style={{ zoom: def.w === 2 ? 0.42 : 0.55 }}>
-          <Sprite assetKey={def.asset} tiles={def.w} />
-        </div>
-      ),
+      preview: <ShopArt assetKey={def.asset} tiles={def.w} zoom={def.w === 2 ? 0.42 : 0.55} />,
       ...(def.produce ? { xp: def.produce.xp, time: def.produce.everyMs } : {}),
       sellFor: Math.floor(def.cost / 2),
       cost: def.cost,
@@ -311,11 +306,7 @@ export function ShopDialog({
         return {
           key: id,
           name: def.name,
-          preview: (
-            <div style={{ zoom: 0.75 }}>
-              <Sprite assetKey={`${id}_4`} />
-            </div>
-          ),
+          preview: <ShopArt assetKey={`${id}_4`} zoom={0.75} />,
           xp: def.xp,
           time: def.growMs,
           sellFor: def.coins,

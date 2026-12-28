@@ -2,7 +2,7 @@ import { useEffect } from "react";
 import { sfx } from "@/game/audio";
 import type { AssetKey } from "@/config/assetsConfig";
 import { CROPS, STRUCTURES, titleForLevel } from "@/game/data";
-import { Sprite } from "./Sprite";
+import { ShopArt } from "./ShopArt";
 import { CashIcon } from "./icons";
 
 const COLORS = ["var(--gold)", "var(--barn)", "var(--cash)", "var(--xp)", "var(--tool-move)"];
@@ -69,9 +69,11 @@ export function LevelUpBanner({ level, onClose }: { level: number; onClose: () =
                   className="flex w-28 flex-col items-center justify-end rounded-2xl border-2 border-border bg-secondary p-2 text-xs font-extrabold"
                 >
                   <div className="flex h-16 items-end overflow-hidden">
-                    <div style={{ zoom: u.tiles === 2 ? 0.34 : 0.55 }}>
-                      <Sprite assetKey={u.asset} tiles={u.tiles} />
-                    </div>
+                    <ShopArt
+                      assetKey={u.asset}
+                      tiles={u.tiles}
+                      zoom={u.tiles === 2 ? 0.34 : 0.55}
+                    />
                   </div>
                   {u.name}
                 </li>
