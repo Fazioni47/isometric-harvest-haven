@@ -17,3 +17,17 @@ export function prepareFazioniHtml(html: string, extra = ""): string {
   const add = HIDDEN_FIX + extra;
   return html.includes("</head>") ? html.replace("</head>", `${add}</head>`) : add + html;
 }
+
+// O jogo roda inteiro dentro de um bloco { ... } no seu <script>, então a ponte do multijogador
+// (src/games/sala-jogo.js) entra dentro desse bloco, logo antes da linha que dá a partida no jogo,
+// para enxergar as variáveis dele e já ter rodado quando o jogo lê a loja do aparelho.
+const START_MARK = "window.claude?.hot?.ready?";
+
+export function insertBridge(html: string, bridge: string): string {
+  const at = html.lastIndexOf(START_MARK);
+  if (at >= 0) return html.slice(0, at) + bridge + "\n" + html.slice(at);
+  const end = html.lastIndexOf("</script>");
+  const brace = end >= 0 ? html.lastIndexOf("}", end) : -1;
+  if (brace < 0) return html;
+  return html.slice(0, brace) + bridge + "\n" + html.slice(brace);
+}

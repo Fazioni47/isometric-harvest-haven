@@ -1,40 +1,12 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
-// Protótipo do construtor de supermercado (29/12/2026): grade 20 x 20, paredes nas arestas,
-// cômodos, catálogo, girar, fantasma, desfazer. O código fica em src/construtor.
-const Construtor = lazy(() => import("@/construtor/Construtor"));
-
-const TITLE = "Construtor do mercado (protótipo)";
-
+// O construtor virou o modo de construir do próprio jogo (29/12/2026, o Guilherme pediu um jogo
+// só): este endereço abre o "Fazioni: Mercado e Assadão" já no construtor 3D da loja
+// (src/games/montar.html, por cima do jogo). O protótipo em React Three Fiber continua em
+// src/construtor, com os testes, mas não tem mais página própria.
 export const Route = createFileRoute("/construtor")({
   staticData: { sitemap: false },
-  head: () => ({
-    meta: [
-      { title: TITLE },
-      {
-        name: "description",
-        content: "Monte o supermercado na grade: paredes, gôndolas, balcões e caixas.",
-      },
-      { name: "robots", content: "noindex" },
-    ],
-  }),
-  component: Pagina,
+  beforeLoad: () => {
+    throw redirect({ to: "/fazioni", search: { construir: 1 } });
+  },
 });
-
-function Pagina() {
-  // a cena 3D só existe no navegador
-  const [pronto, setPronto] = useState(false);
-  useEffect(() => setPronto(true), []);
-  const carregando = (
-    <div className="fixed inset-0 grid place-items-center bg-sky-200 text-stone-700">
-      Carregando o construtor…
-    </div>
-  );
-  if (!pronto) return carregando;
-  return (
-    <Suspense fallback={carregando}>
-      <Construtor />
-    </Suspense>
-  );
-}

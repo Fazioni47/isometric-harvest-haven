@@ -69,6 +69,9 @@ const BASE={"W":47,"H":41,"floor":["","","","","","","","","","","","","","","",
 const SHCOL={"mercearia":["#e8a33d","#c0392b","#f3d36b"],"horti":["#e53935","#6cbf3c","#f6a623"],"limpeza":["#3c7fd2","#7cc7f2","#f2f2f2"],"laticinios":["#ffffff","#3c7fd2","#f7e27a"],"agua":["#5aa9e6"],"biscoitos":["#f5c518","#c0392b","#2f6fd6"],"higiene":["#ff8fb0","#7cc7f2","#ffffff"],"refri":["#d23c3c","#f28a1a","#2f7d32"],"cerveja":["#f2b134","#c9ced2","#b7262e"],"congelados":["#ffffff","#3c7fd2","#f28a1a"],"leite":["#ffffff","#7a3e1e","#3c7fd2"],"doces":["#5b2a12","#ff8fb0","#f2b134"],"adega":["#6b1028","#2f4a1e","#e8d9b0"],"racao":["#8b5a2b","#f2b134","#c0392b"],"gelo":["#e6f6ff","#bfe6ff","#ffffff"]};
 // dois modos: "Meu jogo" (cada um monta a sua loja) e "Loja de comparação" (o Ao vivo; só a conta mestre)
 const MODO=new URLSearchParams(location.search).get('modo')==='comparacao'?'comparacao':'jogo';
+// um jogo só (29/12): "Meu jogo" abre por cima do jogo do mercado; sozinho, este endereço leva para lá
+const DENTRO=window.parent!==window;
+if(MODO==='jogo'&&!DENTRO)location.replace('/fazioni?construir=1');
 const KEY=MODO==='jogo'?'fazioni-loja3d-jogo':'fazioni-loja3d-aovivo';
 const SB=window.__FZ_SB||null;
 const $=id=>document.getElementById(id);
@@ -593,6 +596,11 @@ isMaster().then(ok=>{const b=$('bModo');if(ok){b.hidden=false;b.href=MODO==='jog
  else if(MODO==='comparacao'){toast('Só a conta mestre edita a loja do Ao vivo.');setTimeout(()=>{location.href='/montar?modo=jogo';},1800);}});
 (function loop(){requestAnimationFrame(loop);ctl.update();R.render(scene,cam);})();
 window.__l3d={get L(){return L;},cam,ctl};
+// por cima do jogo: "← Jogo" fecha o construtor; numa sala, a loja que outro jogador mexeu chega pelo aparelho
+if(DENTRO){const a=document.querySelector('#top a.rb');if(a)a.addEventListener('click',e=>{e.preventDefault();parent.postMessage({fz:'fechar3d'},location.origin);});}
+else document.querySelectorAll('#top a.rb').forEach(a=>a.target='_top');
+addEventListener('storage',e=>{if(e.key!==KEY||!e.newValue||e.newValue===JSON.stringify(L))return;try{const n=JSON.parse(e.newValue);if(!n||!n.items)return;
+ n.items.forEach((it,i)=>{it.r=it.r||0;it.id=it.id||('i'+i);});L=n;SEL=-1;rebuild();panel();}catch(_){}});
 </script>
 </body>
 </html>

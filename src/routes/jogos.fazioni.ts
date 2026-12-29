@@ -5,11 +5,14 @@ import { createFileRoute } from "@tanstack/react-router";
 // like the standalone file, inside the /fazioni page (which handles the account save).
 // To update it, replace src/games/fazioni.html.
 import fazioniHtml from "../games/fazioni.html?raw";
-import { cloudScript, prepareFazioniHtml } from "@/lib/fazioni";
+import salaJs from "../games/sala-jogo.js?raw";
+import { cloudScript, insertBridge, prepareFazioniHtml } from "@/lib/fazioni";
 import { currentHost } from "@/lib/host";
 import { pathAllowed, siteForHost } from "@/lib/site";
 
-const page = prepareFazioniHtml(fazioniHtml, cloudScript());
+// A ponte do multijogador (salas para jogar junto) e do construtor 3D por cima do jogo fica em
+// src/games/sala-jogo.js e entra dentro do bloco do jogo (insertBridge), para ler as variáveis dele.
+const page = prepareFazioniHtml(insertBridge(fazioniHtml, salaJs), cloudScript());
 
 export const Route = createFileRoute("/jogos/fazioni")({
   staticData: { sitemap: false },
