@@ -14,7 +14,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#8cc95c;font:16px/1.35 Fredoka,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #cv{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
-#hud{position:fixed;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left));pointer-events:none}
+#hud{position:fixed;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:calc(8px + min(env(safe-area-inset-top),44px)) calc(8px + env(safe-area-inset-right)) 6px calc(8px + env(safe-area-inset-left));pointer-events:none}
 #hud>*{pointer-events:auto}
 .pill{display:flex;align-items:center;gap:6px;background:var(--cream);border:3px solid #fff;box-shadow:0 3px 0 rgba(60,35,10,.35),0 0 0 2px rgba(120,80,30,.25) inset;border-radius:999px;padding:3px 10px 3px 4px;font-weight:600;height:40px}
 .coin{width:28px;height:28px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2a8,#f7b928 55%,#c98a08);border:2px solid #a86f05;display:grid;place-items:center;font-size:12px;font-weight:700;color:#7a4b00}
@@ -88,6 +88,11 @@ h3{font-size:15px;margin:12px 0 6px;color:var(--soft);font-weight:600}
 .how{margin:8px 0;padding-left:20px}.how li{margin:5px 0}
 .title{display:flex;align-items:center;gap:10px}.title img{width:56px;height:56px}
 .ok{color:var(--g)}.bad{color:#c4361f}
+@media (max-width:560px){#fab{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#fab .spacer{display:none}
+ #fab .fbtn:not(.s){flex-direction:column;justify-content:center;gap:1px;height:58px!important;padding:2px 0!important;font-size:12px!important;border-radius:16px;min-width:0;white-space:nowrap}
+ #fab .fbtn:not(.s) img,#fab .fbtn:not(.s) svg{width:26px!important;height:26px!important}#fab .fbtn.r .ldot{width:12px;height:12px;margin:7px 0}
+ #fab .zoom{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));gap:6px}#fab .zoom .fbtn.s{width:40px;height:40px;font-size:18px;border-radius:14px}
+ body.build #fab,body.live #fab .zoom{display:none}}
 @media (max-width:560px){.xp{width:46px}#money{font-size:16px}.pill{height:38px}.fbtn{height:48px;font-size:15px;padding:0 12px 0 6px}.fbtn img{width:30px;height:30px}}
 #juca{position:fixed;left:calc(6px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:2px;z-index:6;pointer-events:none;right:calc(70px + env(safe-area-inset-right))}
 #juca[hidden]{display:none}
@@ -109,10 +114,23 @@ h3{font-size:15px;margin:12px 0 6px;color:var(--soft);font-weight:600}
 @keyframes lpulse{50%{opacity:.25}}
 body.live #hud .pill:not(.clock),body.live #bPause,body.live #bSpeed,body.live #bDev,body.live #hint,body.live #fab [data-open],body.live #bLive{display:none!important}
 .fbtn.p{background:linear-gradient(#b48cff,#7c4dd8 55%,#5a2fb0)}body.live #bBuild,body.build #fab [data-open],body.build #bLive,body.build #bBuild,body.build #hint{display:none!important}
-#buildBar{position:fixed;left:0;right:0;bottom:0;background:var(--cream);border-top:4px solid #fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(60,35,10,.18);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:30;max-height:46vh;overflow:auto;color:var(--ink)}
-#buildBar .bt{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center}#buildBar .bt .tab{background:#efe4cf;color:var(--ink);box-shadow:none;border:2px solid #fff;min-width:0}#buildBar .bt .tab.on{background:linear-gradient(#ffad4d,var(--o) 55%,var(--od));color:#fff}
-#buildBar .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}#buildBar .bi{background:#fff;border:2px solid #efe4cf;border-radius:14px;padding:8px;text-align:left;color:var(--ink);font-size:14px;line-height:1.25}#buildBar .bi.on{border-color:var(--o);box-shadow:0 0 0 2px var(--o)}#buildBar .bi small{display:block;color:#8a7458}
-#buildBar .bnote{font-size:13px;color:#8a7458;margin:6px 2px 0}
+#buildBar{position:fixed;left:0;right:0;bottom:0;background:var(--cream);border-top:3px solid #fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 20px rgba(60,35,10,.18);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:30;color:var(--ink)}
+#buildBar .bh{display:flex;gap:6px;align-items:center}
+#buildBar .seg{display:flex;background:#efe4cf;border-radius:14px;padding:3px;gap:2px;flex:1;min-width:0}
+#buildBar .seg button{flex:1;min-width:0;border-radius:11px;padding:7px 4px;font-weight:700;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:none}
+#buildBar .seg button.on{background:#fff;box-shadow:0 2px 0 rgba(0,0,0,.12);color:var(--od)}
+#buildBar .ib{width:42px;height:42px;border-radius:13px;flex:none;font-weight:800;font-size:15px;color:#fff;border:2px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+#buildBar .ib.p{background:linear-gradient(#b48cff,#7c4dd8 55%,#5a2fb0);display:grid;place-items:center;text-decoration:none}#buildBar .ib.g{background:linear-gradient(#55c46c,var(--g) 55%,var(--gd))}
+#buildBar .strip{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 2px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+#buildBar .card{flex:none;width:92px;background:#fff;border:2px solid #efe4cf;border-radius:14px;padding:4px 4px 6px;text-align:center;scroll-snap-align:start;color:var(--ink)}
+#buildBar .card.on{border-color:var(--o);box-shadow:0 0 0 2px var(--o)}#buildBar .card.off{opacity:.45}
+#buildBar .card img{width:72px;height:58px;object-fit:contain;display:block;margin:0 auto}
+#buildBar .card b{display:block;font-size:12px;line-height:1.15;height:28px;overflow:hidden}#buildBar .card small{display:block;font-size:12px;font-weight:700;color:var(--gd)}
+#buildBar .chips{display:flex;gap:6px;overflow-x:auto;padding:6px 2px 0}#buildBar .chip{flex:none;border-radius:12px;padding:7px 11px;font-weight:700;font-size:13px;background:#efe4cf;color:var(--ink);white-space:nowrap}#buildBar .chip.on{background:var(--o);color:#fff}
+#buildBar .sw{width:44px;height:44px;border-radius:12px;flex:none;border:3px solid #fff;box-shadow:0 0 0 1px #d9c7a6}#buildBar .sw.on{box-shadow:0 0 0 3px var(--o)}
+#buildBar .bnote{font-size:12.5px;color:#8a7458;margin:6px 2px 0;line-height:1.3}
+#buildBar .acts{display:flex;gap:6px;padding-top:8px}#buildBar .acts button{flex:1;min-width:0;border-radius:13px;padding:9px 4px;font-weight:700;font-size:13.5px;color:#fff;background:linear-gradient(#55c46c,var(--g) 55%,var(--gd));border:2px solid #fff;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+#buildBar .acts button.r{background:linear-gradient(#ff6b5a,#e23b2e 55%,#b3261c)}#buildBar .acts button.s{background:#efe4cf;color:var(--ink);box-shadow:none}
 #livePanel{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(var(--hudh,64px) + 10px);max-width:min(360px,calc(100vw - 16px));background:rgba(255,250,240,.94);color:var(--ink);border:3px solid #fff;border-radius:18px;padding:10px 12px;box-shadow:0 4px 0 rgba(0,0,0,.2);font-size:14px}
 .lvh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lvtag{background:#e23b2e;color:#fff;font-weight:700;font-size:12px;border-radius:10px;padding:2px 8px 2px 2px;display:inline-flex;align-items:center}
@@ -142,7 +160,7 @@ body.live #hud .pill:not(.clock),body.live #bPause,body.live #bSpeed,body.live #
 <div id="fab">
   <button class="fbtn o" data-open="loja"><img id="icLoja" alt="">Loja</button>
   <button class="fbtn r" id="bLive" aria-label="Ver a operação em tempo real"><span class="ldot"></span>Ao vivo</button>
-  <button class="fbtn p" id="bBuild" aria-label="Construir e decorar a loja">Construir</button>
+  <button class="fbtn p" id="bBuild" aria-label="Construir e decorar a loja"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M14 3l7 7-3 3-2-2-8 8a2 2 0 01-3-3l8-8-2-2z" fill="#fff" stroke="#5a2fb0" stroke-width="1.2" stroke-linejoin="round"/></svg>Construir</button>
   <button class="fbtn g" data-open="enc"><img id="icEnc" alt="">Encomendas<span id="encBadge" class="badge" hidden></span></button>
   <span class="spacer"></span>
   <div class="zoom">
@@ -411,7 +429,7 @@ const WCX=18,WCY=8;
 
 // ================= estado
 let S;
-const fresh=()=>({v:4,car:{lots:{inicial:1},cx:[]},money:2000,xp:0,lvl:1,fama:2.4,day:1,wd:1,t:360,upg:{},decor:{},
+const fresh=()=>({v:4,car:{lots:{inicial:1},cx:[]},build:{items:[{c:'caixa',x:19,y:29},{c:'gond',x:15,y:26,sh:'mercearia'},{c:'geladeira',x:19,y:26},{c:'banca',x:15,y:31},{c:'vaso',x:21,y:33}]},money:2000,xp:0,lvl:1,fama:2.4,day:1,wd:1,t:360,upg:{},decor:{},
  sh:Object.fromEntries(Object.keys(SHELF).map(k=>[k,Math.round(SHELF[k].max*.8)])),
  stock:Object.fromEntries(Object.keys(ITEMS).map(k=>[k,0])),
  st:Object.fromEntries(Object.keys(STN).map(k=>[k,[]])),
@@ -1076,7 +1094,7 @@ function jucaTick(dt){if(LIVE)return;
 $('jucaOk').onclick=()=>{sfx('pop');jucaNext();};$('jucaX').onclick=jucaClose;
 // ================= progresso
 function gainXp(v){if(LIVE)return;S.xp+=v;while(S.xp>=xpNeed(S.lvl)){S.xp-=xpNeed(S.lvl);S.lvl++;levelUp();}}
-function levelUp(){sfx('lvl');const news=[];{const sc=SECTORS.find(q=>q.lv===S.lvl);if(sc)news.push('Setor novo: '+sc.n);}staff=fixedStaff();setTimeout(fitCam,50);for(const st in STN)for(const r of STN[st].rec)if(r.l===S.lvl)news.push(ITEMS[r.i].n);
+function levelUp(){sfx('lvl');if(isCar())applyBuild();const news=[];{const sc=SECTORS.find(q=>q.lv===S.lvl);if(sc)news.push('Setor novo: '+sc.n);}staff=fixedStaff();setTimeout(fitCam,50);for(const st in STN)for(const r of STN[st].rec)if(r.l===S.lvl)news.push(ITEMS[r.i].n);
  for(const u of UPG)if(u.l===S.lvl)news.push(u.n);for(const d of DECOR)if(d.l===S.lvl)news.push(d.n);
  openModal('lvl',{news});jucaLevel();}
 
@@ -1186,7 +1204,7 @@ function draw(){
 
 // ================= interface
 const TOASTS=$('toasts');
-function toast(msg,kind,ic){if(LIVE&&kind!=='live')return;const d=document.createElement('div');d.className='toast '+(kind||'');if(ic&&ICON[ic]){const im=document.createElement('img');im.src=ICON[ic];im.alt='';d.appendChild(im);}const s=document.createElement('span');s.textContent=msg;d.appendChild(s);TOASTS.prepend(d);while(TOASTS.children.length>3)TOASTS.lastChild.remove();setTimeout(()=>d.remove(),3200);}
+function toast(msg,kind,ic){if(LIVE&&kind!=='live')return;const d=document.createElement('div');d.className='toast '+(kind||'');if(ic&&ICON[ic]){const im=document.createElement('img');im.src=ICON[ic];im.alt='';d.appendChild(im);}const s=document.createElement('span');s.textContent=msg;d.appendChild(s);TOASTS.prepend(d);while(TOASTS.children.length>(innerWidth<700||BUILD?1:3))TOASTS.lastChild.remove();setTimeout(()=>d.remove(),3200);}
 function stars(){const f=famaEff();let h='';for(let i=1;i<=5;i++)h+=`<span class="${f>=i-.25?'':'off'}">★</span>`;return h;}
 let hudSig='';
 function hud(){if(LIVE){liveHud();return;}const sig=[Math.round(S.money),S.lvl,Math.round(S.xp),Math.floor(S.t),Math.round(famaEff()*4),S.day,paused,S.speed,S.sound].join('|');if(sig===hudSig)return;hudSig=sig;
@@ -1324,10 +1342,13 @@ if(TEST){const bd=$('bDev');bd.hidden=false;bd.onclick=()=>{closeSheet();openMod
 $('bSound').onclick=()=>{S.sound=S.sound?0:1;hudSig='';};
 
 // ================= câmera e toques
-function focusBox(){if(S&&S.lvl>=9)return ISO;let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const o of OBJS){if(!o.sec||o.sec>S.lvl)continue;
+function focusBox(){let a=1e9,b=1e9,c=-1e9,d=-1e9;
+ if(S&&isCar()){for(const l of LOTS){if(!S.car.lots[l.id])continue;for(const [x0,y0,x1,y1] of l.r)for(const [u,v] of [[x0-1,y0-1],[x1+2,y0-1],[x0-1,y1+2],[x1+2,y1+2]]){const q=P(u,v);a=Math.min(a,q[0]);b=Math.min(b,q[1]-80);c=Math.max(c,q[0]);d=Math.max(d,q[1]);}}
+  if(a<1e8)return {x:a,y:b,w:c-a,h:d-b};}
+ if(S&&S.lvl>=9)return ISO;for(const o of OBJS){if(!o.sec||o.sec>S.lvl)continue;
   for(const [u,v] of [[o.x-2,o.y-2],[o.x+o.w+2,o.y-2],[o.x-2,o.y+o.h+2],[o.x+o.w+2,o.y+o.h+2]]){const q=P(u,v);a=Math.min(a,q[0]);b=Math.min(b,q[1]-90);c=Math.max(c,q[0]);d=Math.max(d,q[1]);}}
   return {x:a,y:b,w:c-a,h:d-b};}
-function fitCam(){const vw=cv.clientWidth,vh=cv.clientHeight;const B=focusBox();let zf=clamp(Math.min(vw/B.w,(vh-170)/B.h),.45,1.5);
+function fitCam(){const vw=cv.clientWidth,bb=$('buildBar'),pb=BUILD&&bb&&!bb.hidden?bb.offsetHeight:0,vh=cv.clientHeight-pb;const B=focusBox();let zf=clamp(Math.min(vw/B.w,(vh-170)/B.h),.45,1.5);
  let cx=B.x+B.w/2,cy=B.y+B.h/2;
  // no celular, sem encolher demais: fica de perto no setor que abriu por último (dá para arrastar e afastar)
  if(LIVE&&zf<.62&&vw<700){zf=.62;[cx,cy]=P(14,30,30);}
@@ -1456,7 +1477,7 @@ function applyBuild(){if(!Z0)Z0=Z.slice();for(let i=OBJS.length-1;i>=0;i--)if(OB
  if(isCar()){const own=id=>S.car.lots&&S.car.lots[id];
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,z=Z[i];if(z==='var'||z==='calc'||z==='rua'||z==='void')continue;const l=lotAt(x,y);if(!l)continue;
    if(!own(l.id)&&!(S.build&&S.build.anexo&&x>=ANEXO.x0&&x<=ANEXO.x1&&y>=ANEXO.y0&&y<=ANEXO.y1))Z[i]='void';}
-  for(const o of OBJS){if(o.cust)continue;o.sec=o.st&&STLV[o.st]>1?STLV[o.st]:o.ctr&&CTRLV[o.ctr]>1?CTRLV[o.ctr]:undefined;const l=lotAt(o.x,o.y);if(l&&!own(l.id))o.gone=1;if(RETAIL[o.k]&&!o.lay)o.gone=1;if(o.k==='caixa'||/^op\d$/.test(o.id))o.gone=1;}
+  for(const o of OBJS){if(o.cust)continue;o.sec=undefined;const need=o.st?STLV[o.st]:o.ctr?CTRLV[o.ctr]:(o.sec0||0);if(need>S.lvl)o.gone=1;const l=lotAt(o.x,o.y);if(l&&!own(l.id))o.gone=1;if(RETAIL[o.k]&&!o.lay)o.gone=1;if(o.k==='caixa'||/^op\d$/.test(o.id))o.gone=1;}
   const cxs=((S.build&&S.build.items)||[]).map((it,bi)=>({it,bi})).filter(q=>q.it.c==='caixa').slice(0,3);
   cxs.forEach(({it,bi},i)=>{const k=CAIXAS[i];if(!k)return;const o=k.o;o.x=it.x+1;o.y=it.y;o.gone=0;o.cxbi=bi;o.bi=bi;k.op=[it.x,it.y];k.pay=[it.x+2,it.y];
    const opO=OBJS.find(q=>q.id==='op'+i);if(opO){opO.x=it.x;opO.y=it.y;opO.gone=0;}
@@ -1484,23 +1505,29 @@ function buildTap(wx,wy){const [tx,ty]=w2t(wx,wy);S.build=S.build||{items:[]};
   if(S.money<c.p){toast('Dinheiro insuficiente.','bad');return;}
   if(c.k==='caixa'&&S.build.items.filter(q=>q.c==='caixa').length>=3){toast('A loja já tem os 3 caixas.','bad');return;}
   const it={c:c.id,x:tx,y:ty};if(c.sh)it.sh=BSH;
-  if(bTry(()=>S.build.items.push(it))){S.money-=c.p;sfx('ding');toast(`${c.n} no lugar! Toque de novo para colocar outro.`,'good');renderBuild();save();}return;}
+  if(bTry(()=>S.build.items.push(it))){S.money-=c.p;sfx('ding');toast(`${c.n} colocado · − ${brl(c.p)}`,'good');renderBuild();save();}return;}
  const o=OBJS.filter(o=>(o.cust||o.cxbi!=null)&&tx>=o.x-(o.cxbi!=null?1:0)&&tx<o.x+o.w+(o.cxbi!=null?1:0)&&ty>=o.y&&ty<o.y+o.h)[0];BSEL=o||null;BMOVE=false;
  if(!o)toast('Escolha um item embaixo e toque no chão da loja para colocar.','');renderBuild();}
+const THUMB={};
+function thumb(c){const k=c.id+(c.shf||'');if(THUMB[k])return THUMB[k];const cv2=document.createElement('canvas');cv2.width=144;cv2.height=116;const g=cv2.getContext('2d');
+ try{const o={id:'thumb',k:c.k,x:0,y:0,w:c.k==='caixa'?1:c.w,h:c.k==='caixa'?1:c.h,ht:c.ht,sh:c.shf||(c.sh?'mercearia':undefined),ci:0,wi:c.k==='gfridge'?1:undefined,lab:c.n};
+  const n=Math.max(o.w,o.h),sc=Math.min(1.5,2.6/(n+.8));g.translate(72-(o.w-o.h)*16*sc,104-(o.w+o.h)*16*sc);g.scale(sc,sc);
+  let i=0;for(let y=0;y<o.h;y++)for(let x=0;x<o.w;x++)drawSeg(g,{o,x,y,i:i++,key:0},0);}catch(e){}
+ return THUMB[k]=cv2.toDataURL();}
 function renderBuild(){const bb=$('buildBar');if(!BUILD){bb.hidden=true;return;}bb.hidden=false;S.build=S.build||{items:[]};
- let h=`<div class="bt"><button class="btn tab ${BTAB==='itens'?'on':''}" data-b="tab:itens">Itens</button><button class="btn tab ${BTAB==='piso'?'on':''}" data-b="tab:piso">Piso e paredes</button><button class="btn tab ${BTAB==='terreno'?'on':''}" data-b="tab:terreno">Terreno</button><span style="flex:1"></span><a class="btn" style="background:linear-gradient(#b48cff,#7c4dd8 55%,#5a2fb0);display:inline-flex;align-items:center;text-decoration:none" href="/montar?modo=jogo">Loja inteira em 3D</a><button class="btn" data-b="done">Pronto</button></div>`;
+ let h=`<div class="bh"><div class="seg"><button class="${BTAB==='itens'?'on':''}" data-b="tab:itens">Itens</button><button class="${BTAB==='piso'?'on':''}" data-b="tab:piso">Cores</button><button class="${BTAB==='terreno'?'on':''}" data-b="tab:terreno">Terreno</button></div><a class="ib p" href="/montar?modo=jogo" aria-label="Montar a loja inteira em 3D">3D</a><button class="ib g" data-b="done" aria-label="Pronto">✓</button></div>`;
  if(BSEL){const it=S.build.items[BSEL.bi],c=BCAT.find(q=>q.id===it.c);
-  h+=`<p><b>${esc(c.n)}${it.sh?' · '+esc(SHELF[it.sh].n):''}</b></p><div class="bt"><button class="btn" data-b="move">${BMOVE?'Toque no novo lugar':'Mover'}</button><button class="btn" data-b="rot">Girar</button><button class="btn" style="background:linear-gradient(#ff6b5a,#e23b2e 55%,#b3261c)" data-b="del">Tirar (volta ${brl(Math.round(c.p/2))})</button><button class="btn tab" data-b="unsel">Cancelar</button></div>`;}
- else if(BTAB==='itens'){h+=`<div class="bgrid">${BCAT.filter(bcatOk).map(c=>`<button class="bi ${BPICK===c.id?'on':''}" data-b="pick:${c.id}"><b>${esc(c.n)}</b><small>${esc(c.d)} · ${brl(c.p)}</small></button>`).join('')}</div>`;
-  if(BPICK==='gond'){const opts=Object.keys(SHELF).filter(shOpen);h+=`<p class="bnote">Setor da gôndola:</p><div class="bt">${opts.map(k=>`<button class="btn tab ${BSH===k?'on':''}" data-b="sh:${k}">${esc(SHELF[k].n)}</button>`).join('')}</div>`;}
-  h+=`<p class="bnote">${BPICK?'Toque no chão da loja para colocar.':'Escolha um item, ou toque em algo que você colocou para mover, girar ou tirar.'} Cada item deixa a loja mais bonita e sobe um pouco a popularidade.</p>`;}
- else if(BTAB==='piso'){const cur=S.piso||'bege',cw=S.parede||'creme';
-  h+=`<p class="bnote">Piso da loja (${brl(200)} cada troca):</p><div class="bt">${Object.keys(PISON).map(k=>`<button class="btn tab ${cur===k?'on':''}" data-b="piso:${k}">${PISON[k]}</button>`).join('')}</div>`;
-  h+=`<p class="bnote">Cor das paredes (${brl(150)} cada troca):</p><div class="bt">${Object.keys(PAREDEN).map(k=>`<button class="btn tab ${cw===k?'on':''}" data-b="parede:${k}">${PAREDEN[k]}</button>`).join('')}</div>`;
-  const cv2=S.viga||'madeira';h+=`<p class="bnote">Cor das vigas da varanda (${brl(150)} cada troca):</p><div class="bt">${Object.keys(VIGAN).map(k=>`<button class="btn tab ${cv2===k?'on':''}" data-b="viga:${k}">${VIGAN[k]}</button>`).join('')}</div>`;}
- else if(isCar()){h+=`<p class="bnote">Compre espaço para a loja crescer. Cada espaço libera num nível.</p><div class="bgrid">${LOTS.filter(l=>l.p).map(l=>`<button class="bi" data-b="lot:${l.id}"><b>${esc(l.n)}</b><small>${S.car.lots[l.id]?'Já é seu':S.lvl<l.l?'Libera no nível '+l.l:brl(l.p)}</small></button>`).join('')}</div>`;}
- else{h+=S.build.anexo?`<p><b>Terreno dos fundos</b> já faz parte da loja.</p><p class="bnote">Coloque gôndolas e geladeiras nele pelo botão Itens.</p>`
-  :`<p><b>Terreno dos fundos</b>, ao lado do depósito: ${ANEXO.x1-ANEXO.x0+1} por ${ANEXO.y1-ANEXO.y0+1} pisos a mais de loja.</p><p class="bnote">${S.lvl<ANEXO.l?'Libera no nível '+ANEXO.l+'.':'Custa '+brl(ANEXO.p)+'.'}</p>${S.lvl>=ANEXO.l?`<button class="btn" data-b="anexo">Comprar o terreno</button>`:''}`;}
+  h+=`<p class="bnote"><b>${esc(c.n)}${it.sh?' · '+esc(SHELF[it.sh].n):''}</b>${BMOVE?' · toque no novo lugar':''}</p><div class="acts"><button data-b="move">${BMOVE?'Cancelar':'Mover'}</button>${c.k==='caixa'?'':'<button data-b="rot">Girar</button>'}<button class="r" data-b="del">Tirar +${brl(Math.round(c.p/2))}</button><button class="s" data-b="unsel">Fechar</button></div>`;}
+ else if(BTAB==='itens'){h+=`<div class="strip">${BCAT.filter(bcatOk).map(c=>`<button class="card ${BPICK===c.id?'on':''} ${S.money<c.p?'off':''}" data-b="pick:${c.id}"><img src="${thumb(c)}" alt=""><b>${esc(c.n)}</b><small>${brl(c.p)}</small></button>`).join('')}</div>`;
+  if(BPICK==='gond'){const opts=Object.keys(SHELF).filter(shOpen);h+=`<div class="chips">${opts.map(k=>`<button class="chip ${BSH===k?'on':''}" data-b="sh:${k}">${esc(SHELF[k].n)}</button>`).join('')}</div>`;}
+  h+=`<p class="bnote">${BPICK?'Toque no chão da loja para colocar.':'Escolha um item. Toque no que você já colocou para mover ou tirar.'}</p>`;}
+ else if(BTAB==='piso'){const cur=S.piso||'bege',cw=S.parede||'creme',cv2=S.viga||'madeira';const fc=k=>k==='bege'?'#e2cfab':PISOS[k][0];
+  h+=`<p class="bnote">Piso · ${brl(200)}</p><div class="chips">${Object.keys(PISON).map(k=>`<button class="sw ${cur===k?'on':''}" style="background:${fc(k)}" data-b="piso:${k}" aria-label="${PISON[k]}"></button>`).join('')}</div>`;
+  h+=`<p class="bnote">Paredes · ${brl(150)}</p><div class="chips">${Object.keys(PAREDEN).map(k=>`<button class="sw ${cw===k?'on':''}" style="background:${PAREDES[k]}" data-b="parede:${k}" aria-label="${PAREDEN[k]}"></button>`).join('')}</div>`;
+  h+=`<p class="bnote">Vigas da varanda · ${brl(150)}</p><div class="chips">${Object.keys(VIGAN).map(k=>`<button class="sw ${cv2===k?'on':''}" style="background:${VIGAS[k][1]}" data-b="viga:${k}" aria-label="${VIGAN[k]}"></button>`).join('')}</div>`;}
+ else if(isCar()){h+=`<div class="strip">${LOTS.filter(l=>l.p).map(l=>`<button class="card ${S.car.lots[l.id]||S.lvl<l.l?'off':''}" style="width:120px" data-b="lot:${l.id}"><b style="height:auto;margin:6px 0 4px">${esc(l.n)}</b><small>${S.car.lots[l.id]?'Já é seu':S.lvl<l.l?'Nível '+l.l:brl(l.p)}</small></button>`).join('')}</div><p class="bnote">Compre espaço para a loja crescer.</p>`;}
+ else{h+=S.build.anexo?`<p class="bnote"><b>Terreno dos fundos</b> já faz parte da loja.</p>`
+  :`<p class="bnote"><b>Terreno dos fundos</b>, ao lado do depósito. ${S.lvl<ANEXO.l?'Libera no nível '+ANEXO.l+'.':'Custa '+brl(ANEXO.p)+'.'}</p>${S.lvl>=ANEXO.l?`<div class="acts"><button data-b="anexo">Comprar o terreno</button></div>`:''}`;}
  bb.innerHTML=h;}
 $('buildBar').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const [a,v]=b.dataset.b.split(':');sfx('pop');S.build=S.build||{items:[]};
  if(a==='tab'){BTAB=v;BSEL=null;BPICK=null;}else if(a==='done'){toggleBuild(false);return;}
@@ -1520,7 +1547,7 @@ let LOTARM=null,LOTT=0;
 function buyLot(id){const l=LOTS.find(q=>q.id===id);if(!l||!isCar()||S.car.lots[id])return;if(S.lvl<l.l){toast(`${l.n} libera no nível ${l.l}.`,'');return;}
  if(LOTARM!==id||performance.now()-LOTT>4000){LOTARM=id;LOTT=performance.now();toast(`${l.n} por ${brl(l.p)}. Toque de novo para comprar.`,'');return;}
  if(S.money<l.p){toast('Dinheiro insuficiente.','bad');return;}LOTARM=null;S.money-=l.p;S.car.lots[id]=1;applyBuild();staff=fixedStaff();sfx('lvl');toast(`${l.n}: o espaço agora é seu!`,'good');hudSig='';save();renderBuild();}
-function toggleBuild(on){if(on&&!BUILD){S.bPrev=paused;paused=true;}else if(!on&&BUILD){paused=!!S.bPrev;}BUILD=on;BSEL=null;BPICK=null;BMOVE=false;document.body.classList.toggle('build',on);closeSheet();renderBuild();hudSig='';}
+function toggleBuild(on){if(on&&!BUILD){S.bPrev=paused;paused=true;}else if(!on&&BUILD){paused=!!S.bPrev;}BUILD=on;BSEL=null;BPICK=null;BMOVE=false;document.body.classList.toggle('build',on);closeSheet();renderBuild();hudSig='';fitCam();}
 $('bBuild').onclick=()=>{sfx('pop');toggleBuild(true);};
 addEventListener('storage',e=>{if(e.key===LAYKEY||e.key===LAYLIVE){applyBuild();staff=LIVE?staff:fixedStaff();}});
 
