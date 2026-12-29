@@ -289,7 +289,7 @@ const SHELF={mercearia:{n:'Cesta básica e arroz',p:14,max:16,col:['#e8a33d','#c
  biscoitos:{n:'Biscoitos',p:6,max:18,col:['#f5c518','#c0392b','#2f6fd6']},higiene:{n:'Higiene pessoal',p:13,max:14,col:['#ff8fb0','#7cc7f2','#ffffff']},
  refri:{n:'Sucos e refrigerantes',p:8,max:18,fr:1,col:['#d23c3c','#f28a1a','#2f7d32']},cerveja:{n:'Cervejas e chopps',p:7,max:24,fr:1,col:['#f2b134','#c9ced2','#b7262e']},
  congelados:{n:'Congelados',p:18,max:12,fr:1,col:['#ffffff','#3c7fd2','#f28a1a']},
- leite:{n:'Leite e café',p:9,max:18,col:['#ffffff','#7a3e1e','#3c7fd2']},conservas:{n:'Conservas',p:8,max:16,col:['#c0392b','#2f7d32','#f2b134']},doces:{n:'Chocolates e sobremesas',p:9,max:16,col:['#5b2a12','#ff8fb0','#f2b134']},
+ leite:{n:'Leite e café',p:9,max:18,col:['#ffffff','#7a3e1e','#3c7fd2']},conservas:{n:'Conservas',p:8,max:16,col:['#c0392b','#2f7d32','#f2b134']},paes:{n:'Pães embalados',p:9,max:16,col:['#e8c27a','#c0392b','#f5e6c8']},doces:{n:'Chocolates e sobremesas',p:9,max:16,col:['#5b2a12','#ff8fb0','#f2b134']},
  adega:{n:'Adega',p:35,max:12,col:['#6b1028','#2f4a1e','#e8d9b0']},racao:{n:'Ração',p:24,max:10,col:['#8b5a2b','#f2b134','#c0392b']},
  gelo:{n:'Gelo',p:10,max:10,fr:1,col:['#e6f6ff','#bfe6ff','#ffffff']}};
 // ================= setores por nível (a loja abre aos poucos)
@@ -396,13 +396,13 @@ obj({id:'mesa',k:'table',x:0,y:39,w:1,h:1,ht:24,lab:'Mesa dos pães'});
 obj({id:'maq',k:'maq',x:2,y:39,w:3,h:1,ht:40,st:'maq'});
 obj({id:'rotis',k:'rotis',x:9,y:36,w:4,h:1,ht:52,st:'rotis'}); // máquinas de frango logo depois da entrada, de frente para a rua
 // na frente das conservas, em sequência: estufa quente, parte gelada e parte seca (croqui de 29/12)
-obj({id:'g_con',k:'shelf',x:13,y:32,w:3,h:1,ht:46,sh:'conservas'});
+obj({id:'g_pao',k:'shelf',x:13,y:32,w:3,h:1,ht:52,sh:'paes'}); // estante preta da padaria com pães embalados, perto da fachada (foto de 29/12)
 obj({id:'equente',k:'counter',x:13,y:34,w:1,h:1,ht:30,ctr:'quente'});
 obj({id:'egelada',k:'counter',x:14,y:34,w:1,h:1,ht:30,ctr:'gelada'});
 obj({id:'eseca',k:'counter',x:15,y:34,w:1,h:1,ht:30,seca:1,lab:'Estufa seca: farofa, pães e salgados embalados'});
 obj({id:'senha',k:'senha',x:8,y:35,w:1,h:1,ht:44,lab:'Senha do assadão: o cliente pega aqui e espera ser chamado'}); // assados da churrasqueira: pega a senha na entrada
 obj({id:'pack',k:'pack',x:6,y:37,ht:24,lab:'Mesa de embalar os pedidos'});
-obj({id:'galoes',k:'galoes',x:16,y:33,w:2,h:1,ht:50,sh:'agua'});
+obj({id:'galoes',k:'galoes',x:14,y:30,w:2,h:1,ht:50,sh:'agua'});
 obj({id:'tambor',k:'tambor',x:2,y:40,ht:30,lab:'Tambor de defumar'});
 obj({id:'alum',k:'aluminio',x:5,y:39,w:1,h:1,ht:56,lab:'Máquina de reciclar latinha de alumínio'});
 obj({id:'balcao',k:'counter',x:6,y:32,w:1,h:5,ht:26,ctr:'assadao'});
@@ -419,10 +419,12 @@ obj({id:'vacou',k:'counter',x:13,y:27,w:1,h:3,ht:26,ctr:'acougue'});
 // frios, iogurtes, biscoitos, leite e café, chocolates, adega
 obj({id:'vfrios',k:'gfridge',x:13,y:20,w:3,h:1,ht:70,ctr:'frios',wi:1}); // fatiados no fim da câmara fria
 obj({id:'slicer',k:'slicer',x:12,y:30,w:1,h:1,ht:26,st:'slicer'}); // fatiador no açougue
-obj({id:'lat',k:'fridge',x:15,y:25,w:3,h:1,ht:52,sh:'laticinios'});
+obj({id:'lat',k:'fridge',x:13,y:24,w:3,h:1,ht:52,sh:'laticinios'});
 obj({id:'g_bis',k:'shelf',x:15,y:28,w:2,h:1,ht:46,sh:'biscoitos'});
-obj({id:'g_lei',k:'shelf',x:15,y:31,w:2,h:1,ht:46,sh:'leite'});
-obj({id:'g_doc',k:'shelf',x:20,y:31,w:2,h:1,ht:46,sh:'doces'});
+// corredor do café (foto de 29/12): a gôndola de café e leite termina na coluna da quitanda; do outro lado do corredor, as conservas
+obj({id:'g_lei',k:'shelf',x:18,y:22,w:1,h:5,ht:52,sh:'leite',spt:[[17,23],[17,24],[17,25],[17,26],[19,22],[19,23],[19,24],[19,25]]});
+obj({id:'g_con',k:'shelf',x:16,y:22,w:1,h:5,ht:52,sh:'conservas',sp:'e'});
+obj({id:'g_doc',k:'shelf',x:17,y:34,w:3,h:1,ht:52,sh:'doces',sp:'n',topb:1}); // atrás da mesa, junto da fachada: chocolates e doces, com destilados em cima (foto de 29/12)
 // adega: bloco fechado em volta da coluna (fotos da loja, 29/12)
 // como na loja (fotos de 29/12): um bloco de madeira escura que fecha a coluna, com uma prateleira em cada lado;
 // o cliente dá a volta: dois lados de vinho (nichos em X e grade amarela), um de prateleiras abertas e um de destilados
@@ -432,7 +434,7 @@ obj({id:'g_ade',k:'adegaq',x:23,y:26,w:3,h:3,ht:72,sh:'adega',lab:'Adega de vinh
 obj({id:'g3',k:'mesafrutas',x:17,y:31,w:3,h:1,ht:26,sh:'horti',lab:'Mesa das frutas',spt:[[17,32],[18,32],[19,32]]});
 // Quitanda do Juca em volta da coluna de azulejo (fotos de 29/12): móvel de pinus com toldo listrado e placa;
 // bananas e armarinho com limões na frente, ovos, cebola e batata-doce do lado; o biscoito vem logo em seguida
-obj({id:'quit',k:'quitanda',x:17,y:27,w:3,h:3,ht:60,sh:'horti',lab:'Quitanda do Juca',spt:[[17,26],[18,26],[19,26],[20,27],[20,28],[20,29],[17,30],[18,30],[19,30],[16,27],[16,29]]});
+obj({id:'quit',k:'quitanda',x:18,y:27,w:2,h:3,ht:60,sh:'horti',lab:'Quitanda do Juca',spt:[[19,26],[20,27],[20,28],[20,29],[18,30],[19,30],[17,27],[17,28],[17,29]]});
 // colunas da estrutura (os quadradinhos da planta)
 [[22,21],[17,22],[14,25],[24,27],[18,28],[14,31]].forEach(([x,y],i)=>i!==3&&i!==4&&obj({id:'col'+i,k:'coluna',x,y,ht:74,lab:'Coluna'}));
 obj({id:'g_gel',k:'chest',x:30,y:33,w:2,h:1,ht:26,sh:'gelo'}); // freezer de gelo fora da loja, na calçada
@@ -445,10 +447,10 @@ const CAIXAS=CXP.map(([x,y,d],i)=>{const o=obj({id:'cx'+i,k:'caixa',x,y,ht:22,ci
 [14,16].forEach((x,i)=>obj({id:'mf'+i,k:'patio',x,y:front(x)+1,ht:20,lab:'Mesas do frango'}));
 [21,23,25,27].forEach((x,i)=>obj({id:'ma'+i,k:'patio',x,y:front(x)+1,ht:20,lab:'Mesas ao ar livre'}));
 obj({id:'d_pl1',k:'plant',x:13,y:36,decor:'plantas'});obj({id:'d_pl2',k:'plant',x:16,y:35,decor:'plantas'});
-obj({id:'d_b1',k:'balloons',x:9,y:38,decor:'baloes'});obj({id:'d_b2',k:'balloons',x:19,y:34,decor:'baloes'});
+obj({id:'d_b1',k:'balloons',x:9,y:38,decor:'baloes'});obj({id:'d_b2',k:'balloons',x:22,y:35,decor:'baloes'});
 obj({id:'d_pc',k:'sign',x:11,y:38,decor:'placa'});obj({id:'d_tr',k:'tree',x:12,y:39,decor:'arvore'});
 {const SEC={rotis:1,pack:1,cx0:1,senha:1,grill:1,balcao:1,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
- bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_con:7,quit:7,eseca:5,cx3:7,cx4:7,g_ade2:8,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx1:7,cx2:7,
+ bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_pao:7,g_con:7,quit:7,eseca:5,cx3:7,cx4:7,g_ade2:8,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx1:7,cx2:7,
  g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_ade2:8,g_ade3:8,g_ade4:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
 const spotsOf=o=>o.spt?o.spt.map(t=>t.slice()):o.sp==='n'?Array.from({length:o.w},(_,i)=>[o.x+i,o.y-1]):(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);
@@ -752,7 +754,8 @@ function drawSeg(c,s,t){
   const cols=['#d33a2c','#9aa0a6','#f2f2f2'],fr=[['#f2b134','#2f7d32'],['#f28a1a'],['#c9d36b'],['#d23c3c'],['#9ccc3c'],['#e53935','#3c9a3c'],['#f6a623'],['#7a3e5a']];
   for(let k=0;k<3;k++){const u=.06+k*.31,b=cols[(k+xi)%3];poly(c,[P(x+u,y+.15,top),P(x+u+.27,y+.15,top),P(x+u+.27,y+.85,top+7),P(x+u,y+.85,top+7)],b);
    const f=fr[(xi*3+k)%fr.length];for(let q=0;q<4;q++){const p=P(x+u+.07+(q%2)*.13,y+.3+Math.floor(q/2)*.28,top+5+q);c.fillStyle=f[q%f.length];c.beginPath();c.arc(p[0],p[1],3.1,0,7);c.fill();}}
-  if(xi===1){const p=P(x+.5,y+.5,4);c.fillStyle='#2e7d32';c.beginPath();c.ellipse(p[0],p[1],10,6.5,0,0,7);c.fill();c.strokeStyle='#9ccc65';c.lineWidth=1.2;for(const d of [-5,0,5]){c.beginPath();c.moveTo(p[0]+d,p[1]-6);c.lineTo(p[0]+d,p[1]+6);c.stroke();}}
+  for(const u of [.18,.42,.66])for(const v of [.3,.62]){box3(c,x+u-.1,y+v-.12,.2,.24,0,9,'#cfe3f2');poly(c,[P(x+u-.08,y+v+.12,3),P(x+u+.08,y+v+.12,3),P(x+u+.08,y+v+.12,6),P(x+u-.08,y+v+.12,6)],'#3c7fd2');}
+  if(xi===1&&false){const p=P(x+.5,y+.5,4);c.fillStyle='#2e7d32';c.beginPath();c.ellipse(p[0],p[1],10,6.5,0,0,7);c.fill();c.strokeStyle='#9ccc65';c.lineWidth=1.2;for(const d of [-5,0,5]){c.beginPath();c.moveTo(p[0]+d,p[1]-6);c.lineTo(p[0]+d,p[1]+6);c.stroke();}}
   if(xi===o.w-1){box3(c,x+.82,y+.42,.12,.16,0,top+16,'#2f7d32');const p=P(x+.88,y+.5,top+14);c.fillStyle='#e8f3e8';c.fillRect(p[0]-5,p[1]-4,10,7);}
   return true;}
  case 'quitanda':{const pw='#c99a5a',pd='#a8773e',pl='#ddb57a',xi=x-o.x,yi=y-o.y,S_=yi===o.h-1,E_=xi===o.w-1;
