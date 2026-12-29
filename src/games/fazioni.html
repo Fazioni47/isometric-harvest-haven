@@ -280,13 +280,13 @@ const CAREER_GATES={STLV:{rotis:2,grill:2,maq:7,oven:5,fryer:5,stove:5,butcher:4
 const LEGACY_GATES={STLV:{...STLV},CTRLV:{...CTRLV},SHLV:{...SHLV},RECL:JSON.parse(JSON.stringify(RECL)),SECTORS:SECTORS.map(x=>({...x}))};
 // espaços que se compram (retângulos da planta); o que fica fora deles (varanda, calçada, rua) já é seu
 const LOTS=[{id:'inicial',n:'Lojinha',l:1,p:0,r:[[13,25,22,36]]},
- {id:'assadao',n:'Assadão e churrasqueira',l:2,p:1200,r:[[0,31,12,41]]},
- {id:'salao',n:'Salão da loja',l:3,p:2500,r:[[17,14,33,34],[23,25,33,36]]},
- {id:'acougue',n:'Açougue',l:4,p:4000,r:[[6,24,14,30]]},
- {id:'equipe',n:'Refeitório e escada',l:5,p:1500,r:[[0,20,12,23],[13,20,16,24]]},
- {id:'acougue2',n:'Mais espaço no açougue (câmaras frias)',l:6,p:3500,r:[[0,24,5,30]]},
- {id:'camara',n:'Câmara fria de estoque',l:7,p:5000,r:[[12,9,16,19]]},
- {id:'fundos',n:'Fundos: depósito, sanitários e ração',l:8,p:6000,r:[[17,0,33,13]]}];
+ {id:'assadao',n:'Assadão e churrasqueira',l:2,p:3000,r:[[0,31,12,41]]},
+ {id:'salao',n:'Salão da loja',l:3,p:6000,r:[[17,14,33,34],[23,25,33,36]]},
+ {id:'acougue',n:'Açougue',l:4,p:10000,r:[[6,24,14,30]]},
+ {id:'equipe',n:'Refeitório e escada',l:5,p:4000,r:[[0,20,12,23],[13,20,16,24]]},
+ {id:'acougue2',n:'Mais espaço no açougue (câmaras frias)',l:6,p:8000,r:[[0,24,5,30]]},
+ {id:'camara',n:'Câmara fria de estoque',l:7,p:12000,r:[[12,9,16,19]]},
+ {id:'fundos',n:'Fundos: depósito, sanitários e ração',l:8,p:15000,r:[[17,0,33,13]]}];
 const isCar=()=>!LIVE&&S&&S.car&&!S.car.legacy;
 const lotAt=(x,y)=>LOTS.find(l=>l.r.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d));
 const RETAIL={shelf:1,gfridge:1,fridge:1,banca:1,frutas:1,adega:1,galoes:1,chest:1,ponta:1};
@@ -313,8 +313,8 @@ const DECOR=[
 ];
 const WD=['Domingo','Segunda','Terça','Quarta','Quinta','Sexta','Sábado'];
 const closeAt=wd=>wd===0?840:wd===6?1200:1230;
-const XPT=[0,50,150,300,500,750,1050,1400,1800];
-const xpNeed=l=>XPT[l]||60*l*l+60*l;
+const XPT=[0,400,1200,2500,4500,7000,10000,14000,19000]; // mais tempo de jogo (29/12): nível 2 em cerca de 1 hora
+const xpNeed=l=>XPT[l]||300*l*l;
 const NAMES=['Dona Lurdes','Seu Arno','Dona Ivone','Seu Valdir','Dona Neusa','Seu Osni','Dona Marlene','Seu Ademir','Dona Rosane','Seu Hélio','Dona Cleusa','Seu Nilton'];
 
 // ================= objetos no mapa
