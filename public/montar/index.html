@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Montar a loja em 3D · Mercado Fazioni</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f3f1ec">
+<style>
+:root{color-scheme:light;--ink:#2b1d0e;--soft:#7a6650;--o:#f28a1a;--g:#1d8a3a;--p:#7c4dd8;--panel:rgba(255,250,240,.95);--line:#efe4cf}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe3a5;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+#top{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px;align-items:center;z-index:5;pointer-events:none;flex-wrap:wrap}
+#top>*{pointer-events:auto}
+.pill{background:var(--panel);border-radius:14px;padding:8px 12px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.pill small{display:block;font-weight:600;color:var(--soft);font-size:12px}
+.rb{background:var(--panel);border-radius:14px;min-height:42px;padding:0 12px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.rb.on{background:var(--p);color:#fff}
+#panel{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:3px solid #fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.15);padding:8px 10px calc(10px + env(safe-area-inset-bottom));z-index:5;max-height:46vh;overflow:auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.tab{background:var(--line);border-radius:12px;padding:9px 12px;font-weight:700;white-space:nowrap;min-height:42px}
+.tab.on{background:var(--o);color:#fff}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.btn{background:var(--g);color:#fff;border-radius:12px;padding:9px 12px;font-weight:700;min-height:42px}
+.btn.r{background:#d9452f}.btn.s{background:var(--line);color:var(--ink)}.btn.on{background:var(--p);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px;margin-top:6px}
+.it{background:#fff;border:2px solid var(--line);border-radius:12px;padding:7px 9px;text-align:left;font-size:13.5px;line-height:1.25}
+.it.on{border-color:var(--o);box-shadow:0 0 0 2px var(--o)}
+.it small{display:block;color:var(--soft)}
+.note{color:var(--soft);font-size:13px;margin:6px 2px 0}
+.sw{width:30px;height:30px;border-radius:9px;border:2px solid #fff;box-shadow:0 0 0 1px #ccc;display:inline-block;vertical-align:middle;margin-right:4px}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(43,29,14,.85);color:#fff;padding:8px 14px;border-radius:12px;font-weight:600;z-index:8;max-width:calc(100% - 24px);text-align:center;transition:opacity .3s}
+#toast.off{opacity:0;pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#f3f1ec;z-index:9;font-weight:700}
+</style>
+</head>
+<body>
+<div id="load">Montando a loja…</div>
+<canvas id="c" aria-label="Loja do Mercado Fazioni em 3D"></canvas>
+<div id="top">
+  <a class="rb" href="/fazioni" style="display:inline-flex;align-items:center;text-decoration:none;color:inherit">← Jogo</a>
+  <div class="pill">Montar a loja<small id="sub">Toque num item para mexer</small></div>
+  <span style="flex:1"></span>
+  <button class="rb" id="bUndo" aria-label="Desfazer">↶ Desfazer</button>
+  <button class="rb" id="bTopo" aria-label="Ver de cima">Ver de cima</button>
+</div>
+<div id="toast" class="off"></div>
+<div id="panel"></div>
+<script type="importmap">{"imports":{"three":"/maquetes/three/three.module.min.js","three/addons/":"/maquetes/three/addons/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+// Editor 3D da loja (29/12/2026, pedido do Guilherme): mexer na loja toda, como num jogo de casinha, até ficar
+// igual à de verdade. Começa pela planta que está no jogo; tudo fica salvo no próprio aparelho.
+const BASE={"W":34,"H":46,"floor":["","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cinza","cinza","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cinza","cinza","calcada","calcada","calcada","calcada","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cinza","cinza","calcada","calcada","calcada","calcada","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cinza","cinza","calcada","calcada","calcada","calcada","","","","","","","","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","calcada","calcada","calcada","calcada","","","","","","","","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","","","","","","azulejo","azulejo","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","","","","","azulejo","azulejo","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","","","","","azulejo","azulejo","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","","","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","frio","frio","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","frio","frio","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","frio","frio","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","cinza","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","cinza","cinza","cinza","branco","branco","branco","branco","branco","frio","frio","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","cinza","cinza","cinza","frio","frio","frio","branco","branco","frio","frio","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","cinza","cinza","cinza","frio","frio","frio","branco","branco","frio","frio","frio","frio","frio","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","cinza","cinza","cinza","frio","frio","frio","branco","branco","branco","branco","branco","branco","branco","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","cinza","cinza","cinza","frio","frio","frio","branco","branco","branco","branco","branco","branco","branco","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","cinza","cinza","cinza","frio","frio","frio","branco","branco","branco","branco","branco","branco","branco","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","cinza","cinza","cinza","frio","frio","frio","branco","branco","branco","branco","branco","branco","branco","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","cozinha","cozinha","cozinha","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","deck","deck","cozinha","cozinha","cozinha","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","deck","deck","deck","deck","deck","deck","cozinha","cozinha","cozinha","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","deck","deck","deck","deck","deck","deck","deck","calcada","calcada","cozinha","cozinha","cozinha","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","deck","deck","deck","deck","deck","deck","deck","calcada","calcada","calcada","calcada","asfalto","asfalto","cozinha","cozinha","cozinha","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","deck","deck","deck","deck","deck","deck","deck","deck","calcada","calcada","calcada","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","cozinha","cozinha","cozinha","bege","bege","bege","bege","bege","bege","bege","deck","deck","deck","deck","deck","deck","deck","deck","deck","deck","deck","calcada","calcada","calcada","calcada","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","cozinha","cozinha","cozinha","bege","bege","bege","bege","deck","deck","deck","deck","deck","deck","deck","deck","deck","deck","calcada","calcada","calcada","calcada","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","","","cozinha","cozinha","cozinha","bege","bege","deck","deck","deck","deck","deck","calcada","calcada","calcada","calcada","calcada","calcada","calcada","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","","","","","","","cozinha","cozinha","deck","deck","deck","deck","deck","calcada","calcada","calcada","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","","","","","","","","","","deck","deck","deck","deck","deck","calcada","calcada","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","","","","","","","","","","","","","","deck","deck","calcada","calcada","calcada","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","","","","","","","","","","","","","","","","","","calcada","calcada","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","","","","","","","","","","","","","","","","","","","","","","","","","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","asfalto","","","","","","","","","","","","","","","","","","","","","","","","","","","","asfalto","asfalto","asfalto","asfalto","asfalto","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","asfalto","asfalto","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","",""],"walls":[[22,1,22,2,"vidro"],[17,4,18,4,"int"],[18,4,19,4,"int"],[20,4,21,4,"int"],[21,4,22,4,"int"],[22,3,22,4,"vidro"],[22,4,22,5,"vidro"],[17,6,18,6,"int"],[18,6,19,6,"int"],[19,6,19,7,"int"],[19,7,19,8,"int"],[24,8,25,8,"ext"],[24,8,24,9,"ext"],[14,9,15,9,"ext"],[15,9,16,9,"ext"],[16,9,17,9,"ext"],[12,17,13,17,"ext"],[13,17,14,17,"ext"],[12,20,12,21,"int"],[12,21,12,22,"int"],[2,23,3,23,"int"],[4,23,5,23,"int"],[8,23,9,23,"int"],[9,23,10,23,"int"],[11,23,12,23,"int"],[12,22,12,23,"int"],[12,23,13,23,"int"],[3,24,4,24,"int"],[4,24,5,24,"int"],[6,24,7,24,"int"],[7,24,8,24,"int"],[9,24,10,24,"int"],[3,24,3,25,"int"],[4,25,5,25,"int"],[5,25,6,25,"int"],[6,25,6,26,"int"],[8,25,8,26,"int"],[13,25,13,26,"int"],[8,26,8,27,"int"],[8,27,9,27,"int"],[10,27,11,27,"int"],[11,27,12,27,"int"],[12,27,13,27,"int"],[13,26,13,27,"int"],[5,28,6,28,"int"],[6,27,6,28,"int"],[6,29,6,30,"int"],[2,31,3,31,"int"],[5,31,6,31,"int"],[6,30,6,31,"int"],[6,31,7,31,"vidro"],[7,31,8,31,"vidro"],[8,31,9,31,"vidro"],[9,31,10,31,"vidro"],[32,31,33,31,"vidro"],[28,32,29,32,"vidro"],[29,32,30,32,"vidro"],[30,32,31,32,"vidro"],[32,31,32,32,"vidro"],[34,31,34,32,"vidro"],[25,33,26,33,"vidro"],[26,33,27,33,"vidro"],[27,33,28,33,"vidro"],[28,32,28,33,"vidro"],[34,32,34,33,"vidro"],[21,34,22,34,"vidro"],[22,34,23,34,"vidro"],[23,34,24,34,"vidro"],[24,34,25,34,"vidro"],[25,33,25,34,"vidro"],[19,35,20,35,"vidro"],[20,35,21,35,"vidro"],[21,34,21,35,"vidro"],[10,36,11,36,"vidro"],[11,36,12,36,"vidro"],[12,36,13,36,"vidro"],[13,36,14,36,"vidro"],[14,36,15,36,"vidro"],[15,36,16,36,"vidro"],[16,36,17,36,"vidro"],[17,35,17,36,"vidro"],[7,37,8,37,"vidro"],[9,37,10,37,"vidro"],[10,36,10,37,"vidro"],[5,38,6,38,"vidro"],[6,38,7,38,"vidro"],[7,37,7,38,"vidro"],[2,39,3,39,"vidro"],[3,39,4,39,"vidro"],[5,38,5,39,"vidro"],[0,40,1,40,"vidro"],[2,39,2,40,"vidro"],[22.3,0,22.8,1,"ext"],[22.8,1,23.3,2,"ext"],[23.3,2,23.8,3,"ext"],[23.8,3,24.3,4,"ext"],[24.3,4,24.8,5,"ext"],[24.8,5,25.3,6,"ext"],[25.3,6,25.8,7,"ext"],[25.8,7,26.3,8,"ext"],[24.6,8,25.01,9,"ext"],[25.01,9,25.42,10,"ext"],[25.42,10,25.83,11,"ext"],[25.83,11,26.24,12,"ext"],[26.24,12,26.65,13,"ext"],[26.65,13,27.06,14,"ext"],[27.06,14,27.47,15,"ext"],[27.47,15,27.88,16,"ext"],[27.88,16,28.29,17,"ext"],[28.29,17,28.7,18,"ext"],[28.7,18,29.11,19,"ext"],[29.11,19,29.52,20,"ext"],[29.52,20,29.93,21,"ext"],[29.93,21,30.34,22,"ext"],[30.34,22,30.75,23,"ext"],[30.75,23,31.16,24,"ext"],[31.16,24,31.57,25,"ext"],[31.57,25,31.98,26,"ext"],[31.98,26,32.39,27,"ext"],[32.39,27,32.8,28,"ext"],[32.8,28,33.21,29,"ext"],[33.21,29,33.62,30,"ext"],[33.62,30,34.03,31,"ext"],[24.6,8,25.5,8,"ext"],[25.5,8,26.4,8,"ext"],[26.4,8,27.3,8,"ext"],[27.3,8,28.2,8,"ext"],[28.2,8,29.1,8,"ext"],[29.1,8,30,8,"ext"],[30,8,30,9,"ext"],[30,9,30,10,"ext"],[30,10,30,11,"ext"],[30,11,30,12,"ext"],[30,12,30,13,"ext"],[30,13,29.163,13,"ext"],[29.163,13,28.325,13,"ext"],[28.325,13,27.487,13,"ext"],[27.487,13,26.65,13,"ext"]],"items":[{"k":"elev","x":0,"y":20,"w":2,"h":3,"ht":78,"n":"Elevador"},{"k":"stairs","x":5,"y":20,"w":3,"h":3,"ht":40,"n":"Escada"},{"k":"table","x":9,"y":21,"w":2,"h":1,"ht":24,"n":"Refeitório dos funcionários"},{"k":"crates","x":17,"y":0,"w":3,"h":1,"ht":46},{"k":"crates","x":17,"y":1,"w":1,"h":2,"ht":46},{"k":"depgal","x":20,"y":1,"w":1,"h":1,"ht":30},{"k":"shelf","x":19,"y":5,"w":3,"h":1,"ht":40,"n":"Ração","sh":"racao"},{"k":"wc","x":17,"y":8,"w":2,"h":1,"ht":34,"n":"Sanitários"},{"k":"gfridge","x":17,"y":10,"w":1,"h":3,"ht":70,"n":"Congelados","sh":"congelados"},{"k":"crates","x":14,"y":10,"w":1,"h":3,"ht":46,"n":"Câmara fria: estoque dos congelados"},{"k":"crates","x":14,"y":14,"w":1,"h":3,"ht":46,"n":"Câmara fria: estoque de cervejas, refrigerantes e sucos"},{"k":"crates","x":13,"y":17,"w":1,"h":1,"ht":46,"n":"Câmara fria: estoque dos fatiados"},{"k":"gfridge","x":17,"y":13,"w":1,"h":4,"ht":70,"n":"Cervejas e chopps","sh":"cerveja"},{"k":"gfridge","x":17,"y":17,"w":1,"h":4,"ht":70,"n":"Sucos e refrigerantes","sh":"refri"},{"k":"gfridge","x":16,"y":20,"w":1,"h":1,"ht":70,"n":"Sucos e refrigerantes","sh":"refri"},{"k":"shelf","x":19,"y":9,"w":1,"h":14,"ht":46,"n":"Cesta básica e arroz","sh":"mercearia"},{"k":"shelf","x":20,"y":9,"w":1,"h":14,"ht":46,"n":"Limpeza","sh":"limpeza","mint":1},{"k":"shelf","x":24,"y":9,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":24,"y":10,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":24,"y":11,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":25,"y":12,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":25,"y":13,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":26,"y":14,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":26,"y":15,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":26,"y":16,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":27,"y":17,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":27,"y":18,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":28,"y":19,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":28,"y":20,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":28,"y":21,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":29,"y":22,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":29,"y":23,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":30,"y":24,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":30,"y":25,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"shelf","x":30,"y":26,"w":1,"h":1,"ht":46,"n":"Higiene pessoal","sh":"higiene","mint":1},{"k":"ponta","x":19,"y":23,"w":2,"h":1,"ht":50,"n":"Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária"},{"k":"kcab","x":0,"y":31,"w":1,"h":1,"ht":28,"n":"Bancada da cozinha"},{"k":"grill","x":3,"y":32,"w":1,"h":6,"ht":58,"n":"Churrasqueira"},{"k":"stove","x":0,"y":32,"w":2,"h":1,"ht":28,"n":"Cozinha"},{"k":"sink","x":0,"y":33,"w":1,"h":1,"ht":28,"n":"Pia"},{"k":"fryer","x":0,"y":34,"w":2,"h":1,"ht":28,"n":"Coxinhas"},{"k":"kcab","x":0,"y":35,"w":1,"h":1,"ht":28,"n":"Bancada de modelar coxinha"},{"k":"climatica","x":0,"y":36,"w":1,"h":1,"ht":70,"n":"Câmara climática do pão francês: 20 telas de 30 pães"},{"k":"oven","x":0,"y":37,"w":2,"h":1,"ht":44,"n":"Padaria"},{"k":"table","x":0,"y":39,"w":1,"h":1,"ht":24,"n":"Mesa dos pães"},{"k":"maq","x":2,"y":39,"w":3,"h":1,"ht":40,"n":"Assadão de carne"},{"k":"rotis","x":5,"y":38,"w":4,"h":1,"ht":52,"n":"Máquinas de frango"},{"k":"counter","x":8,"y":34,"w":1,"h":2,"ht":30,"n":"Estufa quente","ctr":"quente"},{"k":"counter","x":12,"y":32,"w":1,"h":2,"ht":30,"n":"Estufa gelada","ctr":"gelada"},{"k":"senha","x":10,"y":36,"w":1,"h":1,"ht":44,"n":"Senha do assadão: o cliente pega aqui e espera ser chamado"},{"k":"pack","x":6,"y":37,"w":1,"h":1,"ht":24,"n":"Mesa de embalar os pedidos"},{"k":"galoes","x":13,"y":35,"w":2,"h":1,"ht":50,"n":"Água em galão","sh":"agua"},{"k":"tambor","x":2,"y":40,"w":1,"h":1,"ht":30,"n":"Tambor de defumar"},{"k":"counter","x":6,"y":32,"w":1,"h":5,"ht":26,"n":"Balcão do assadão","ctr":"assadao"},{"k":"counter","x":9,"y":32,"w":3,"h":1,"ht":26,"n":"Vitrine da padaria","ctr":"padaria"},{"k":"butcher","x":7,"y":28,"w":2,"h":1,"ht":24,"n":"Açougue"},{"k":"rack","x":10,"y":24,"w":3,"h":1,"ht":52},{"k":"rack","x":3,"y":25,"w":1,"h":3,"ht":52,"n":"Câmara fria: prateleiras com caixas e espetos"},{"k":"trilho","x":3,"y":28,"w":2,"h":3,"ht":64,"n":"Câmara fria: trilho com ganchos para as peças inteiras"},{"k":"tanque","x":8,"y":24,"w":1,"h":1,"ht":30,"n":"Câmara fria: tanque de inox"},{"k":"serra","x":10,"y":28,"w":1,"h":1,"ht":56,"n":"Serra fita do açougue"},{"k":"inox","x":11,"y":30,"w":1,"h":1,"ht":28,"n":"Mesa de inox do açougue"},{"k":"balanca","x":13,"y":30,"w":1,"h":1,"ht":34,"n":"Balança do açougue"},{"k":"counter","x":13,"y":27,"w":1,"h":3,"ht":26,"n":"Vitrine do açougue","ctr":"acougue"},{"k":"gfridge","x":13,"y":20,"w":3,"h":1,"ht":70,"n":"Fatiados","ctr":"frios"},{"k":"slicer","x":12,"y":30,"w":1,"h":1,"ht":26,"n":"Frios"},{"k":"fridge","x":15,"y":25,"w":3,"h":1,"ht":52,"n":"Iogurtes e laticínios","sh":"laticinios"},{"k":"shelf","x":15,"y":28,"w":3,"h":1,"ht":46,"n":"Biscoitos","sh":"biscoitos"},{"k":"shelf","x":15,"y":31,"w":3,"h":1,"ht":46,"n":"Leite e café","sh":"leite"},{"k":"shelf","x":19,"y":25,"w":1,"h":4,"ht":46,"n":"Chocolates e sobremesas","sh":"doces"},{"k":"adega","x":22,"y":27,"w":2,"h":1,"ht":50,"n":"Adega","sh":"adega"},{"k":"banca","x":18,"y":32,"w":3,"h":1,"ht":20,"n":"Hortifrúti","sh":"horti"},{"k":"frutas","x":21,"y":33,"w":1,"h":1,"ht":22,"n":"Mesa das frutas"},{"k":"coluna","x":22,"y":21,"w":1,"h":1,"ht":74,"n":"Coluna"},{"k":"coluna","x":17,"y":22,"w":1,"h":1,"ht":74,"n":"Coluna"},{"k":"coluna","x":14,"y":25,"w":1,"h":1,"ht":74,"n":"Coluna"},{"k":"coluna","x":24,"y":27,"w":1,"h":1,"ht":74,"n":"Coluna"},{"k":"coluna","x":18,"y":28,"w":1,"h":1,"ht":74,"n":"Coluna"},{"k":"coluna","x":14,"y":31,"w":1,"h":1,"ht":74,"n":"Coluna"},{"k":"chest","x":30,"y":33,"w":2,"h":1,"ht":26,"n":"Gelo","sh":"gelo"},{"k":"cafe","x":30,"y":28,"w":1,"h":1,"ht":40,"n":"Máquina de café"},{"k":"caixa","x":23,"y":31,"w":1,"h":1,"ht":22},{"k":"caixa","x":26,"y":31,"w":1,"h":1,"ht":22},{"k":"caixa","x":29,"y":31,"w":1,"h":1,"ht":22},{"k":"patio","x":14,"y":37,"w":1,"h":1,"ht":20,"n":"Mesas do frango"},{"k":"patio","x":16,"y":37,"w":1,"h":1,"ht":20,"n":"Mesas do frango"},{"k":"patio","x":21,"y":35,"w":1,"h":1,"ht":20,"n":"Mesas ao ar livre"},{"k":"patio","x":23,"y":35,"w":1,"h":1,"ht":20,"n":"Mesas ao ar livre"},{"k":"patio","x":25,"y":34,"w":1,"h":1,"ht":20,"n":"Mesas ao ar livre"},{"k":"patio","x":27,"y":34,"w":1,"h":1,"ht":20,"n":"Mesas ao ar livre"},{"k":"plant","x":12,"y":35,"w":1,"h":1,"ht":20},{"k":"plant","x":16,"y":35,"w":1,"h":1,"ht":20},{"k":"balloons","x":9,"y":36,"w":1,"h":1,"ht":20},{"k":"balloons","x":19,"y":34,"w":1,"h":1,"ht":20},{"k":"sign","x":11,"y":35,"w":1,"h":1,"ht":20},{"k":"tree","x":10,"y":34,"w":1,"h":1,"ht":20}]};
+const SHCOL={"mercearia":["#e8a33d","#c0392b","#f3d36b"],"horti":["#e53935","#6cbf3c","#f6a623"],"limpeza":["#3c7fd2","#7cc7f2","#f2f2f2"],"laticinios":["#ffffff","#3c7fd2","#f7e27a"],"agua":["#5aa9e6"],"biscoitos":["#f5c518","#c0392b","#2f6fd6"],"higiene":["#ff8fb0","#7cc7f2","#ffffff"],"refri":["#d23c3c","#f28a1a","#2f7d32"],"cerveja":["#f2b134","#c9ced2","#b7262e"],"congelados":["#ffffff","#3c7fd2","#f28a1a"],"leite":["#ffffff","#7a3e1e","#3c7fd2"],"doces":["#5b2a12","#ff8fb0","#f2b134"],"adega":["#6b1028","#2f4a1e","#e8d9b0"],"racao":["#8b5a2b","#f2b134","#c0392b"],"gelo":["#e6f6ff","#bfe6ff","#ffffff"]};
+const KEY='fazioni-loja3d-v1';
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+let L;try{L=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+if(!L||!L.items)L=clone(BASE);
+L.items.forEach((it,i)=>{it.r=it.r||0;it.id=it.id||('i'+i+'_'+Math.random().toString(36).slice(2,6));});
+const undo=[];const snap=()=>{undo.push(JSON.stringify(L));if(undo.length>40)undo.shift();};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L));}catch(e){}};
+let tT=0;function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('off');clearTimeout(tT);tT=setTimeout(()=>t.classList.add('off'),2400);}
+
+// ---------- cena
+const cv=$('c');const R=new THREE.WebGLRenderer({canvas:cv,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#bfe3a5');scene.fog=new THREE.Fog('#bfe3a5',80,160);
+const cam=new THREE.PerspectiveCamera(45,1,.1,400);
+const ctl=new OrbitControls(cam,cv);ctl.enableDamping=true;ctl.maxPolarAngle=Math.PI*.47;ctl.minDistance=4;ctl.maxDistance=90;
+scene.add(new THREE.HemisphereLight('#ffffff','#8a7a5a',1.6));
+const sun=new THREE.DirectionalLight('#fff4e0',2.2);sun.position.set(30,50,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40,far:150});scene.add(sun);scene.add(sun.target);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(400,400),new THREE.MeshLambertMaterial({color:'#a9d68a'}));ground.rotation.x=-Math.PI/2;ground.position.y=-.02;ground.receiveShadow=true;scene.add(ground);
+const floorG=new THREE.Group(),wallG=new THREE.Group(),itemG=new THREE.Group(),helpG=new THREE.Group();scene.add(floorG,wallG,itemG,helpG);
+const M={};const mat=(c,o={})=>{const k=c+JSON.stringify(o);return M[k]||(M[k]=new THREE.MeshStandardMaterial({color:c,roughness:.75,metalness:0,...o}));};
+const BOX=new THREE.BoxGeometry(1,1,1),CYL=new THREE.CylinderGeometry(.5,.5,1,14),SPH=new THREE.SphereGeometry(.5,14,10);
+// x,z: centro; y: base
+function box(g,w,h,d,x,y,z,c,o){const m=new THREE.Mesh(BOX,typeof c==='string'?mat(c,o):c);m.scale.set(w,h,d);m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;g.add(m);return m;}
+function cyl(g,r,h,x,y,z,c){const m=new THREE.Mesh(CYL,mat(c));m.scale.set(r*2,h,r*2);m.position.set(x,y+h/2,z);m.castShadow=true;g.add(m);return m;}
+function sph(g,r,x,y,z,c){const m=new THREE.Mesh(SPH,mat(c));m.scale.setScalar(r*2);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;}
+const TX={};function stripes(cols,lit){const k=cols.join()+lit;if(TX[k])return TX[k];const c=document.createElement('canvas');c.width=128;c.height=32;const x=c.getContext('2d');
+ for(let i=0;i<8;i++){x.fillStyle=cols[i%cols.length];x.fillRect(i*16+1,4,13,26);x.fillStyle='rgba(255,255,255,.35)';x.fillRect(i*16+3,8,9,5);}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;return TX[k]=t;}
+const prodMat=(cols,lit)=>new THREE.MeshStandardMaterial({map:stripes(cols,lit),roughness:.6,emissive:lit?'#ffffff':'#000000',emissiveMap:lit?stripes(cols,lit):null,emissiveIntensity:lit?.35:0});
+
+// ---------- modelos (low-poly, desenhados no código). w e d: tamanho no chão; h: altura em metros
+const HM=v=>Math.max(.25,v*.038);
+const MODELS={
+ shelf(g,w,d,h,it){const cols=SHCOL[it.sh]||['#e8a33d','#c0392b','#f3d36b'];const mint=it.mint?'#7fd6b8':'#7fd6b8';const long=w>=d;
+  box(g,w*.98,h,d*.7,0,0,0,'#1f2124');const lv=5,pm=prodMat(cols);
+  for(let i=0;i<lv;i++){const y=.12+i*(h-.2)/lv;box(g,w*.99,.03,d*.74,0,y,0,mint);
+   const pr=box(g,long?w*.94:w*.8,(h-.2)/lv*.62,long?d*.8:d*.94,0,y+.03,0,pm);}
+  box(g,w*.99,.06,d*.72,0,h-.06,0,mint);},
+ gfridge(g,w,d,h,it){box(g,w,h,d,0,0,0,'#1d2023');const cols=SHCOL[it.sh]||['#f7d36b','#f2a7b0','#fff1c2'];
+  box(g,w*.92,h*.78,d*.92,0,.1,0,prodMat(cols,1));box(g,w*1.01,h*.8,d*1.01,0,.08,0,mat('#d9f0ff',{transparent:true,opacity:.28,roughness:.1}));
+  box(g,w,.12,d,0,h-.12,0,'#7fd0ff',{emissive:'#7fd0ff',emissiveIntensity:.5});},
+ fridge(g,w,d,h,it){box(g,w*.96,h,d*.9,0,0,0,'#eef2f4');box(g,w*.86,h*.75,d*.92,0,.15,0,prodMat(SHCOL[it.sh]||['#f7d36b','#7cc7f2','#ffffff'],1));},
+ counter(g,w,d,h,it){box(g,w*.96,h*.55,d*.96,0,0,0,'#b9c0c5',{metalness:.4,roughness:.4});box(g,w*.9,h*.45,d*.9,0,h*.55,0,mat('#e6f6ff',{transparent:true,opacity:.35,roughness:.05}));
+  box(g,w*.8,.06,d*.8,0,h*.6,0,prodMat(['#c46a2a','#e8b04a','#8a3a1a']));},
+ caixa(g,w,d,h){box(g,w*.95,h,d*.8,0,0,0,'#f28a1a');box(g,w*.95,.05,d*.85,0,h,0,'#2b2b2b');box(g,.25,.3,.05,0,h,-.2,'#222');box(g,.3,.2,.3,.2,h,.1,'#cfd4d8');},
+ rotis(g,w,d,h){for(let i=0;i<Math.max(1,Math.round(Math.max(w,d)));i++){const o=(i+.5)-Math.max(w,d)/2,x=w>=d?o:0,z=w>=d?0:o;
+  box(g,.9,h,.8,x,0,z,'#a9b1b7',{metalness:.5,roughness:.35});box(g,.7,h*.6,.82,x,h*.25,z,'#ffb347',{emissive:'#ff8a1a',emissiveIntensity:.6});}},
+ maq(g,w,d,h){MODELS.rotis(g,w,d,h);},
+ grill(g,w,d,h){box(g,w,h,d,0,0,0,'#2f5d46');box(g,w*.92,h*.45,d*1.01,0,h*.25,0,'#3a2a20');box(g,w*.85,.08,d*1.02,0,h*.3,0,'#ff5a1a',{emissive:'#ff3a0a',emissiveIntensity:.8});box(g,w*1.02,.2,d*1.02,0,h-.2,0,'#6d7a72');},
+ oven(g,w,d,h){box(g,w*.95,h,d*.9,0,0,0,'#8e979e',{metalness:.5,roughness:.35});box(g,w*.7,h*.4,d*.92,0,h*.35,0,'#2b2b2b');},
+ stove(g,w,d,h){box(g,w*.95,h,d*.9,0,0,0,'#c3ccd2',{metalness:.4});for(const [a,b] of [[-.2,-.2],[.2,.2],[-.2,.2],[.2,-.2]])cyl(g,.12,.03,a*w,h,b*d,'#222');},
+ fryer(g,w,d,h){MODELS.stove(g,w,d,h);box(g,w*.6,.05,d*.5,0,h,0,'#c9a24a');},
+ climatica(g,w,d,h){box(g,w*.95,h,d*.9,0,0,0,'#dfe5e9',{metalness:.3});box(g,w*.8,h*.7,d*.92,0,.2,0,prodMat(['#e9c48a','#d9a65a']));},
+ sink(g,w,d,h){box(g,w*.95,h,d*.9,0,0,0,'#cfd6da',{metalness:.5});box(g,w*.6,.04,d*.5,0,h,0,'#8a959b');},
+ kcab(g,w,d,h){box(g,w*.96,h,d*.9,0,0,0,'#ffffff');box(g,w*.98,.05,d*.94,0,h,0,'#1e1e1e');},
+ inox(g,w,d,h){box(g,w*.95,.05,d*.9,0,h-.05,0,'#cfd6da',{metalness:.6});for(const [a,b] of [[-1,-1],[1,1],[-1,1],[1,-1]])box(g,.05,h,.05,a*w*.42,0,b*d*.4,'#9aa3a8');},
+ table(g,w,d,h){box(g,w*.9,.06,d*.9,0,h-.06,0,'#c99a62');for(const [a,b] of [[-1,-1],[1,1],[-1,1],[1,-1]])box(g,.06,h-.06,.06,a*w*.38,0,b*d*.38,'#8a6236');},
+ pack(g,w,d,h){MODELS.table(g,w,d,h);box(g,.3,.2,.3,0,h,0,'#f5f0e6');},
+ butcher(g,w,d,h){box(g,w*.9,h,d*.85,0,0,0,'#a8743f');box(g,w*.92,.08,d*.88,0,h-.08,0,'#d9b98a');},
+ crates(g,w,d,h){for(let i=0;i<Math.round(w*d);i++){const x=(i%w)+.5-w/2,z=Math.floor(i/w)+.5-d/2;box(g,.08,h,.08,x-.4,0,z-.4,'#2b2b2b');box(g,.08,h,.08,x+.4,0,z+.4,'#2b2b2b');
+  for(let k=0;k<3;k++)box(g,.8,.22,.7,x,.1+k*h/3,z,k%2?'#c89a5a':'#b8874a');}},
+ rack(g,w,d,h){for(let i=0;i<4;i++)box(g,w*.92,.04,d*.85,0,.2+i*(h-.3)/3,0,'#c0c6ca',{metalness:.6});box(g,w*.8,.25,d*.7,0,.25,0,'#b53a2e');box(g,w*.8,.25,d*.7,0,.25+(h-.3)/3,0,'#c4473a');},
+ trilho(g,w,d,h){box(g,w,.06,.06,0,h,0,'#9aa3a8',{metalness:.6});for(let i=0;i<3;i++){box(g,.02,.3,.02,(i-1)*w*.3,h-.3,0,'#666');box(g,.3,.6,.22,(i-1)*w*.3,h-.95,0,'#a8323a');}},
+ tanque(g,w,d,h){box(g,w*.85,h,d*.85,0,0,0,'#cfd6da',{metalness:.6,roughness:.3});},
+ serra(g,w,d,h){box(g,w*.7,h*.45,d*.7,0,0,0,'#cfd6da',{metalness:.5});box(g,w*.4,h*.55,d*.3,0,h*.45,0,'#d9452f');},
+ balanca(g,w,d,h){box(g,w*.5,h*.3,d*.5,0,0,0,'#ffffff');box(g,w*.45,.05,d*.45,0,h*.3,0,'#cfd6da');},
+ slicer(g,w,d,h){box(g,w*.6,h*.4,d*.5,0,0,0,'#cfd6da',{metalness:.4});cyl(g,.18,.04,0,h*.5,0,'#9aa3a8');},
+ coluna(g,w,d,h){box(g,w*.6,h,d*.6,0,0,0,'#7fbfa8');},
+ wc(g,w,d,h){box(g,w*.96,h,d*.9,0,0,0,'#f2f2f0');box(g,.5,h*.8,.05,0,0,d*.46,'#6b4a2e');},
+ elev(g,w,d,h){box(g,w*.96,h,d*.96,0,0,0,'#9aa3a8',{metalness:.5});box(g,w*.5,h*.8,.05,0,0,d*.49,'#cfd6da',{metalness:.7});},
+ stairs(g,w,d,h){for(let i=0;i<8;i++)box(g,w*.96,(i+1)*h/8,d/8,0,0,-d/2+d/16+i*d/8,'#d8d2c6');},
+ banca(g,w,d,h,it){box(g,w*.96,h*.6,d*.9,0,0,0,'#a8743f');const fr=['#e64a3c','#f5a623','#7ac143','#ffd23f','#9b59b6'];for(let i=0;i<Math.round(w*4);i++)sph(g,.09,-w/2+.15+i*(w-.3)/(Math.round(w*4)-1||1),h*.65,(i%2?.12:-.12)*d,fr[i%fr.length]);},
+ frutas(g,w,d,h){MODELS.banca(g,w,d,h);},
+ adega(g,w,d,h){box(g,w*.96,h,d*.7,0,0,0,'#8a5a32');for(let i=0;i<4;i++)box(g,w*.9,h*.16,d*.72,0,.15+i*h*.22,0,prodMat(['#5a1a2a','#2e5a2a','#7a2a3a']));},
+ galoes(g,w,d,h){for(let i=0;i<Math.round(w*3);i++)cyl(g,.15,.45,-w/2+.2+i*.32,0,0,'#6fb4e8');},
+ depgal(g,w,d,h){MODELS.galoes(g,w,d,h);},
+ chest(g,w,d,h){box(g,w*.95,h,d*.85,0,0,0,'#f4f7f9');box(g,w*.9,.04,d*.8,0,h,0,mat('#cfeaff',{transparent:true,opacity:.6}));},
+ cafe(g,w,d,h){box(g,w*.6,h,d*.5,0,0,0,'#3a3a3e');box(g,w*.5,h*.25,.04,0,h*.6,d*.26,'#c9a24a');},
+ senha(g,w,d,h){cyl(g,.04,h*.75,0,0,0,'#8e979e');box(g,.3,.3,.2,0,h*.75,0,'#c4361f');},
+ ponta(g,w,d,h){box(g,w*.96,h,d*.7,0,0,0,'#e9edf0');for(let i=0;i<4;i++)box(g,w*.9,h*.16,d*.72,0,.1+i*h*.22,0,prodMat(['#2f6fd6','#c9a06a','#ffffff','#e0479e']));box(g,w*.98,.45,.08,0,h+.05,d*.2,'#ff5a1a',{emissive:'#ff5a1a',emissiveIntensity:.5});},
+ tambor(g,w,d,h){cyl(g,.35,h,0,0,0,'#3a3a3e');},
+ plant(g,w,d,h){cyl(g,.2,.35,0,0,0,'#c4703a');sph(g,.35,0,.65,0,'#4f9f5d');},
+ vaso(g,w,d,h){MODELS.plant(g,w,d,h);},
+ tree(g,w,d,h){cyl(g,.12,1.4,0,0,0,'#7a5232');sph(g,.8,0,1.9,0,'#3f8f4d');},
+ balloons(g,w,d,h){const c=['#1d8a3a','#f28a1a','#1d8a3a'];for(let i=0;i<3;i++){cyl(g,.01,1.6,(i-1)*.15,0,0,'#ffffff');sph(g,.18,(i-1)*.18,1.7+i%2*.15,0,c[i]);}},
+ sign(g,w,d,h){cyl(g,.05,1.8,0,0,0,'#666');box(g,.9,.5,.06,0,1.8,0,'#1d8a3a');},
+ patio(g,w,d,h){MODELS.table(g,.8,.8,.75);cyl(g,.03,1.9,0,0,0,'#888');const u=new THREE.Mesh(new THREE.ConeGeometry(.9,.4,10),mat('#f28a1a'));u.position.y=2;u.castShadow=true;g.add(u);},
+};
+const KN={shelf:'Gôndola',gfridge:'Câmara fria (portas de vidro)',fridge:'Geladeira',counter:'Balcão vitrine',caixa:'Caixa',rotis:'Máquina de frango',maq:'Máquina do assadão',grill:'Churrasqueira',oven:'Forno',stove:'Fogão',fryer:'Fritadeira',
+ climatica:'Câmara climática',sink:'Pia',kcab:'Bancada',inox:'Mesa de inox',table:'Mesa',pack:'Mesa de embalar',butcher:'Bancada do açougue',crates:'Estante de estoque',rack:'Prateleira da câmara',trilho:'Trilho de ganchos',tanque:'Tanque de inox',
+ serra:'Serra fita',balanca:'Balança',slicer:'Fatiador',coluna:'Coluna',wc:'Sanitário',elev:'Elevador',stairs:'Escada',banca:'Banca de frutas',frutas:'Mesa de frutas',adega:'Adega',galoes:'Galões de água',depgal:'Galões',chest:'Freezer horizontal',
+ cafe:'Máquina de café',senha:'Totem de senha',ponta:'Ponta de gôndola',tambor:'Tambor de defumar',plant:'Vaso de planta',vaso:'Vaso de planta',tree:'Árvore',balloons:'Balões',sign:'Placa',patio:'Mesa com guarda-sol'};
+// catálogo para comprar (tamanho padrão)
+const CAT=[['shelf',1,3,46],['shelf',3,1,46],['gfridge',1,3,70],['fridge',2,1,52],['counter',3,1,30],['caixa',1,1,22],['ponta',2,1,50],['banca',3,1,20],['adega',2,1,50],['chest',2,1,26],['galoes',2,1,50],
+ ['rotis',2,1,52],['maq',1,1,52],['grill',1,3,58],['oven',2,1,44],['stove',2,1,28],['fryer',2,1,28],['kcab',1,1,28],['sink',1,1,28],['inox',1,1,28],['table',1,1,24],['patio',1,1,20],['crates',2,1,46],['rack',1,2,52],
+ ['coluna',1,1,74],['plant',1,1,20],['tree',1,1,20],['balloons',1,1,20],['sign',1,1,20],['cafe',1,1,40],['balanca',1,1,34],['slicer',1,1,26],['senha',1,1,44],['wc',2,1,34],['stairs',3,3,40]];
+const SHKEYS=Object.keys(SHCOL);
+
+// ---------- montar a cena a partir de L
+const FLOORS={bege:['#e2cfab','#dac39c','Bege'],madeira:['#c99b68','#bf8f5b','Madeira'],cinza:['#d7d3cc','#cdc9c1','Cinza-claro'],cimento:['#c9c9c4','#bfbfba','Cimento queimado'],branco:['#f4f7f8','#e6ecee','Branco'],
+ azulejo:['#e9f1f4','#dde8ec','Azulejo'],frio:['#d6e8f3','#c7deec','Câmara fria'],cozinha:['#dcbd8f','#d2b182','Cozinha'],xadrez:['#f3f1ea','#3a3a3e','Xadrez'],deck:['#cdc5b6','#c4bbaa','Varanda'],calcada:['#d5d0c6','#c8c2b6','Calçada'],asfalto:['#585c62','#53575d','Rua'],verde:['#cfe8d5','#c2dfca','Verde-claro']};
+const WT={ext:{h:2.9,c:'#efe4cf',n:'Parede'},int:{h:2.4,c:'#f3ead8',n:'Divisória'},vidro:{h:2.6,c:'#cfeaff',n:'Vidro'},baixa:{h:1.1,c:'#efe4cf',n:'Mureta'}};
+function buildFloor(){floorG.clear();const by={};for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const f=L.floor[y*L.W+x];if(!f||!FLOORS[f])continue;const k=f+((x+y)&1);(by[k]=by[k]||[]).push([x,y]);}
+ const pg=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+ for(const k in by){const f=k.slice(0,-1),alt=+k.slice(-1);const m=new THREE.InstancedMesh(pg,mat(FLOORS[f][alt]),by[k].length);const o=new THREE.Object3D();
+  by[k].forEach(([x,y],i)=>{o.position.set(x+.5,.001,y+.5);o.updateMatrix();m.setMatrixAt(i,o.matrix);});m.receiveShadow=true;floorG.add(m);}
+ const gl=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(L.W,L.H).rotateX(-Math.PI/2)),new THREE.LineBasicMaterial({color:'#5d7a4a'}));gl.position.set(L.W/2,.01,L.H/2);floorG.add(gl);}
+function buildWalls(){wallG.clear();L.walls.forEach((w,i)=>{const [x1,y1,x2,y2,t]=w,T=WT[t]||WT.ext,len=Math.hypot(x2-x1,y2-y1);if(len<.01)return;
+ const g=new THREE.Group();g.position.set((x1+x2)/2,0,(y1+y2)/2);g.rotation.y=-Math.atan2(y2-y1,x2-x1);
+ if(t==='vidro'){box(g,len,T.h,.06,0,0,0,mat('#cfeaff',{transparent:true,opacity:.3,roughness:.05}));box(g,len,.25,.1,0,0,0,'#1d8a3a');box(g,len,.1,.1,0,T.h-.1,0,'#1d8a3a');}
+ else{box(g,len+.06,T.h,.14,0,0,0,T.c);if(t==='ext'){box(g,len+.07,.9,.15,0,0,0,'#1d8a3a');box(g,len+.07,.12,.15,0,.9,0,'#f28a1a');}}
+ g.traverse(m=>m.userData.wall=i);wallG.add(g);});}
+function dims(it){return it.r%2?[it.h,it.w]:[it.w,it.h];}
+function buildItem(it,i){const g=new THREE.Group();const h=HM(it.ht);(MODELS[it.k]||((g,w,d,h)=>box(g,w*.9,h,d*.9,0,0,0,'#c9b48f')))(g,it.w,it.h,h,it);
+ const [fw,fd]=dims(it);g.position.set(it.x+fw/2,0,it.y+fd/2);g.rotation.y=-it.r*Math.PI/2;g.traverse(m=>m.userData.item=i);return g;}
+function buildItems(){itemG.clear();L.items.forEach((it,i)=>itemG.add(buildItem(it,i)));drawSel();}
+function rebuild(){buildFloor();buildWalls();buildItems();}
+
+// ---------- câmera
+function fit(top){const c=new THREE.Vector3(L.W/2,0,L.H/2);ctl.target.copy(c);const a=cam.aspect||1;
+ if(top){const r=Math.max(L.H,L.W/a)*1.25;cam.position.set(c.x,r,c.z+.01);}else{const r=Math.max(L.W,L.H)*(a<1?.75/a:1);cam.position.set(c.x+r*.55,r*.7,c.z+r*.75);}ctl.update();}
+let topo=false;$('bTopo').onclick=()=>{topo=!topo;$('bTopo').classList.toggle('on',topo);$('bTopo').textContent=topo?'Ver em 3D':'Ver de cima';fit(topo);};
+function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}addEventListener('resize',resize);
+
+// ---------- modos e painel
+let MODE='mexer',SEL=-1,PICK=null,PSH=SHKEYS[0],FMAT='madeira',WTYPE='ext',ERASE=false;
+const selBox=new THREE.Box3Helper(new THREE.Box3(),'#7c4dd8');helpG.add(selBox);selBox.visible=false;
+function drawSel(){if(SEL<0||!L.items[SEL]){selBox.visible=false;return;}const it=L.items[SEL],[fw,fd]=dims(it);selBox.box.set(new THREE.Vector3(it.x,0,it.y),new THREE.Vector3(it.x+fw,HM(it.ht)+.1,it.y+fd));selBox.visible=true;}
+const nm=it=>it.n||KN[it.k]||it.k;
+function panel(){const p=$('panel');const tabs=[['mexer','Mexer'],['comprar','Comprar'],['paredes','Paredes'],['piso','Piso'],['terreno','Terreno']];
+ let h=`<div class="tabs">${tabs.map(([k,n])=>`<button class="tab ${MODE===k?'on':''}" data-a="mode:${k}">${n}</button>`).join('')}</div>`;
+ if(MODE==='mexer'){if(SEL>=0){const it=L.items[SEL];h+=`<div><b>${esc(nm(it))}</b> <span class="note">${dims(it).join(' × ')} m</span></div><div class="row"><button class="btn s" data-a="rot">Girar</button><button class="btn s" data-a="dup">Duplicar</button><button class="btn s" data-a="hup">Mais alto</button><button class="btn s" data-a="hdn">Mais baixo</button><button class="btn r" data-a="del">Apagar</button><button class="btn s" data-a="unsel">Pronto</button></div><p class="note">Arraste o item para mover. Gire a câmera com um dedo fora do item e aproxime com dois.</p>`;}
+  else h+=`<p class="note">Toque em qualquer coisa da loja, inclusive o que veio na planta, para mover, girar, duplicar ou apagar.</p>`;}
+ else if(MODE==='comprar'){h+=`<div class="grid">${CAT.map(([k,w,d],i)=>`<button class="it ${PICK===i?'on':''}" data-a="pick:${i}"><b>${KN[k]}</b><small>${w} × ${d} m</small></button>`).join('')}</div>`;
+  if(PICK!=null&&CAT[PICK][0]==='shelf'||PICK!=null&&CAT[PICK][0]==='gfridge')h+=`<p class="note">Setor:</p><div class="row">${SHKEYS.map(k=>`<button class="btn ${PSH===k?'on':'s'}" data-a="psh:${k}">${k}</button>`).join('')}</div>`;
+  h+=`<p class="note">${PICK!=null?'Toque no chão para colocar. Toque de novo para colocar outro.':'Escolha um item.'}</p>`;}
+ else if(MODE==='paredes'){h+=`<div class="row">${Object.entries(WT).map(([k,v])=>`<button class="btn ${!ERASE&&WTYPE===k?'on':'s'}" data-a="wt:${k}">${v.n}</button>`).join('')}<button class="btn ${ERASE?'r':'s'}" data-a="erase">Apagar parede</button></div>
+  <p class="note">${ERASE?'Toque numa parede para apagar.':'Arraste no chão, de um canto a outro, para levantar a parede. Pode ser na diagonal.'}</p>`;}
+ else if(MODE==='piso'){h+=`<div class="row">${Object.entries(FLOORS).map(([k,v])=>`<button class="btn ${FMAT===k?'on':'s'}" data-a="fm:${k}"><span class="sw" style="background:${v[0]}"></span>${v[2]}</button>`).join('')}<button class="btn ${FMAT===''?'on':'s'}" data-a="fm:">Grama (tirar piso)</button></div><p class="note">Arraste o dedo no chão para pintar.</p>`;}
+ else{h+=`<p><b>Terreno: ${L.W} × ${L.H} m</b></p><div class="row"><span class="note">Largura</span><button class="btn s" data-a="t:w-">−</button><button class="btn s" data-a="t:w+">+</button><span class="note">Profundidade</span><button class="btn s" data-a="t:h-">−</button><button class="btn s" data-a="t:h+">+</button></div>
+  <div class="row"><span class="note">Aumentar do outro lado</span><button class="btn s" data-a="t:l+">+ à esquerda</button><button class="btn s" data-a="t:u+">+ no fundo</button></div>
+  <div class="row"><button class="btn r" data-a="reset">Voltar à planta original</button></div><p class="note">Cada quadrado do chão vale 1 metro.</p>`;}
+ p.innerHTML=h;$('sub').textContent={mexer:'Toque num item para mexer',comprar:'Escolha e toque no chão',paredes:'Arraste para fazer parede',piso:'Arraste para pintar o piso',terreno:'Tamanho do terreno'}[MODE];}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function resizeT(dw,dh,sx,sy){snap();const nw=L.W+dw,nh=L.H+dh;if(nw<6||nh<6||nw>80||nh>80){undo.pop();toast('Esse é o limite do terreno.');return;}
+ const nf=new Array(nw*nh).fill('');for(let y=0;y<L.H;y++)for(let x=0;x<L.W;x++){const X=x+sx,Y=y+sy;if(X>=0&&Y>=0&&X<nw&&Y<nh)nf[Y*nw+X]=L.floor[y*L.W+x];}
+ L.W=nw;L.H=nh;L.floor=nf;if(sx||sy){for(const it of L.items){it.x+=sx;it.y+=sy;}for(const w of L.walls){w[0]+=sx;w[2]+=sx;w[1]+=sy;w[3]+=sy;}}
+ L.items=L.items.filter(it=>{const [fw,fd]=dims(it);return it.x>=0&&it.y>=0&&it.x+fw<=nw&&it.y+fd<=nh;});SEL=-1;save();rebuild();}
+$('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,v]=b.dataset.a.split(':');
+ if(a==='mode'){MODE=v;SEL=-1;PICK=null;ERASE=false;drawSel();grid.visible=MODE!=='mexer';}
+ else if(a==='pick')PICK=+v;else if(a==='psh')PSH=v;else if(a==='wt'){WTYPE=v;ERASE=false;}else if(a==='erase')ERASE=!ERASE;else if(a==='fm')FMAT=v;
+ else if(a==='unsel'){SEL=-1;drawSel();}
+ else if(SEL>=0&&['rot','dup','del','hup','hdn'].includes(a)){snap();const it=L.items[SEL];
+  if(a==='rot'){it.r=(it.r+1)%4;}else if(a==='del'){L.items.splice(SEL,1);SEL=-1;}else if(a==='dup'){const n={...clone(it),id:'n'+Date.now()};n.x=Math.min(L.W-1,it.x+1);n.y=Math.min(L.H-1,it.y+1);L.items.push(n);SEL=L.items.length-1;}
+  else if(a==='hup')it.ht=Math.min(110,it.ht+5);else if(a==='hdn')it.ht=Math.max(8,it.ht-5);save();buildItems();}
+ else if(a==='t'){const m={'w+':[1,0,0,0],'w-':[-1,0,0,0],'h+':[0,1,0,0],'h-':[0,-1,0,0],'l+':[1,0,1,0],'u+':[0,1,0,1]}[v];resizeT(...m);}
+ else if(a==='reset'){if(confirm('Voltar a loja para a planta original? O que você mudou aqui se perde.')){snap();L=clone(BASE);L.items.forEach((it,i)=>{it.r=0;it.id='i'+i;});SEL=-1;save();rebuild();fit(topo);}}
+ panel();});
+$('bUndo').onclick=()=>{const s=undo.pop();if(!s){toast('Nada para desfazer.');return;}L=JSON.parse(s);SEL=-1;save();rebuild();panel();};
+const grid=new THREE.GridHelper(200,200,'#8a7a5a','#b8a888');grid.position.set(0,.015,0);grid.material.transparent=true;grid.material.opacity=.35;helpG.add(grid);grid.visible=false;
+
+// ---------- toque
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),0);
+function at(e){const r=cv.getBoundingClientRect();ndc.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ndc,cam);}
+function groundPt(e){at(e);const p=new THREE.Vector3();return ray.ray.intersectPlane(plane,p)?p:null;}
+function hitItem(e){at(e);const h=ray.intersectObjects(itemG.children,true)[0];return h?h.object.userData.item:-1;}
+function hitWall(e){at(e);const h=ray.intersectObjects(wallG.children,true)[0];return h?h.object.userData.wall:-1;}
+let drag=null,pts=0;const wallPrev=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:'#7c4dd8',linewidth:3}));helpG.add(wallPrev);wallPrev.visible=false;
+const free=(x,y,w,d,ign)=>x>=0&&y>=0&&x+w<=L.W&&y+d<=L.H;
+cv.addEventListener('pointerdown',e=>{pts++;if(pts>1){drag=null;ctl.enabled=true;return;}
+ if(MODE==='mexer'){const i=hitItem(e);if(i>=0&&i===SEL){const p=groundPt(e),it=L.items[SEL];drag={k:'move',ox:p.x-it.x,oy:p.z-it.y,moved:false};snap();ctl.enabled=false;}
+  else drag={k:'tap',x:e.clientX,y:e.clientY,i};}
+ else if(MODE==='comprar'||MODE==='paredes'&&ERASE)drag={k:'tap',x:e.clientX,y:e.clientY};
+ else if(MODE==='paredes'){const p=groundPt(e);if(!p)return;const a=[Math.round(p.x),Math.round(p.z)];drag={k:'wall',a,b:a};ctl.enabled=false;}
+ else if(MODE==='piso'){snap();drag={k:'paint'};ctl.enabled=false;paint(e);}
+},{capture:true});
+function paint(e){const p=groundPt(e);if(!p)return;const x=Math.floor(p.x),y=Math.floor(p.z);if(x<0||y<0||x>=L.W||y>=L.H)return;if(L.floor[y*L.W+x]===FMAT)return;L.floor[y*L.W+x]=FMAT;buildFloor();}
+cv.addEventListener('pointermove',e=>{if(!drag)return;
+ if(drag.k==='move'){const p=groundPt(e);if(!p)return;const it=L.items[SEL],[fw,fd]=dims(it);const nx=Math.round(p.x-drag.ox),ny=Math.round(p.z-drag.oy);
+  if((nx!==it.x||ny!==it.y)&&free(nx,ny,fw,fd)){it.x=nx;it.y=ny;drag.moved=true;const g=itemG.children[SEL];g.position.set(nx+fw/2,0,ny+fd/2);drawSel();}}
+ else if(drag.k==='wall'){const p=groundPt(e);if(!p)return;drag.b=[Math.round(p.x),Math.round(p.z)];wallPrev.geometry.setFromPoints([new THREE.Vector3(drag.a[0],.05,drag.a[1]),new THREE.Vector3(drag.b[0],.05,drag.b[1])]);wallPrev.visible=true;}
+ else if(drag.k==='paint')paint(e);});
+function up(e){pts=Math.max(0,pts-1);const d=drag;drag=null;ctl.enabled=true;wallPrev.visible=false;if(!d)return;
+ if(d.k==='move'){if(d.moved)save();else undo.pop();}
+ else if(d.k==='wall'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>=1){snap();L.walls.push([d.a[0],d.a[1],d.b[0],d.b[1],WTYPE]);save();buildWalls();}}
+ else if(d.k==='paint')save();
+ else if(d.k==='tap'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<8){
+  if(MODE==='mexer'){SEL=d.i;drawSel();panel();}
+  else if(MODE==='paredes'){const w=hitWall(e);if(w>=0){snap();L.walls.splice(w,1);save();buildWalls();}}
+  else if(MODE==='comprar'&&PICK!=null){const p=groundPt(e);if(!p)return;const [k,w,dd,ht]=CAT[PICK];const x=Math.floor(p.x-w/2+.5),y=Math.floor(p.z-dd/2+.5);
+   if(!free(x,y,w,dd)){toast('Fora do terreno. Aumente o terreno na aba Terreno.');return;}snap();const it={k,x,y,w,h:dd,ht,r:0,id:'n'+Date.now()};if(k==='shelf'||k==='gfridge')it.sh=PSH;
+   L.items.push(it);save();itemG.add(buildItem(it,L.items.length-1));toast(KN[k]+' colocado.');}}}
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+
+// ---------- começar
+resize();rebuild();fit(false);panel();$('load').hidden=true;
+(function loop(){requestAnimationFrame(loop);ctl.update();R.render(scene,cam);})();
+window.__l3d={get L(){return L;}};
+</script>
+</body>
+</html>
