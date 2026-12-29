@@ -658,7 +658,12 @@ function buildWalls(){WALLS.length=0;
 function drawWall(c,w,t){
  const a=P(w.x1,w.y1),b=P(w.x2,w.y2);
  // Ao vivo com a loja fechada: portas de aço baixadas na fachada
- if(LIVE&&!LV.open&&(w.type==='facade'||w.type==='doorframe')){const h=36;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'#8e979e');
+ // porta pantográfica: no Ao vivo abre às 6h e fecha no horário da loja; fora dele fica como foi montada
+ if(w.gate){const fe=LIVE?!LV.open:w.gf==='f';const h=36;
+  for(const [x,y] of [[w.x1,w.y1],[w.x2,w.y2]]){const p=P(x,y),q=P(x,y,h);c.lineWidth=2;c.strokeStyle='#3d4247';c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}
+  if(fe){poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'#8e979e');c.lineWidth=1;c.strokeStyle='rgba(60,66,72,.55)';for(let z=4;z<h;z+=4){const p=P(w.x1,w.y1,z),q=P(w.x2,w.y2,z);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}}
+  poly(c,[P(w.x1,w.y1,h-(fe?0:5)),P(w.x2,w.y2,h-(fe?0:5)),P(w.x2,w.y2,h+5),P(w.x1,w.y1,h+5)],'#3d4247');return;}
+ if(LIVE&&!LV.open&&!HASGATE&&(w.type==='facade'||w.type==='doorframe')){const h=36;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'#8e979e');
   c.lineWidth=1;c.strokeStyle='rgba(60,66,72,.55)';for(let z=4;z<h;z+=4){const p=P(w.x1,w.y1,z),q=P(w.x2,w.y2,z);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}
   poly(c,[P(w.x1,w.y1,h),P(w.x2,w.y2,h),P(w.x2,w.y2,h+5),P(w.x1,w.y1,h+5)],'#3d4247');return;}
  if(w.type==='room'&&w.glass){const h=40;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'rgba(225,240,248,.35)');poly(c,[a,b,P(w.x2,w.y2,6),P(w.x1,w.y1,6)],'#e9eef1');c.lineWidth=2.5;c.strokeStyle='#dfe5e9';c.beginPath();const p=P(w.x1,w.y1,h),q=P(w.x2,w.y2,h),p0=P(w.x1,w.y1),q0=P(w.x2,w.y2);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.moveTo(p0[0],p0[1]);c.lineTo(p[0],p[1]);c.stroke();return;}
@@ -1561,7 +1566,14 @@ let FOVR=null;
 function loadLay(){try{if(!localStorage.getItem(LAYKEY)&&localStorage.getItem('fazioni-loja3d-v1')){localStorage.setItem(LAYKEY,localStorage.getItem('fazioni-loja3d-v1'));localStorage.removeItem('fazioni-loja3d-v1');}
  const j=localStorage.getItem(LIVE?LAYLIVE:LAYKEY);LAY=j?JSON.parse(j):null;}catch(e){LAY=null;}if(LAY&&(!LAY.items||!LAY.floor))LAY=null;
  // a carreira só usa montagens da planta antiga; a loja completa e o Ao vivo usam a estrutura nova (a montada no 3D ou a da planta baixa)
- if(FRM){if(!LAY||!LAY.fr)LAY=JSON.parse(JSON.stringify(REALBASE));}else if(LAY&&LAY.fr)LAY=null;}
+ if(FRM){if(!LAY||!LAY.fr)LAY=JSON.parse(JSON.stringify(REALBASE));}else if(LAY&&LAY.fr)LAY=null;
+ if(FRM&&LAY)fixLay(LAY);}
+// loja montada no 3D: portas pantográficas viram a grade da frente; caixas e estufas novos assumem o lugar dos da planta; o que o jogo precisa e foi tirado volta da planta
+function fixLay(L){L.items=L.items.filter(it=>{if(it.k!=='pantog')return true;const r=it.r||0,a=((r*90+(it.a||0))%360)*Math.PI/180,[fw,fd]=r%2?[it.h,it.w]:[it.w,it.h],cx=it.x+fw/2,cy=it.y+fd/2,hl=it.w/2,dx=Math.cos(a)*hl,dy=Math.sin(a)*hl;
+  L.walls.push([cx-dx,cy-dy,cx+dx,cy+dy,'grade','real',it.fech?'f':'']);return false;});
+ const has=new Set(L.items.filter(i=>i.gid).map(i=>i.gid));const real=REALBASE.items.filter(i=>i.gid);
+ for(const it of L.items){if(it.gid||!it.adopt)continue;const g=it.adopt==='caixa'?(real.find(q=>q.k==='caixa'&&!has.has(q.gid))||{}).gid:it.adopt;if(g&&!has.has(g)&&real.some(q=>q.gid===g)){it.gid=g;has.add(g);}}
+ for(const q of real){if(has.has(q.gid))continue;const o=OBJS.find(x=>x.id===q.gid&&!x.cust);if(o&&(o.st||o.ctr||o.k==='caixa'||o.k==='senha'||o.k==='wc')){L.items.push(JSON.parse(JSON.stringify(q)));has.add(q.gid);}}}
 // loja de comparação: a que o mestre salvou no banco (quando a tabela existir), guardada no aparelho
 const FZSB=window.__FZ_SB||null;
 async function fetchLiveLay(){if(!FZSB||!FZSB.url)return;try{const r=await fetch(FZSB.url+'/rest/v1/shared_layouts?name=eq.aovivo&select=data',{headers:{apikey:FZSB.key,Authorization:'Bearer '+FZSB.key}});if(!r.ok)return;
@@ -1624,10 +1636,11 @@ function applyLay(){
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(X([x+.5,y+.5],[x+1.5,y+.5],a,b))BLK.add(ek(x,y,x+1,y));if(X([x+.5,y+.5],[x+.5,y+1.5],a,b))BLK.add(ek(x,y,x,y+1));}}
  LAYWALL=true;
 }
-function layWalls(){const ox=LAY.ox||0,oy=LAY.oy||0;WALLS.length=0;
+let HASGATE=false;
+function layWalls(){const ox=LAY.ox||0,oy=LAY.oy||0;WALLS.length=0;HASGATE=false;
  for(const w of LAY.walls){if(w[4]==='porta'||w[4]==='portam'||w[4]==='portab')continue;const x1=w[0]-ox,y1=w[1]-oy,x2=w[2]-ox,y2=w[3]-oy,ot=w[5]||'';const len=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(len));
-  const type=FRM&&w[4]==='grade'?'facade':FRM&&w[4]==='ext'&&Math.abs(y1-FRY)<.05&&Math.abs(y2-FRY)<.05?'facade':FRM&&w[4]==='ext'?'solid':FRM&&w[4]==='int'?'room':ot.startsWith('solid')?'solid':ot.startsWith('facade')?'facade':ot.startsWith('room')?'room':w[4]==='ext'?'solid':'room';const glass=ot==='roomg'||(!ot&&w[4]==='vidro');
-  for(let k=0;k<n;k++){const ax=x1+(x2-x1)*k/n,ay=y1+(y2-y1)*k/n,bx=x1+(x2-x1)*(k+1)/n,by=y1+(y2-y1)*(k+1)/n;WALLS.push({x1:ax,y1:ay,x2:bx,y2:by,key:(ax+bx)/2+(ay+by)/2,type,glass});}}
+  const gate=FRM&&w[4]==='grade';if(gate)HASGATE=true;const type=gate?'facade':FRM&&w[4]==='ext'&&Math.abs(y1-FRY)<.05&&Math.abs(y2-FRY)<.05?'facade':FRM&&w[4]==='ext'?'solid':FRM&&w[4]==='int'?'room':ot.startsWith('solid')?'solid':ot.startsWith('facade')?'facade':ot.startsWith('room')?'room':w[4]==='ext'?'solid':'room';const glass=ot==='roomg'||(!ot&&w[4]==='vidro');
+  for(let k=0;k<n;k++){const ax=x1+(x2-x1)*k/n,ay=y1+(y2-y1)*k/n,bx=x1+(x2-x1)*(k+1)/n,by=y1+(y2-y1)*(k+1)/n;WALLS.push({x1:ax,y1:ay,x2:bx,y2:by,key:(ax+bx)/2+(ay+by)/2,type,glass,gate,gf:w[6]||''});}}
  for(const d of FRONTDOORS){const [x,y]=d;if(zoneAt(x,y)!=='void')WALLS.push({x1:x,y1:y+1,x2:x+1,y2:y+1,key:x+y+1.5,type:'doorframe'});}}
 function setFrontDoors(real){for(const [x,y] of FRONTDOORS)DOORS.delete(ek(x,y,x,y+1));FRONTDOORS.length=0;for(const x of real?FDR():FD_GAME)FRONTDOORS.push([x,front(x)-1]);for(const [x,y] of FRONTDOORS)DOORS.add(ek(x,y,x,y+1));}
 function applyBuild(){if(!Z0)Z0=Z.slice();FRM=LIVE||!isCar();setFrontDoors(LIVE||!isCar());for(let i=OBJS.length-1;i>=0;i--)if(OBJS[i].cust)OBJS.splice(i,1);
