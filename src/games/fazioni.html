@@ -124,7 +124,7 @@ body.live #hud .pill:not(.clock),body.live #bPause,body.live #bSpeed,body.live #
   <div class="pill"><span class="coin">R$</span><b id="money">R$ 0</b></div>
   <div class="pill"><span id="lvl" class="lvbadge">1</span><div class="xp" title="Experiência"><i id="xpbar"></i></div></div>
   <div class="pill clock"><b id="clock">06:00</b><small id="day">Segunda · dia 1</small></div>
-  <div class="pill" title="Fama da loja"><span id="stars"></span></div>
+  <div class="pill" title="Popularidade da loja (0 a 100)"><span id="stars"></span></div>
   <button id="bPause" class="ibtn" aria-label="Pausar">II</button>
   <button id="bSpeed" class="ibtn" aria-label="Velocidade">1x</button>
   <button id="bSound" class="ibtn" aria-label="Som">♪</button>
@@ -208,6 +208,15 @@ const ITEMS={
  linguica:{n:'Linguiça toscana',p:26,c:'acougue'},alcatra:{n:'Alcatra',p:49,c:'acougue'},picanha:{n:'Picanha',p:79,c:'acougue'},
  presunto:{n:'Presunto fatiado',p:12,c:'frios'},queijo:{n:'Queijo fatiado',p:15,c:'frios'}
 };
+// ================= economia (29/12, guia estilo Café Mania que o Guilherme mandou)
+// Tempo em minutos de verdade. Lucro por lote segue 14·t^0,65: quem joga ativo ganha mais por hora com
+// receitas curtas; receitas longas rendem lotes grandes com menos cliques. O lote custa 40% do que vende
+// (lucro de 150% sobre o custo). Se não tirar a tempo, estraga no mesmo tempo do preparo (frios e cortes não).
+const RT={linguica_a:5,pao:5,coxinha:10,coxinha_c:15,presunto:15,queijo:15,arroz:30,bolo:30,cuca:30,linguica:30,
+ frango:60,marmita:60,alcatra:60,frango_r:120,maminha:120,carne:120,picanha:120,costela:240,pernil:240,
+ farofa:480,maionese:480,salpicao:480,leitao:480};
+const RNOB={linguica:1,alcatra:1,picanha:1,presunto:1,queijo:1};
+const fmtT=m=>m<60?m+' min':m%60?Math.floor(m/60)+' h '+(m%60)+' min':(m/60)+' h';
 const STN={
  rotis:{n:'Máquinas de frango',em:'nas máquinas de frango',go:'Ir para as máquinas de frango',sub:'4 máquinas de frango inteiro. O cliente compra a ficha no caixa e retira o frango aqui, direto na máquina',base:4,rec:[
   {i:'frango',t:50,y:6,c:110,l:1,b:50},{i:'frango_r',t:60,y:6,c:170,l:3,b:50}]},
@@ -226,6 +235,8 @@ const STN={
  slicer:{n:'Frios',em:'no fatiador',go:'Ir para o fatiador',sub:'Fatiados vão para a geladeira dos fatiados, no fim da câmara fria',base:1,rec:[
   {i:'presunto',t:15,y:10,c:70,l:3,b:0},{i:'queijo',t:15,y:10,c:95,l:3,b:0}]}
 };
+for(const st in STN)for(const r of STN[st].rec){const t=RT[r.i];if(!t)continue;const p=ITEMS[r.i].p,tg=14*Math.pow(t,.65);
+ r.t=t;r.y=Math.max(2,Math.round(tg/(.6*p)));r.c=Math.round(.4*r.y*p);r.b=RNOB[r.i]?0:t;}
 const CTR={assadao:{n:'Balcão do assadão',no:'no balcão do assadão',tg:'Assadão',served:1,spots:[[7,32],[7,33],[7,34],[7,35],[7,36]],st:['grill','maq']},
  estufa:{n:'Retirada do frango',no:'nas máquinas de frango',tg:'Frango (ficha)',served:1,spots:[[9,38],[10,38]],st:['rotis']}, // sem caixa nem estufa: compra a ficha no caixa e retira na máquina
  quente:{n:'Estufa quente',no:'na estufa quente',tg:'Estufa quente',served:0,spots:[[9,34],[9,35]],st:['stove']},
@@ -243,12 +254,12 @@ const SHELF={mercearia:{n:'Cesta básica e arroz',p:14,max:16,col:['#e8a33d','#c
  adega:{n:'Adega',p:35,max:12,col:['#6b1028','#2f4a1e','#e8d9b0']},racao:{n:'Ração',p:24,max:10,col:['#8b5a2b','#f2b134','#c0392b']},
  gelo:{n:'Gelo',p:10,max:10,fr:1,col:['#e6f6ff','#bfe6ff','#ffffff']}};
 // ================= setores por nível (a loja abre aos poucos)
-const SECTORS=[{lv:1,n:'Assadão de frango e caixa'},{lv:2,n:'Churrasqueira'},{lv:3,n:'Assadão de carne'},{lv:4,n:'Padaria e coxinha'},{lv:5,n:'Estufas e cozinha'},
+const SECTORS=[{lv:1,n:'Assadão de frango, churrasqueira e caixa'},{lv:2,n:'Maminha na churrasqueira'},{lv:3,n:'Assadão de carne'},{lv:4,n:'Padaria e coxinha'},{lv:5,n:'Estufas e cozinha'},
  {lv:6,n:'Açougue, frios e encomendas'},{lv:7,n:'Mercearia e hortifrúti'},{lv:8,n:'Bebidas e congelados'},{lv:9,n:'Limpeza, higiene e sanitários'}];
-const STLV={rotis:1,grill:2,maq:3,oven:4,fryer:4,stove:5,butcher:6,slicer:6};
-const CTRLV={estufa:1,assadao:2,padaria:4,quente:5,gelada:5,acougue:6,frios:6};
+const STLV={rotis:1,grill:1,maq:3,oven:4,fryer:4,stove:5,butcher:6,slicer:6};
+const CTRLV={estufa:1,assadao:1,padaria:4,quente:5,gelada:5,acougue:6,frios:6};
 const SHLV={mercearia:7,horti:7,agua:7,laticinios:7,leite:7,biscoitos:7,doces:7,refri:8,cerveja:8,congelados:8,gelo:8,adega:8,limpeza:9,higiene:9,racao:9};
-const RECL={rotis:{frango:1,frango_r:3},grill:{linguica_a:2,maminha:2,leitao:6},maq:{carne:3,costela:3,pernil:3},oven:{pao:4,bolo:4,cuca:5},fryer:{coxinha:4,coxinha_c:5},
+const RECL={rotis:{frango:1,frango_r:3},grill:{linguica_a:1,maminha:2,leitao:6},maq:{carne:3,costela:3,pernil:3},oven:{pao:4,bolo:4,cuca:5},fryer:{coxinha:4,coxinha_c:5},
  stove:{arroz:5,maionese:5,farofa:5,marmita:5,salpicao:6},butcher:{linguica:6,alcatra:6,picanha:7},slicer:{presunto:6,queijo:6}};
 for(const st in RECL)for(const r of STN[st].rec)if(RECL[st][r.i])r.l=RECL[st][r.i];
 const UPG=[
@@ -359,7 +370,7 @@ const CAIXAS=[0,1,2].map(i=>{const x=23+i*3,y=31;const o=obj({id:'cx'+i,k:'caixa
 obj({id:'d_pl1',k:'plant',x:12,y:35,decor:'plantas'});obj({id:'d_pl2',k:'plant',x:16,y:35,decor:'plantas'});
 obj({id:'d_b1',k:'balloons',x:9,y:36,decor:'baloes'});obj({id:'d_b2',k:'balloons',x:19,y:34,decor:'baloes'});
 obj({id:'d_pc',k:'sign',x:11,y:35,decor:'placa'});obj({id:'d_tr',k:'tree',x:10,y:34,decor:'arvore'});
-{const SEC={rotis:1,pack:1,cx0:1,senha:2,grill:2,balcao:2,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
+{const SEC={rotis:1,pack:1,cx0:1,senha:1,grill:1,balcao:1,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
  bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx1:7,cx2:7,
  g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
@@ -385,6 +396,11 @@ const cxOpen=i=>LIVE?LV.cx.includes(i):i===0||(S.lvl>=7&&((i===1&&S.upg.caixa2)|
 const secLocked=o=>!!o.sec&&S.lvl<o.sec;
 const decorF=()=>DECOR.reduce((a,d)=>a+(S.decor[d.id]?d.f:0),0);
 const famaEff=()=>clamp(S.fama+decorF(),1,5);
+const popul=()=>Math.round((famaEff()-1)*25); // popularidade de 0 a 100
+// estrelas de maestria: 10, 30 e 80 lotes da mesma receita rendem 10%, 15% e 20% a mais
+const mStars=i=>{const n=(S.mast&&S.mast[i])||0;return n>=80?3:n>=30?2:n>=10?1:0;};
+const mYield=r=>Math.round(r.y*[1,1.1,1.15,1.2][mStars(r.i)]);
+const capOf=r=>r.y*3; // limite do balcão: até três lotes expostos
 const walk=(x,y,cust)=>{const z=zoneAt(x,y);if(z==='void'||z==='rua'||z==='elev')return false;const o=OCC[y*W+x];if(o&&(!o.decor||S.decor[o.decor]))return false;return cust?(z==='loja'||z==='calc'||z==='var'):true;};
 const D4=[[1,0],[-1,0],[0,1],[0,-1]];
 function route(sx,sy,tx,ty,cust){
@@ -972,7 +988,10 @@ function cook(st,ri_){const r=STN[st].rec[ri_],sl=S.st[st],n=slotsOf(st);if(S.lv
  if(k<0){toast('Sem espaço livre. Retire o que está pronto primeiro.','bad');return;}if(S.money<r.c){toast('Dinheiro insuficiente.','bad');return;}
  S.money-=r.c;sl[k]={r:ri_,i:r.i,el:0};S.flags.cooked=1;S.today.cooked++;sfx('pop');}
 function collect(st){const sl=S.st[st];let got=0,lost=0;for(let k=0;k<sl.length;k++){const s=sl[k];if(!s)continue;const r=STN[st].rec[s.r];
-  if(s.burned){sl[k]=null;lost++;continue;}if(s.el>=r.t){S.stock[r.i]+=r.y;gainXp(r.y/2);got++;const o=OBJS.find(o=>o.st===st);toast(`+${r.y} ${ITEMS[r.i].n} ${CTR[ITEMS[r.i].c].no}`,'good',r.i);sl[k]=null;}}
+  if(s.burned){sl[k]=null;lost++;continue;}if(s.el>=r.t){const y=LIVE?r.y:mYield(r);
+   if(!LIVE&&S.stock[r.i]+y>capOf(r)){toast(`O balcão já está cheio de ${ITEMS[r.i].n.toLowerCase()}. Venda antes de tirar mais, e fique de olho para não estragar.`,'bad',r.i);continue;}
+   S.stock[r.i]+=y;gainXp(Math.max(2,Math.round(r.t*.3)));got++;toast(`+${y} ${ITEMS[r.i].n} ${CTR[ITEMS[r.i].c].no}`,'good',r.i);sl[k]=null;
+   if(!LIVE){S.mast=S.mast||{};const b4=mStars(r.i);S.mast[r.i]=(S.mast[r.i]||0)+1;if(mStars(r.i)>b4)toast(`${ITEMS[r.i].n}: ${'★'.repeat(mStars(r.i))} maestria! O lote rende mais.`,'good',r.i);}}}
  if(got)sfx('ding');if(lost)toast('Você jogou fora o que queimou.','bad');return got+lost;}
 const slotState=(st,s)=>{if(!s)return 'empty';if(s.burned)return 'burn';const r=STN[st].rec[s.r];if(s.el<r.t)return 'cook';if(r.b&&s.el>=r.t+r.b*.6)return 'warn';return 'ready';};
 
@@ -985,7 +1004,7 @@ function cleanWc(){if(S.wcCl)return;if(S.wc<.5){toast('Os sanitários estão lim
 function genEnc(){S.enc=[];if(S.lvl<6)return;const n=Math.min(3,1+Math.floor(S.lvl/3)),close=closeAt(S.wd);const names=NAMES.slice();
  for(let k=0;k<n;k++){const items=[];const mains=['frango','frango','frango_r','carne','costela','pernil','maminha','leitao','marmita'].filter(unl);items.push({i:pick(mains),q:ri(1,3)});
   const sides=['maionese','arroz','farofa','salpicao'].filter(unl);if(sides.length)items.push({i:pick(sides),q:ri(1,3)});
-  const latest=Math.min(close-90,18*60),time=Math.round(rnd(10*60,Math.max(10*60+30,latest))/30)*30;
+  const now=Math.ceil((S.t||600)/30)*30;if(now+60>1410)break;const time=Math.round(rnd(now+60,Math.min(now+360,1410))/30)*30;
   const val=items.reduce((a,x)=>a+ITEMS[x.i].p*x.q,0);S.enc.push({id:++uid,who:names.splice(ri(0,names.length-1),1)[0],items,time,val:Math.round(val*1.1),st:'wait'});}
  S.enc.sort((a,b)=>a.time-b.time);}
 function separar(id){const e=S.enc.find(e=>e.id===id);if(!e||e.st!=='wait')return;if(!e.items.every(x=>S.stock[x.i]>=x.q)){toast('Ainda falta no balcão para essa encomenda.','bad');return;}
@@ -995,7 +1014,7 @@ function encTick(){for(const e of S.enc){if(e.st==='sep'&&S.t>=e.time){e.st='ok'
  else if(e.st==='wait'&&!e.warned&&S.t>=e.time-60){e.warned=1;toast(`${e.who} busca a encomenda às ${hhmm(e.time)}.`,'','enc');}}}
 
 // ================= Juca, o fundador, como guia
-const JUCA_SEC={2:'Acendi a churrasqueira! Asse linguiça e maminha e atenda o pessoal no balcão.',
+const JUCA_SEC={2:'A maminha já pode ir para a churrasqueira! Leva 2 horas e rende um lote grande.',
  3:'Liguei as três máquinas do assadão de carne. Carne, costela e pernil saem no papel alumínio.',
  4:'Padaria aberta! Pão quentinho e bolo no forno, e coxinha na fritadeira.',
  5:'A cozinha está pronta. Faça arroz e marmita para a estufa quente e maionese para a estufa gelada.',
@@ -1009,11 +1028,11 @@ function jucaSay(...ls){JQ.push(...ls);}
 function jucaNext(){if(!JQ.length){jucaOn=false;jucaEl.hidden=true;return;}const m=JQ.shift();jucaOn=true;$('jucaTx').textContent=m;$('jucaOk').textContent=JQ.length?'Continuar':'Entendi';jucaEl.hidden=false;jucaImg.classList.remove('talk');void jucaImg.offsetWidth;jucaImg.classList.add('talk');sfx('pop');}
 function jucaClose(){JQ=[];jucaOn=false;jucaEl.hidden=true;}
 function jucaStart(isNew){if(S.flags.juca!=null)return;S.flags.juca=S.lvl;
- if(S.lvl<=1){S.flags.jt=1;jucaSay(JUCA_OI,'A gente começa pelo assadão de frango. Toque nas máquinas de frango, na calçada coberta, e coloque frangos para assar.');}
+ if(S.lvl<=1){S.flags.jt=1;jucaSay(JUCA_OI,'A gente começa pelo assadão. Linguiça na churrasqueira fica pronta em 5 minutos; o frango leva 1 hora nas máquinas e continua assando mesmo com o jogo fechado.','Só não demore para tirar: passou do tempo de novo, estraga. E o dinheiro só entra quando o cliente compra.');}
  else jucaSay(JUCA_OI,'Daqui pra frente, toda vez que abrir um setor novo eu venho te mostrar.');}
 function jucaLevel(){for(let l=(S.flags.juca||1)+1;l<=S.lvl;l++)if(JUCA_SEC[l])jucaSay(JUCA_SEC[l]);S.flags.juca=S.lvl;}
 function jucaTick(dt){if(LIVE)return;
- if(S.flags.jt===1&&S.flags.cooked){S.flags.jt=2;jucaSay('Isso aí! Quando o frango dourar, toque na máquina para tirar. O cliente compra a ficha no caixa e retira o frango direto na máquina.','Cada venda dá experiência. Quando você subir de nível, eu abro mais um setor da loja.');}
+ if(S.flags.jt===1&&S.flags.cooked){S.flags.jt=2;jucaSay('Isso aí! Quando ficar pronto, toque para tirar antes que estrague. O cliente compra a ficha no caixa e retira o frango direto na máquina.','Cada venda dá experiência. Quando você subir de nível, eu abro mais um setor da loja.');}
  const free=modal.hidden&&sheet.hidden;
  if(!jucaOn&&JQ.length&&free)jucaNext();
  if(jucaOn)jucaEl.style.visibility=free?'':'hidden';}
@@ -1031,12 +1050,19 @@ function endDay(){
  S.ended=1;paused=true;S.money-=wages+bills;
  openModal('dia',{left,wages,bills,today:{...S.today}});
 }
-function startNextDay(){
- for(const k of Object.keys(ITEMS))if(['assadao','padaria','estufa','quente','gelada'].includes(ITEMS[k].c))S.stock[k]=0;
- for(const st of ['grill','maq','stove','oven','rotis','fryer'])S.st[st]=[];
- S.day++;S.wd=(S.wd+1)%7;S.t=360;S.ended=0;S.today=newToday();S.senhaN=0;SENHA_AT=0;custs=[];FILA=[];for(const k of CAIXAS)k.c=null;for(const ck in SERV)SERV[ck]=[];genEnc();staff=fixedStaff();paused=false;save();
- toast(`${WD[S.wd]}: a loja abriu às 06:00.`,'good');
-}
+// clientes por minuto de verdade: sobe com a popularidade e o nível; menos de madrugada, mais no almoço
+function spawnRate(){const h=Math.floor(S.t/60);const hf=[.25,.2,.2,.2,.25,.35,.6,.9,.9,.8,.9,1.4,1.6,1.1,.8,.8,.9,1.2,1.2,1,.8,.6,.45,.3][h]||.5;
+ return (2+popul()/25)*hf*(S.wd===0?1.2:S.wd===6?1.1:1)*(1+.05*(S.lvl-1));}
+// virou o dia de verdade: contas do dia anterior e um resumo, sem fechar a loja nem jogar estoque fora
+function newRealDay(){const wages=UPG.reduce((a,u)=>a+(S.upg[u.id]&&u.wage?u.wage:0),0),bills=60+S.lvl*10;S.money-=wages+bills;
+ const today={...S.today};S.day++;S.today=newToday();S.senhaN=0;SENHA_AT=0;genEnc();
+ if(today.custs||today.sales)openModal('dia',{left:[],wages,bills,today});}
+// enquanto o jogo esteve fechado, parte da clientela comprou o que estava exposto
+function offlineSales(min){min=Math.min(min,12*60);if(min<5)return;let n=Math.round(min*(2+popul()/25)*.25),sold=0,val=0;
+ const keys=Object.keys(ITEMS).filter(k=>S.stock[k]>0&&ctrOpen(ITEMS[k].c));
+ while(n-->0&&keys.length){const i=Math.floor(Math.random()*keys.length),k=keys[i];S.stock[k]--;sold++;val+=ITEMS[k].p;if(S.stock[k]<=0)keys.splice(i,1);}
+ if(sold){S.money+=val;S.today.sales+=val;gainXp(val/8);setTimeout(()=>toast(`Enquanto você esteve fora: ${sold} vendas, ${brl(val)}.`,'good'),1200);}}
+function startNextDay(){S.ended=0;paused=false;save();}
 
 // ================= efeitos
 function addFx(x,y,text,ic,col){fx.push({x,y,text,ic,col:col||'#1d8a3a',t:0});}
@@ -1131,12 +1157,12 @@ function stars(){const f=famaEff();let h='';for(let i=1;i<=5;i++)h+=`<span class
 let hudSig='';
 function hud(){if(LIVE){liveHud();return;}const sig=[Math.round(S.money),S.lvl,Math.round(S.xp),Math.floor(S.t),Math.round(famaEff()*4),S.day,paused,S.speed,S.sound].join('|');if(sig===hudSig)return;hudSig=sig;
  $('money').textContent=brl(S.money);$('lvl').textContent=S.lvl;$('xpbar').style.width=(100*S.xp/xpNeed(S.lvl)).toFixed(1)+'%';
- const cl=closeAt(S.wd);$('clock').textContent=hhmm(Math.min(S.t,cl));$('day').textContent=`${WD[S.wd]} · dia ${S.day}${S.t>=cl?' · fechando':''}`;
- $('stars').innerHTML=stars();$('bPause').textContent=paused?'▶':'II';$('bSpeed').textContent=S.speed+'x';$('bSound').style.opacity=S.sound?1:.45;
+ $('clock').textContent=hhmm(S.t);$('day').textContent=`${WD[S.wd]} · dia ${S.day}`;
+ $('stars').innerHTML=stars()+` <b style="font-size:.85em">${popul()}</b>`;$('bPause').textContent=paused?'▶':'II';$('bSpeed').hidden=true;$('bSound').style.opacity=S.sound?1:.45;
  const pend=S.enc.filter(e=>e.st==='wait').length;const b=$('encBadge');b.hidden=!pend;b.textContent=pend;}
 function hint(){if(LIVE)return;
  let m='';const gr=S.st.grill;
- if(!S.flags.cooked)m='Toque nas máquinas de frango, na área coberta da frente, e coloque frangos para assar.';
+ if(!S.flags.cooked)m='Comece pela churrasqueira: linguiça assada fica pronta em 5 minutos. O frango leva 1 hora nas máquinas.';
  else{for(const st in STN){if(!stOpen(st))continue;const r=S.st[st].map(s=>slotState(st,s));if(r.includes('warn')){m=`Corra! Tem coisa passando do ponto ${STN[st].em}.`;break;}if(r.includes('ready')&&!m)m=`Pronto ${STN[st].em}: toque para levar ao balcão.`;}
   if(!m){const sh=Object.keys(SHELF).find(k=>shOpen(k)&&S.sh[k]/SHELF[k].max<.3&&!pendingR[k]);if(sh)m=`${SHELF[sh].n} está acabando. Toque no sinal para repor.`;}
   if(!m&&S.wc>=1&&!S.wcCl)m='Os sanitários precisam de limpeza. Toque no aviso vermelho, perto do depósito.';
@@ -1159,7 +1185,7 @@ function renderSheet(){if(!UI)return;const {kind,id}=UI;let title='',sub='',ic='
    html+=`<button class="slot ${state==='cook'?'':state}" data-act="collect"><img src="${ICON[s.i]}" alt=""><span style="flex:1"><b>${esc(ITEMS[s.i].n)}</b><small>${lbl}</small><div class="bar"><i data-prog="${id}:${k}"></i></div></span></button>`;}
    html+='</div><h3>O que fazer</h3><div class="list">';
    st.rec.forEach((r,i)=>{const lock=S.lvl<r.l,free=sl.slice(0,n).filter(Boolean).length<n;const can=!lock&&free&&S.money>=r.c;sig+=(lock?'L':'')+(can?'C':'');
-    html+=`<div class="row ${lock?'lock':''}"><img src="${ICON[r.i]}" alt=""><div class="t"><b>${esc(ITEMS[r.i].n)}</b><small>${lock?'Libera no nível '+r.l:`${r.t} min · rende ${r.y} · custa ${brl(r.c)} · vende a ${brl(ITEMS[r.i].p)}${r.enc?' · só por encomenda':''}`}</small></div><button class="btn" data-act="cook" data-r="${i}" ${can?'':'disabled'}>${lock?'Nível '+r.l:'Fazer'}</button></div>`;});
+    html+=`<div class="row ${lock?'lock':''}"><img src="${ICON[r.i]}" alt=""><div class="t"><b>${esc(ITEMS[r.i].n)}</b><small>${lock?'Libera no nível '+r.l:`${'★'.repeat(mStars(r.i))}${mStars(r.i)?' ':''}${fmtT(r.t)} · rende ${mYield(r)} · custa ${brl(r.c)} · vende a ${brl(ITEMS[r.i].p)}${r.enc?' · só por encomenda':''}`}</small></div><button class="btn" data-act="cook" data-r="${i}" ${can?'':'disabled'}>${lock?'Nível '+r.l:'Fazer'}</button></div>`;});
    html+='</div>';}}
  else if(kind==='ctr'){const c=CTR[id];title=c.n;ic=c.st[0];sub=c.served?'Um atendente serve os clientes com o que tiver no balcão':'Os clientes se servem sozinhos';
   if(!ctrOpen(id)){html=`<p class="note">Este balcão abre na Loja, a partir do nível 3.</p><button class="btn big o" data-act="openshop">Ver na Loja</button>`;sig+='closed';}
@@ -1215,9 +1241,9 @@ function renderModal(){if(!MD)return;const {kind,data}=MD;let h='';
   <button class="btn big" data-act="close">Jogar</button><button class="btn big o" data-act="reset" style="margin-top:8px">Começar do zero</button>`;}
  else if(kind==='lvl'){h=`<div class="title"><img src="${ICON.star}" alt=""><h2>Nível ${S.lvl}!</h2></div>`+(data.news.length?`<p>Liberou agora:</p><ul class="how">${data.news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p>A loja está crescendo.</p>')+`<button class="btn big" data-act="close">Continuar</button>`;}
  else if(kind==='dia'){const d=data.today;const lucro=d.sales-data.wages-data.bills;
-  h=`<h2>Fim do dia ${S.day}</h2><p>${WD[S.wd]}, a loja fechou.</p><div class="sum"><span>Vendas</span><b>${brl(d.sales)}</b><span>Clientes</span><b>${d.custs}</b><span>Saíram satisfeitos</span><b class="ok">${d.happy}</b><span>Saíram sem algo</span><b class="bad">${d.sad}</b><span>Encomendas entregues</span><b>${d.enc}</b><span>Salários extras</span><b>−${brl(data.wages)}</b><span>Luz, gás e contas</span><b>−${brl(data.bills)}</b><span class="tot">Resultado do dia</span><b class="tot ${lucro>=0?'ok':'bad'}">${brl(lucro)}</b></div>`;
+  h=`<h2>Resumo de ontem</h2><p>Virou o dia. Veja como foi.</p><div class="sum"><span>Vendas</span><b>${brl(d.sales)}</b><span>Clientes</span><b>${d.custs}</b><span>Saíram satisfeitos</span><b class="ok">${d.happy}</b><span>Saíram sem algo</span><b class="bad">${d.sad}</b><span>Encomendas entregues</span><b>${d.enc}</b><span>Salários extras</span><b>−${brl(data.wages)}</b><span>Luz, gás e contas</span><b>−${brl(data.bills)}</b><span class="tot">Resultado do dia</span><b class="tot ${lucro>=0?'ok':'bad'}">${brl(lucro)}</b></div>`;
   if(data.left.length)h+=`<p class="note">Sobrou e foi para doação: ${data.left.map(x=>x.q+' '+ITEMS[x.i].n.toLowerCase()).join(', ')}.</p>`;
-  h+=`<p class="note">Os cortes do açougue e as gôndolas continuam para amanhã.</p><button class="btn big" data-act="next">Abrir ${WD[(S.wd+1)%7].toLowerCase()}</button>`;}
+  h+=`<p class="note">O estoque e o que está no forno continuam. Fique de olho no que pode estragar.</p><button class="btn big" data-act="next">Continuar</button>`;}
  else if(kind==='dev'){h=`<h2>Modo teste</h2><p class="note">Este jogo de teste fica separado: nada aqui mexe no seu progresso de verdade nem aparece no painel dos jogadores.</p>
   <h3>Ir para o nível</h3><div class="devgrid">${[1,2,3,4,5,6,7,8,9].map(l=>`<button class="btn ${l===S.lvl?'o':''}" data-act="devlv" data-l="${l}">${l}</button>`).join('')}</div>
   <button class="btn big o" data-act="devall">Liberar tudo: nível 9, melhorias e decoração</button>
@@ -1303,13 +1329,12 @@ window.addEventListener('resize',resize);
 let last=performance.now(),saveT=0,uiT=0,encSig='';
 function step(dtReal){
  if(LIVE){if(!paused)liveStep(dtReal);return;}
- if(paused||S.ended)return;const dt=Math.min(dtReal,.1)*S.speed,dg=dt*2;
- S.t+=dg;const close=closeAt(S.wd);
- if(S.t<close){const h=Math.floor(S.t/60);const base=[0,0,0,0,0,0,4,6,5,4,5,9,10,6,4,4,5,7,7,5,3,0,0,0][h]||0;
-  const rate=base*(S.wd===0?1.35:S.wd===6?1.15:1)*(.6+.2*famaEff())*(1+.07*(S.lvl-1));S.spawn=(S.spawn||0)+rate/60*dg;while(S.spawn>=1){S.spawn--;spawnCust();}}
- else if(!custs.length||S.t>close+60){if(S.t>close+60)custs=[];endDay();return;}
- else if(S.t>close+40){for(const c of custs)if(c.state==='ctr'||c.state==='walk'){c.steps=c.steps.filter(s=>s.t==='pay'||s.t==='exit');c.state='idle';}}
- wcTick(dg);stationTick(dg);updServe(dt);for(const c of custs)updCust(c,dt,dg);updCaixas(dt);updStaff(dt);encTick();
+ // relógio de verdade (São Paulo): a produção anda mesmo com o jogo pausado ou fechado
+ const nowMs=Date.now(),dm=clamp((nowMs-(S.lastReal||nowMs))/60000,0,60*24*3);S.lastReal=nowMs;if(dm>0)stationTick(dm);
+ const n=spNow();S.t=n.m;S.wd=n.wd;if(S.dkey!==n.date){const old=S.dkey;S.dkey=n.date;if(old)newRealDay();}
+ if(paused||S.ended)return;const dt=Math.min(dtReal,.1),dg=dt*2;
+ {const rate=spawnRate();S.spawn=(S.spawn||0)+rate*dt/60;while(S.spawn>=1){S.spawn--;spawnCust();}}
+ wcTick(dm*8);updServe(dt);for(const c of custs)updCust(c,dt,dg);updCaixas(dt);updStaff(dt);encTick();
  custs=custs.filter(c=>!c.dead);for(const s of staff)if(s.role!=='repo')s.ph+=dt;
  for(const f of fx)f.t+=dtReal;fx=fx.filter(f=>f.t<1.6);
 }
@@ -1326,6 +1351,9 @@ function load(d){
 function start(d){
  makeIcons();$('icLoja').src=ICON.cart;$('icEnc').src=ICON.enc;loadSprites(()=>{applySpriteIcons();buildStatic();});
  const s=load(d);const isNew=!s;S=s||fresh();if(!S.today)S.today=newToday();if(S.ended){S.ended=0;startNextDay();}
+ if(!S.evo){S.evo=1;S.lastReal=Date.now();S.mast={};for(const st in STN)S.st[st]=S.st[st]||[];} // jogo antigo passa para o relógio de verdade
+ {const n=spNow();S.t=n.m;S.wd=n.wd;if(!S.dkey)S.dkey=n.date;}
+ if(S.lastReal){const off=(Date.now()-S.lastReal)/60000;if(off>0){stationTick(Math.min(off,60*24*3));S.lastReal=Date.now();offlineSales(off);}}
  if(isNew)genEnc();
  buildStatic();buildWalls();staff=fixedStaff();resize();fitCam();
  window.claude?.hot?.snapshot?.(()=>snap());
