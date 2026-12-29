@@ -375,12 +375,14 @@ obj({id:'g_ref',k:'gfridge',x:17,y:17,w:1,h:4,ht:70,sh:'refri',wi:1});
 obj({id:'g_suc',k:'gfridge',x:16,y:20,w:1,h:1,ht:70,sh:'refri',wi:1});
 // cesta básica numa prateleira comprida, de ponta a ponta; atrás dela a limpeza, e de frente para a limpeza,
 // no outro corredor, a gôndola de higiene pessoal junto da parede
-obj({id:'g_ces0',k:'shelf',x:19,y:9,w:1,h:17,ht:46,sh:'mercearia',sp:'w'});
-obj({id:'g_lim0',k:'shelf',x:20,y:9,w:1,h:17,ht:46,sh:'limpeza',sp:'e',mint:1});
+// gôndola comprida dupla atrás da ponta laranja (Guilherme, 29/12): arroz de um lado, limpeza do outro; corre reta,
+// acompanhando a parede da Rua José Darcy até perto dos caixas, com a ponta de gôndola laranja na cabeça
+DROWS.filter(([y])=>y>=9&&y<=25).forEach(([y,xe])=>{obj({id:'g_ces'+y,k:'shelf',x:xe-5,y,w:1,h:1,ht:46,sh:'mercearia',sp:'w',dgh:1});
+ obj({id:'g_lim'+(y===9?'0':'d'+y),k:'shelf',x:xe-4,y,w:1,h:1,ht:46,sh:'limpeza',sp:'e',mint:1,dg:1});});
 // higiene pessoal e perfumaria encostada na parede da Rua José Darcy, descendo em escadinha até perto da entrada
 DROWS.filter(([y])=>y>=9&&y<=26).forEach(([y,xe])=>obj({id:y===9?'g_lim1':'g_lim1_'+y,k:'shelf',x:xe-1,y,w:1,h:1,ht:46,sh:'higiene',sp:'w',mint:1,sub:y>9,diag:1}));
 // ponta de gôndola com a luminosa laranja: fica perto dos caixas da direita, onde antes estava a máquina de café (Guilherme, 29/12)
-obj({id:'ponta',k:'ponta',x:27,y:26,w:2,h:1,ht:50,lab:'Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária'});
+obj({id:'ponta',k:'ponta',x:26,y:26,w:2,h:1,ht:50,lab:'Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária'});
 // cozinha, padaria, churrasqueira e assadão (frente à esquerda)
 obj({id:'kcab',k:'kcab',x:0,y:31,ht:28,lab:'Bancada da cozinha'});
 obj({id:'grill',k:'grill',x:3,y:32,w:1,h:6,ht:58,st:'grill'});
@@ -837,7 +839,15 @@ function drawSeg(c,s,t){
   if(s.i===0){const p=P(x+.02,y+1,ht+2),q=P(x+o.w-.02,y+1,ht+2),q2=P(x+o.w-.02,y+1,ht+20),p2=P(x+.02,y+1,ht+20);
    poly(c,[p,q,q2,p2],'#ff5a1a');c.strokeStyle='#d9dde0';c.lineWidth=1.5;c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineTo(...q2);c.lineTo(...p2);c.closePath();c.stroke();}
   break;}
- case 'shelf':if(o.diag){ // trecho encostado na parede reta da diagonal: uma peça só, sem degrau
+ case 'shelf':if(o.dgh)return true;if(o.dg){ // gôndola dupla na diagonal: uma peça reta, sem degrau
+  const L0=WLX(y,y)-2.95,L1=WLX(y,y+1)-2.95,D=1.7,sh=SHELF[o.sh],f=S.sh[o.sh]/sh.max,lv=6,gap=(ht-6)/lv;
+  const Q=(u,z)=>P(L0+(L1-L0)*u,y+u,z),Qw=(u,z)=>P(L0-D+(L1-L0)*u,y+u,z);
+  poly(c,[Q(0,0),Q(1,0),Q(1,ht),Q(0,ht)],'#1f2124');poly(c,[Qw(0,ht),Q(0,ht),Q(1,ht),Qw(1,ht)],'#2a2d31');
+  if(!OBJS.some(q=>q.dg&&q.y===y+1))poly(c,[Qw(1,0),Q(1,0),Q(1,ht),Qw(1,ht)],'#16181a');
+  for(let r=0;r<lv;r++){const z=3+r*gap;poly(c,[Q(0,z),Q(1,z),Q(1,z+1.6),Q(0,z+1.6)],'#7fd6b8');
+   for(let q=0;q<5;q++){if(((r*5+q)/(lv*5))>=f)continue;const u=.05+q*.19;poly(c,[Q(u,z+1.6),Q(u+.15,z+1.6),Q(u+.15,z+1.6+gap*.7),Q(u,z+1.6+gap*.7)],sh.col[(q+r+y)%sh.col.length]);}}
+  poly(c,[Q(0,ht-3),Q(1,ht-3),Q(1,ht),Q(0,ht)],'#7fd6b8');return true;}
+ if(o.diag){ // trecho encostado na parede reta da diagonal: uma peça só, sem degrau
   const L0=DGL(y)-.06,L1=DGL(y+1)-.06,D=.8,sh=SHELF[o.sh],f=S.sh[o.sh]/sh.max,lv=6,gap=(ht-6)/lv;
   const Q=(u,z)=>P(L0+(L1-L0)*u,y+u,z),Qw=(u,z)=>P(L0-D+(L1-L0)*u,y+u,z);
   poly(c,[Q(0,0),Q(1,0),Q(1,ht),Q(0,ht)],'#1f2124');poly(c,[Qw(0,ht),Q(0,ht),Q(1,ht),Qw(1,ht)],'#2a2d31');
