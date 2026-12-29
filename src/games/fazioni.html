@@ -379,8 +379,8 @@ obj({id:'g_ces0',k:'shelf',x:19,y:9,w:1,h:17,ht:46,sh:'mercearia',sp:'w'});
 obj({id:'g_lim0',k:'shelf',x:20,y:9,w:1,h:17,ht:46,sh:'limpeza',sp:'e',mint:1});
 // higiene pessoal e perfumaria encostada na parede da Rua José Darcy, descendo em escadinha até perto da entrada
 DROWS.filter(([y])=>y>=9&&y<=26).forEach(([y,xe])=>obj({id:y===9?'g_lim1':'g_lim1_'+y,k:'shelf',x:xe-1,y,w:1,h:1,ht:46,sh:'higiene',sp:'w',mint:1,sub:y>9,diag:1}));
-// ponta de gôndola de frente para a entrada, com a luminosa laranja (foto da loja, 29/12)
-obj({id:'ponta',k:'ponta',x:19,y:26,w:2,h:1,ht:50,lab:'Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária'});
+// ponta de gôndola com a luminosa laranja: fica perto dos caixas da direita, onde antes estava a máquina de café (Guilherme, 29/12)
+obj({id:'ponta',k:'ponta',x:27,y:26,w:2,h:1,ht:50,lab:'Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária'});
 // cozinha, padaria, churrasqueira e assadão (frente à esquerda)
 obj({id:'kcab',k:'kcab',x:0,y:31,ht:28,lab:'Bancada da cozinha'});
 obj({id:'grill',k:'grill',x:3,y:32,w:1,h:6,ht:58,st:'grill'});
@@ -433,7 +433,7 @@ obj({id:'frutas',k:'frutas',x:18,y:27,w:1,h:1,ht:22,lab:'Hortifrúti em volta da
 // colunas da estrutura (os quadradinhos da planta)
 [[22,21],[17,22],[14,25],[24,27],[18,28],[14,31]].forEach(([x,y],i)=>obj({id:'col'+i,k:'coluna',x,y,ht:74,lab:'Coluna'}));
 obj({id:'g_gel',k:'chest',x:30,y:33,w:2,h:1,ht:26,sh:'gelo'}); // freezer de gelo fora da loja, na calçada
-obj({id:'cafe',k:'cafe',x:28,y:26,w:1,h:1,ht:40,lab:'Máquina de café'});
+obj({id:'cafe',k:'cafe',x:8,y:33,w:1,h:1,ht:40,lab:'Máquina de café'});
 // 5 caixas: 3 em sequência perto da fachada e 2 encostados na parede da direita, perto da saída (croqui de 29/12)
 const CXP=[[21,33,-1],[24,32,-1],[27,31,-1],[30,27,1],[31,29,1]];
 const CAIXAS=CXP.map(([x,y,d],i)=>{const o=obj({id:'cx'+i,k:'caixa',x,y,ht:22,ci:i});obj({id:'op'+i,k:'none',x:x+d,y,ht:0});
