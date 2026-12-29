@@ -108,6 +108,11 @@ h3{font-size:15px;margin:12px 0 6px;color:var(--soft);font-weight:600}
 .ldot{width:10px;height:10px;border-radius:50%;background:#fff;display:inline-block;margin:0 4px 0 6px;animation:lpulse 1.2s infinite}
 @keyframes lpulse{50%{opacity:.25}}
 body.live #hud .pill:not(.clock),body.live #bPause,body.live #bSpeed,body.live #bDev,body.live #hint,body.live #fab [data-open],body.live #bLive{display:none!important}
+.fbtn.p{background:linear-gradient(#b48cff,#7c4dd8 55%,#5a2fb0)}body.live #bBuild,body.build #fab [data-open],body.build #bLive,body.build #bBuild,body.build #hint{display:none!important}
+#buildBar{position:fixed;left:0;right:0;bottom:0;background:var(--cream);border-top:4px solid #fff;border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(60,35,10,.18);padding:10px 12px calc(10px + env(safe-area-inset-bottom));z-index:30;max-height:46vh;overflow:auto;color:var(--ink)}
+#buildBar .bt{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center}#buildBar .bt .tab{background:#efe4cf;color:var(--ink);box-shadow:none;border:2px solid #fff;min-width:0}#buildBar .bt .tab.on{background:linear-gradient(#ffad4d,var(--o) 55%,var(--od));color:#fff}
+#buildBar .bgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px}#buildBar .bi{background:#fff;border:2px solid #efe4cf;border-radius:14px;padding:8px;text-align:left;color:var(--ink);font-size:14px;line-height:1.25}#buildBar .bi.on{border-color:var(--o);box-shadow:0 0 0 2px var(--o)}#buildBar .bi small{display:block;color:#8a7458}
+#buildBar .bnote{font-size:13px;color:#8a7458;margin:6px 2px 0}
 #livePanel{position:fixed;left:calc(8px + env(safe-area-inset-left));top:calc(var(--hudh,64px) + 10px);max-width:min(360px,calc(100vw - 16px));background:rgba(255,250,240,.94);color:var(--ink);border:3px solid #fff;border-radius:18px;padding:10px 12px;box-shadow:0 4px 0 rgba(0,0,0,.2);font-size:14px}
 .lvh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lvtag{background:#e23b2e;color:#fff;font-weight:700;font-size:12px;border-radius:10px;padding:2px 8px 2px 2px;display:inline-flex;align-items:center}
@@ -133,9 +138,11 @@ body.live #hud .pill:not(.clock),body.live #bPause,body.live #bSpeed,body.live #
 <div id="hint"></div>
 <div id="livePanel" hidden><div class="lvh"><span class="lvtag"><span class="ldot"></span>AO VIVO</span><b>Mercado Fazioni agora</b><button id="bLiveX" class="lvx">Voltar ao jogo</button></div><div id="liveInfo"></div></div>
 <div id="toasts"></div>
+<div id="buildBar" hidden></div>
 <div id="fab">
   <button class="fbtn o" data-open="loja"><img id="icLoja" alt="">Loja</button>
   <button class="fbtn r" id="bLive" aria-label="Ver a operação em tempo real"><span class="ldot"></span>Ao vivo</button>
+  <button class="fbtn p" id="bBuild" aria-label="Construir e decorar a loja">Construir</button>
   <button class="fbtn g" data-open="enc"><img id="icEnc" alt="">Encomendas<span id="encBadge" class="badge" hidden></span></button>
   <span class="spacer"></span>
   <div class="zoom">
@@ -394,7 +401,7 @@ const ctrOpen=c=>ctrLv(c)&&(c!=='frios'||!!S.upg.frios);
 const stOpen=s=>stLv(s)&&(s!=='slicer'||!!S.upg.frios);
 const cxOpen=i=>LIVE?LV.cx.includes(i):i===0||(S.lvl>=7&&((i===1&&S.upg.caixa2)||(i===2&&S.upg.caixa3)));
 const secLocked=o=>!!o.sec&&S.lvl<o.sec;
-const decorF=()=>DECOR.reduce((a,d)=>a+(S.decor[d.id]?d.f:0),0);
+const decorF=()=>DECOR.reduce((a,d)=>a+(S.decor[d.id]?d.f:0),0)+(LIVE?0:buildF());
 const famaEff=()=>clamp(S.fama+decorF(),1,5);
 const popul=()=>Math.round((famaEff()-1)*25); // popularidade de 0 a 100
 // estrelas de maestria: 10, 30 e 80 lotes da mesma receita rendem 10%, 15% e 20% a mais
@@ -506,11 +513,12 @@ function buildStatic(){
  c.setTransform(SSC,0,0,SSC,-SB.x*SSC,-SB.y*SSC);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=zoneAt(x,y);if(z==='void')continue;const f=FLOOR[z]||FLOOR.loja;
   poly(c,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],f[(x+y)&1],z==='rua'?null:'rgba(90,60,30,.08)');
+  if(z==='loja'&&!LIVE&&S.piso&&PISOS[S.piso]){const pc=PISOS[S.piso];poly(c,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],pc[(x+y)&1],'rgba(60,40,20,.08)');continue;}
   const pis=z==='loja'?SPR.piso_bege:z==='calc'?SPR.piso_cinza:null;if(pis){c.drawImage(pis,P(x,y+1)[0]-.3,P(x,y)[1]-.3,64.6,32.6);continue;}
   if(z==='coz'||z==='loja')for(const u of [.33,.66]){const a=P(x+u,y),b=P(x+u,y+1);c.strokeStyle='rgba(110,70,30,.18)';c.lineWidth=1;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
   if(z==='var'&&(x*5+y*3)%4===0)poly(c,[P(x+.15,y+.2),P(x+.8,y+.1),P(x+.88,y+.75),P(x+.2,y+.85)],'rgba(201,162,106,.75)');
   if(z==='calc'&&(x*7+y*3)%5===0)poly(c,[P(x+.3,y+.3),P(x+.7,y+.3),P(x+.7,y+.7),P(x+.3,y+.7)],'rgba(255,255,255,.18)');}
- for(const [y,xe] of DROWS){const f=FLOOR[zoneAt(xe-1,y)]||FLOOR.loja;poly(c,[P(xe-.02,y),P(WLX(y,y),y),P(WLX(y,y+1),y+1),P(xe-.02,y+1)],f[(xe+y)&1]);}
+ for(const [y,xe] of DROWS){const zz=zoneAt(xe-1,y),f=zz==='loja'&&!LIVE&&S.piso&&PISOS[S.piso]?PISOS[S.piso]:FLOOR[zz]||FLOOR.loja;poly(c,[P(xe-.02,y),P(WLX(y,y),y),P(WLX(y,y+1),y+1),P(xe-.02,y+1)],f[(xe+y)&1]);}
  // hall do prédio com a escada para o 2º andar, fora da loja
  poly(c,[P(DGL(HY0),HY0),P(HX,HY0),P(HX,HY1),P(DGL(HY1),HY1)],'#e3ded5');
  for(let k=0;k<7;k++){const y0=HY0+.6+k*.55;poly(c,[P(HX-3.2,y0),P(HX-.6,y0),P(HX-.6,y0+.38),P(HX-3.2,y0+.38)],k%2?'#cfc8bc':'#d9d3c8');}
@@ -559,8 +567,8 @@ function drawWall(c,w,t){
   c.lineWidth=1;c.strokeStyle='rgba(60,66,72,.55)';for(let z=4;z<h;z+=4){const p=P(w.x1,w.y1,z),q=P(w.x2,w.y2,z);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}
   poly(c,[P(w.x1,w.y1,h),P(w.x2,w.y2,h),P(w.x2,w.y2,h+5),P(w.x1,w.y1,h+5)],'#3d4247');return;}
  if(w.type==='room'&&w.glass){const h=40;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'rgba(225,240,248,.35)');poly(c,[a,b,P(w.x2,w.y2,6),P(w.x1,w.y1,6)],'#e9eef1');c.lineWidth=2.5;c.strokeStyle='#dfe5e9';c.beginPath();const p=P(w.x1,w.y1,h),q=P(w.x2,w.y2,h),p0=P(w.x1,w.y1),q0=P(w.x2,w.y2);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.moveTo(p0[0],p0[1]);c.lineTo(p[0],p[1]);c.stroke();return;}
- if(w.type==='solid'){const h=34;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'#efe4cf');poly(c,[a,b,P(w.x2,w.y2,16),P(w.x1,w.y1,16)],'#1d8a3a');poly(c,[P(w.x1,w.y1,16),P(w.x2,w.y2,16),P(w.x2,w.y2,20),P(w.x1,w.y1,20)],'#f28a1a');c.lineWidth=3;c.strokeStyle='#d9c7a6';c.beginPath();const p=P(w.x1,w.y1,h),q=P(w.x2,w.y2,h);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();return;}
- if(w.type==='room'){const h=18;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'#efe4cf');poly(c,[a,b,P(w.x2,w.y2,4),P(w.x1,w.y1,4)],'#c9b48f');c.lineWidth=3;c.strokeStyle='#b39a72';c.beginPath();const p=P(w.x1,w.y1,h),q=P(w.x2,w.y2,h);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();return;}
+ if(w.type==='solid'){const h=34;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],wallC());poly(c,[a,b,P(w.x2,w.y2,16),P(w.x1,w.y1,16)],'#1d8a3a');poly(c,[P(w.x1,w.y1,16),P(w.x2,w.y2,16),P(w.x2,w.y2,20),P(w.x1,w.y1,20)],'#f28a1a');c.lineWidth=3;c.strokeStyle='#d9c7a6';c.beginPath();const p=P(w.x1,w.y1,h),q=P(w.x2,w.y2,h);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();return;}
+ if(w.type==='room'){const h=18;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],wallC());poly(c,[a,b,P(w.x2,w.y2,4),P(w.x1,w.y1,4)],'#c9b48f');c.lineWidth=3;c.strokeStyle='#b39a72';c.beginPath();const p=P(w.x1,w.y1,h),q=P(w.x2,w.y2,h);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();return;}
  if(w.type==='doorframe'){for(const [x,y] of [[w.x1,w.y1],[w.x2,w.y2]]){const p=P(x,y),q=P(x,y,34);c.lineWidth=4;c.strokeStyle='#1d8a3a';c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}
   c.lineWidth=4;c.strokeStyle='#f28a1a';c.beginPath();const p=P(w.x1,w.y1,34),q=P(w.x2,w.y2,34);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();return;}
  const h=26;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'rgba(175,220,240,.42)');poly(c,[a,b,P(w.x2,w.y2,5),P(w.x1,w.y1,5)],'#9aa3a8');
@@ -719,6 +727,7 @@ function drawSeg(c,s,t){
  case 'senha':{ // totem de senha: poste com a caixinha vermelha e o papel saindo
   box3(c,x+.42,y+.42,.16,.16,0,ht-14,'#8e979e');box3(c,x+.25,y+.3,.5,.4,ht-14,ht,'#c4361f');
   faceRect(c,x+.25,y+.3,.12,.88,ht-9,ht-4,'#2b2b2b','y');faceRect(c,x+.25,y+.3,.35,.65,ht-13,ht-11,'#ffffff','y');break;}
+ case 'vaso':{box3(c,x+.3,y+.3,.4,.4,0,12,'#c4703a');for(const [u,v,z,r] of [[.5,.5,24,9],[.38,.45,19,7],[.62,.55,19,7],[.5,.4,30,6]]){const q=P(x+u,y+v,z);c.fillStyle=z>25?'#5fb36b':'#3f8f4d';c.beginPath();c.arc(q[0],q[1],r,0,7);c.fill();}break;}
  case 'ponta':{ // ponta de gôndola branca com produtos variados e caixa luminosa laranja
   box3(c,x,y,1,1,0,ht,'#e9edf0');poly(c,[P(x,y,ht),P(x+1,y,ht),P(x+1,y+1,ht),P(x,y+1,ht)],'#f4f6f8');
   const rows=[['#2f6fd6','#b8323a'],['#c9a06a','#d9b98a'],['#ffffff','#7fc98f'],['#2f6fd6','#ffffff'],['#2e7d4f','#e0479e']],gap=(ht-8)/rows.length;
@@ -1109,6 +1118,7 @@ function overlay(c){
   else if(z>.55&&S.flags.labels!==0&&OBJS.find(q=>q.sh===o.sh)===o){tag(c,bx,by-4*u,SHELF[o.sh].n,u,'rgba(60,40,20,.55)');}
  }
  if(ctrOpen('assadao')){const [sx_,sy_]=P(6.5,31.6,92);tag(c,sx_,sy_,'Senha '+String(SENHA_AT||0).padStart(2,'0'),u,'#1e1e1e');}
+ if(BUILD&&BSEL){const o=BSEL;c.lineWidth=3;c.strokeStyle='#7c4dd8';c.setLineDash([6,4]);c.beginPath();const pts=[P(o.x,o.y),P(o.x+o.w,o.y),P(o.x+o.w,o.y+o.h),P(o.x,o.y+o.h)];c.moveTo(...pts[0]);for(const q of pts.slice(1))c.lineTo(...q);c.closePath();c.stroke();c.setLineDash([]);}
  {const Q=qt(),q=Q[Q.length-2];const [fx_,fy_]=P(q[0]+.5,q[1]+.5,70);tag(c,fx_,fy_,'Fila única',u,'#c4361f');}
  if(z>.55){const [bx,by]=P(23.5,2.5,6);tag(c,bx,by,'Carga e descarga',u,'rgba(60,40,20,.55)');const [hx,hy]=P(HX-2,(HY0+HY1)/2,10);tag(c,hx,hy,'Hall e escada do prédio',u,'rgba(60,40,20,.55)');}
  for(const sc of SECTORS){if(sc.lv!==S.lvl+1)continue;const os=OBJS.filter(o=>o.sec===sc.lv);if(!os.length)continue;let ax=0,ay=0;for(const o of os){ax+=o.x+o.w/2;ay+=o.y+o.h/2;}
@@ -1314,7 +1324,7 @@ function hitObj(o,wx,wy){const ht=Math.max(o.ht,30)+(o.k==='grill'?10:0)+(sprRea
 function act(a){const [k,id]=a;if(k==='wc'){cleanWc();return;}
  if(k==='st'){if(!stOpen(id)){openSheet('st',id);return;}const n=S.st[id].filter((s,i)=>{const st=slotState(id,s);return st==='ready'||st==='warn'||st==='burn';}).length;if(n){collect(id);if(UI&&UI.kind==='st'&&UI.id===id){shSig='';renderSheet();}}else openSheet('st',id);}
  else openSheet(k,id);}
-function tap(sx,sy){if(LIVE){liveTap(sx,sy);return;}const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;
+function tap(sx,sy){if(LIVE){liveTap(sx,sy);return;}const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;if(BUILD){buildTap(wx,wy);return;}
  for(let i=HITS.length-1;i>=0;i--){const h=HITS[i];if(wx>=h.x&&wx<=h.x+h.w&&wy>=h.y&&wy<=h.y+h.h){act(h.a);return;}}
  const cand=OBJS.filter(o=>o.k!=='none'&&(!o.decor||S.decor[o.decor])).sort((a,b)=>(b.x+b.w+b.y+b.h)-(a.x+a.w+a.y+a.h));
  for(const o of cand){if(!hitObj(o,wx,wy))continue;
@@ -1322,6 +1332,86 @@ function tap(sx,sy){if(LIVE){liveTap(sx,sy);return;}const wx=(sx-cam.x)/cam.z,wy
   if(o.st)return act(['st',o.st]);if(o.ctr)return act(['ctr',o.ctr]);if(o.sh)return act(['sh',o.sh]);if(o.k==='caixa')return act(['cx',o.ci]);if(o.tap==='dep')return act(['dep','dep']);
   if(o.decor){toast(DECOR.find(d=>d.id===o.decor).n+': a clientela adora.','good');return;}if(o.lab){toast(o.lab,'');return;}if(o.k==='rack'){toast('Câmara fria do açougue','');return;}return;}
  closeSheet();}
+
+// ================= construir (29/12): o jogador monta e decora a loja, como num jogo de casinha
+// Só o que o jogador colocou pode ser movido; a planta de verdade fica como está. Nada disso aparece no Ao vivo.
+const PISOS={madeira:['#c99b68','#bf8f5b'],cinza:['#cfcfca','#c4c4bf'],xadrez:['#f3f1ea','#3a3a3e'],verde:['#cfe8d5','#c2dfca']};
+const PISON={bege:'Bege (original)',madeira:'Madeira',cinza:'Cimento queimado',xadrez:'Xadrez',verde:'Verde-claro'};
+const PAREDES={creme:'#efe4cf',menta:'#cdeee2',branco:'#f7f7f5',laranja:'#ffd9b0',azul:'#d6e6f7'};
+const PAREDEN={creme:'Creme (original)',menta:'Verde-menta',branco:'Branco',laranja:'Laranja-claro',azul:'Azul-claro'};
+const wallC=()=>(!LIVE&&S&&S.parede&&PAREDES[S.parede])||'#efe4cf';
+const ANEXO={x0:9,y0:0,x1:16,y1:8,p:2500,l:3}; // terreno dos fundos, ao lado do depósito
+const BCAT=[{id:'gond',n:'Gôndola',d:'3 módulos, escolha o setor',p:400,k:'shelf',w:1,h:3,ht:46,sh:1,f:.03},
+ {id:'geladeira',n:'Geladeira de bebidas',d:'2 portas, refrigerantes',p:600,k:'fridge',w:2,h:1,ht:52,shf:'refri',f:.03},
+ {id:'ponta',n:'Ponta de gôndola',d:'ofertas na entrada',p:300,k:'ponta',w:2,h:1,ht:50,f:.04},
+ {id:'banca',n:'Banca de frutas',d:'hortifrúti',p:350,k:'banca',w:3,h:1,ht:20,shf:'horti',f:.03},
+ {id:'mesa',n:'Mesa',d:'para o cliente sentar',p:150,k:'table',w:1,h:1,ht:24,f:.03},
+ {id:'vaso',n:'Vaso de planta',d:'decoração',p:80,k:'vaso',w:1,h:1,ht:34,f:.05}];
+let BUILD=false,BSEL=null,BPICK=null,BTAB='itens',BSH=null,BMOVE=false,Z0=null;
+const buildF=()=>Math.min(.6,((S&&S.build&&S.build.items)||[]).reduce((a,it)=>a+((BCAT.find(c=>c.id===it.c)||{}).f||0),0));
+const bItemObj=(it,i)=>{const c=BCAT.find(q=>q.id===it.c);if(!c)return null;const rot=it.r?1:0,w=rot?c.h:c.w,h=rot?c.w:c.h;
+ const o={id:'cust'+i,cust:1,bi:i,k:c.k,x:it.x,y:it.y,w,h,ht:c.ht,lab:c.n+' (você colocou)'};if(c.sh&&it.sh){o.sh=it.sh;o.sp=h>w?'w':undefined;}if(c.shf)o.sh=c.shf;if(c.k==='shelf'&&(it.sh==='limpeza'||it.sh==='higiene'))o.mint=1;return o;};
+function rebuildWorld(){
+ OCC.fill(null);for(const o of OBJS)for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)OCC[y*W+x]=o;
+ SEGS.length=0;for(const o of OBJS){if(o.k==='none')continue;let i=0;for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)SEGS.push({o,x,y,i:i++,key:x+y+1});}
+ for(const k in SPOTS)delete SPOTS[k];
+ for(const o of OBJS)if(o.sh){const sp=(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
+ for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(([x,y])=>{const o=OCC[y*W+x];return (!o||o.decor)&&zoneAt(x,y)!=='void';});
+ buildWalls();buildStatic();}
+function applyBuild(){if(!Z0)Z0=Z.slice();for(let i=OBJS.length-1;i>=0;i--)if(OBJS[i].cust)OBJS.splice(i,1);
+ for(let i=0;i<Z.length;i++)Z[i]=Z0[i];
+ if(!LIVE&&S.build){if(S.build.anexo)for(let y=ANEXO.y0;y<=ANEXO.y1;y++)for(let x=ANEXO.x0;x<=ANEXO.x1;x++)if(Z[y*W+x]==='void')Z[y*W+x]='loja';
+  (S.build.items||[]).forEach((it,i)=>{const o=bItemObj(it,i);if(o)OBJS.push(o);});}
+ rebuildWorld();}
+// tudo o que o cliente precisa continua alcançável a partir da porta?
+function bReach(){const seen=new Uint8Array(W*H),q=[];const [sx,sy]=[17,front(17)-1];q.push([sx,sy]);seen[sy*W+sx]=1;
+ while(q.length){const [x,y]=q.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||seen[ny*W+nx])continue;if(!walk(nx,ny,true)||!canPass(x,y,nx,ny))continue;seen[ny*W+nx]=1;q.push([nx,ny]);}}
+ const need=[];for(const k in CTR)for(const sp of CTR[k].spots)need.push(sp);for(const k of CAIXAS)need.push(k.pay);for(const t of QTM)need.push(t);
+ return need.every(([x,y])=>seen[y*W+x]||!walk(x,y,true));}
+function bFree(x,y,w,h,ign){for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){if(zoneAt(xx,yy)!=='loja')return false;const o=OCC[yy*W+xx];if(o&&o!==ign&&!o.decor)return false;
+  if(DOORS.has(ek(xx,yy,xx,yy+1))||DOORS.has(ek(xx,yy-1,xx,yy))||DOORS.has(ek(xx,yy,xx+1,yy))||DOORS.has(ek(xx-1,yy,xx,yy)))return false;
+  for(const k in CTR)if(CTR[k].spots.some(([a,b])=>a===xx&&b===yy))return false;if(CAIXAS.some(k=>k.pay[0]===xx&&k.pay[1]===yy||k.op[0]===xx&&k.op[1]===yy))return false;if(QTM.some(([a,b])=>a===xx&&b===yy))return false;}return true;}
+// tenta aplicar uma mudança; se bloquear o caminho, desfaz
+function bTry(fn){const bk=JSON.stringify(S.build);fn();applyBuild();if(bReach())return true;S.build=JSON.parse(bk);applyBuild();toast('Assim fecha a passagem dos clientes. Tente outro lugar.','bad');return false;}
+const w2t=(wx,wy)=>[Math.floor((wx/(TW/2)+wy/(TH/2))/2),Math.floor((wy/(TH/2)-wx/(TW/2))/2)];
+function buildTap(wx,wy){const [tx,ty]=w2t(wx,wy);S.build=S.build||{items:[]};
+ if(BSEL&&BMOVE){const it=S.build.items[BSEL.bi],c=BCAT.find(q=>q.id===it.c),w=it.r?c.h:c.w,h=it.r?c.w:c.h;
+  if(!bFree(tx,ty,w,h,BSEL)){toast('Não cabe aí.','bad');return;}
+  if(bTry(()=>{it.x=tx;it.y=ty;})){BMOVE=false;BSEL=OBJS.find(o=>o.cust&&o.bi===BSEL.bi)||null;sfx('pop');renderBuild();save();}return;}
+ if(BPICK){const c=BCAT.find(q=>q.id===BPICK);if(c.sh&&!BSH){toast('Escolha o setor da gôndola.','bad');return;}
+  if(!bFree(tx,ty,c.w,c.h,null)){toast('Não cabe aí: precisa de chão livre dentro da loja.','bad');return;}
+  if(S.money<c.p){toast('Dinheiro insuficiente.','bad');return;}
+  const it={c:c.id,x:tx,y:ty};if(c.sh)it.sh=BSH;
+  if(bTry(()=>S.build.items.push(it))){S.money-=c.p;sfx('ding');toast(`${c.n} no lugar! Toque de novo para colocar outro.`,'good');renderBuild();save();}return;}
+ const o=OBJS.filter(o=>o.cust&&tx>=o.x&&tx<o.x+o.w&&ty>=o.y&&ty<o.y+o.h)[0];BSEL=o||null;BMOVE=false;
+ if(!o)toast('Escolha um item embaixo e toque no chão da loja para colocar.','');renderBuild();}
+function renderBuild(){const bb=$('buildBar');if(!BUILD){bb.hidden=true;return;}bb.hidden=false;S.build=S.build||{items:[]};
+ let h=`<div class="bt"><button class="btn tab ${BTAB==='itens'?'on':''}" data-b="tab:itens">Itens</button><button class="btn tab ${BTAB==='piso'?'on':''}" data-b="tab:piso">Piso e paredes</button><button class="btn tab ${BTAB==='terreno'?'on':''}" data-b="tab:terreno">Terreno</button><span style="flex:1"></span><button class="btn" data-b="done">Pronto</button></div>`;
+ if(BSEL){const it=S.build.items[BSEL.bi],c=BCAT.find(q=>q.id===it.c);
+  h+=`<p><b>${esc(c.n)}${it.sh?' · '+esc(SHELF[it.sh].n):''}</b></p><div class="bt"><button class="btn" data-b="move">${BMOVE?'Toque no novo lugar':'Mover'}</button><button class="btn" data-b="rot">Girar</button><button class="btn" style="background:linear-gradient(#ff6b5a,#e23b2e 55%,#b3261c)" data-b="del">Tirar (volta ${brl(Math.round(c.p/2))})</button><button class="btn tab" data-b="unsel">Cancelar</button></div>`;}
+ else if(BTAB==='itens'){h+=`<div class="bgrid">${BCAT.map(c=>`<button class="bi ${BPICK===c.id?'on':''}" data-b="pick:${c.id}"><b>${esc(c.n)}</b><small>${esc(c.d)} · ${brl(c.p)}</small></button>`).join('')}</div>`;
+  if(BPICK==='gond'){const opts=Object.keys(SHELF).filter(shOpen);h+=`<p class="bnote">Setor da gôndola:</p><div class="bt">${opts.map(k=>`<button class="btn tab ${BSH===k?'on':''}" data-b="sh:${k}">${esc(SHELF[k].n)}</button>`).join('')}</div>`;}
+  h+=`<p class="bnote">${BPICK?'Toque no chão da loja para colocar.':'Escolha um item, ou toque em algo que você colocou para mover, girar ou tirar.'} Cada item deixa a loja mais bonita e sobe um pouco a popularidade.</p>`;}
+ else if(BTAB==='piso'){const cur=S.piso||'bege',cw=S.parede||'creme';
+  h+=`<p class="bnote">Piso da loja (${brl(200)} cada troca):</p><div class="bt">${Object.keys(PISON).map(k=>`<button class="btn tab ${cur===k?'on':''}" data-b="piso:${k}">${PISON[k]}</button>`).join('')}</div>`;
+  h+=`<p class="bnote">Cor das paredes (${brl(150)} cada troca):</p><div class="bt">${Object.keys(PAREDEN).map(k=>`<button class="btn tab ${cw===k?'on':''}" data-b="parede:${k}">${PAREDEN[k]}</button>`).join('')}</div>`;}
+ else{h+=S.build.anexo?`<p><b>Terreno dos fundos</b> já faz parte da loja.</p><p class="bnote">Coloque gôndolas e geladeiras nele pelo botão Itens.</p>`
+  :`<p><b>Terreno dos fundos</b>, ao lado do depósito: ${ANEXO.x1-ANEXO.x0+1} por ${ANEXO.y1-ANEXO.y0+1} pisos a mais de loja.</p><p class="bnote">${S.lvl<ANEXO.l?'Libera no nível '+ANEXO.l+'.':'Custa '+brl(ANEXO.p)+'.'}</p>${S.lvl>=ANEXO.l?`<button class="btn" data-b="anexo">Comprar o terreno</button>`:''}`;}
+ bb.innerHTML=h;}
+$('buildBar').addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const [a,v]=b.dataset.b.split(':');sfx('pop');S.build=S.build||{items:[]};
+ if(a==='tab'){BTAB=v;BSEL=null;BPICK=null;}else if(a==='done'){toggleBuild(false);return;}
+ else if(a==='pick'){BPICK=BPICK===v?null:v;BSEL=null;if(v==='gond'&&!BSH)BSH=Object.keys(SHELF).filter(shOpen)[0];}
+ else if(a==='sh')BSH=v;else if(a==='unsel'){BSEL=null;BMOVE=false;}
+ else if(a==='move')BMOVE=!BMOVE;
+ else if(a==='rot'&&BSEL){const it=S.build.items[BSEL.bi],c=BCAT.find(q=>q.id===it.c),bi=BSEL.bi,w=it.r?c.w:c.h,h=it.r?c.h:c.w;
+  if(!bFree(it.x,it.y,w,h,BSEL))toast('Girando assim não cabe.','bad');else if(bTry(()=>{it.r=it.r?0:1;}))BSEL=OBJS.find(o=>o.cust&&o.bi===bi)||null;}
+ else if(a==='del'&&BSEL){const it=S.build.items[BSEL.bi],c=BCAT.find(q=>q.id===it.c);S.build.items.splice(BSEL.bi,1);S.money+=Math.round(c.p/2);BSEL=null;applyBuild();}
+ else if(a==='piso'){if((S.piso||'bege')!==v){if(S.money<200){toast('Dinheiro insuficiente.','bad');return;}S.money-=200;S.piso=v==='bege'?null:v;buildStatic();}}
+ else if(a==='parede'){if((S.parede||'creme')!==v){if(S.money<150){toast('Dinheiro insuficiente.','bad');return;}S.money-=150;S.parede=v==='creme'?null:v;}}
+ else if(a==='anexo'){if(S.money<ANEXO.p){toast('Dinheiro insuficiente.','bad');return;}S.money-=ANEXO.p;S.build.anexo=1;applyBuild();sfx('lvl');toast('Terreno dos fundos comprado! A loja ficou maior.','good');}
+ hudSig='';save();renderBuild();});
+function toggleBuild(on){BUILD=on;BSEL=null;BPICK=null;BMOVE=false;document.body.classList.toggle('build',on);closeSheet();renderBuild();hudSig='';}
+$('bBuild').onclick=()=>{sfx('pop');toggleBuild(true);};
 
 // ================= laço principal
 function resize(){const hh=$('hud').offsetHeight;if(hh)document.documentElement.style.setProperty('--hudh',hh+'px');dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);}
@@ -1355,7 +1445,7 @@ function start(d){
  {const n=spNow();S.t=n.m;S.wd=n.wd;if(!S.dkey)S.dkey=n.date;}
  if(S.lastReal){const off=(Date.now()-S.lastReal)/60000;if(off>0){stationTick(Math.min(off,60*24*3));S.lastReal=Date.now();offlineSales(off);}}
  if(isNew)genEnc();
- buildStatic();buildWalls();staff=fixedStaff();resize();fitCam();
+ buildStatic();buildWalls();applyBuild();staff=fixedStaff();resize();fitCam();
  window.claude?.hot?.snapshot?.(()=>snap());
  if(isNew)openModal('ajuda');
  if(TEST)setTimeout(()=>toast('Modo teste: este jogo fica separado do seu progresso.','good'),700);
@@ -1656,10 +1746,10 @@ function enterLive(){if(LIVE)return;save();LBACK=S;LIVE=true;
  liveRoster();
  if(LV.open){const h=Math.floor(S.t/60),k=[0,0,0,0,0,0,2,3,3,2,3,5,6,3,2,2,3,4,4,3,2,0,0,0][h]||0;for(let i=0;i<k;i++){spawnCust();const c=custs[custs.length-1];if(c){const sp=pick(Object.values(SPOTS).flat());if(lsWalk(sp[0],sp[1])){c.x=sp[0]+.5;c.y=sp[1]+.5;c.tx=sp[0];c.ty=sp[1];}c.alpha=1;}}}
  jucaClose();closeSheet();MD=null;$('modal').hidden=true;pausedByModal=false;paused=false;
- document.body.classList.add('live');$('livePanel').hidden=false;hudSig='';buildWalls();setTimeout(fitCam,30);}
+ if(BUILD)toggleBuild(false);applyBuild();document.body.classList.add('live');$('livePanel').hidden=false;hudSig='';buildWalls();setTimeout(fitCam,30);}
 function exitLive(){if(!LIVE)return;LIVE=false;S=LBACK;LBACK=null;
  custs=[];FILA=[];fx=[];restockQ=[];pendingR={};for(const k of CAIXAS)k.c=null;for(const ck in SERV)SERV[ck]=[];staff=fixedStaff();
- document.body.classList.remove('live');$('livePanel').hidden=true;hudSig='';buildWalls();setTimeout(fitCam,30);}
+ applyBuild();document.body.classList.remove('live');$('livePanel').hidden=true;hudSig='';buildWalls();setTimeout(fitCam,30);}
 $('bLive').onclick=enterLive;$('bLiveX').onclick=exitLive;
 
 window.__live={enter:()=>enterLive(),exit:()=>exitLive(),setTime:(date,wd,m)=>{LTEST=date?{date,wd,m}:null;lsT=0;},info:()=>({LV,staff:staff.filter(p=>p.live).map(p=>[p.tag,p.sec,p.mode,p.tx,p.ty,!!p.leaving]),custs:custs.length,stock:S.stock})};
