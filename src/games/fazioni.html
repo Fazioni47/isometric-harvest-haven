@@ -1392,6 +1392,9 @@ const LPOS={cozinha:[[1,33],[1,35],[2,32]],gerente:[[16,33]],padaria:[[2,34],[2,
 const LBREAK=[[8,20],[8,21],[8,22],[9,20],[10,20],[11,20],[11,21],[11,22],[10,22]];
 const LSPR={cozinha:'p_frango',padaria:'p_frango',assados:'p_churr',acougue:'p_churr',caixa:'p_caixa',reposicao:'p_repo',entrega:'p_repo',limpeza:'p_repo',admin:'p_caixa',gerente:'p_caixa'};
 const LROLE={cozinha:'cook',padaria:'cook',assados:'cook',acougue:'butch',caixa:'atend',reposicao:'atend',entrega:'atend',limpeza:'atend',admin:'atend',gerente:'atend'};
+// produção da cozinha, como o Guilherme contou (29/12); o dia do salpicão é suposição (sábado, junto com a maionese)
+const LCOZ={5:['descascando e cortando a batata da maionese (25 kg)'],6:['cozinhando a batata e misturando a maionese (25 kg)','cozinhando 5 kg de frango para o salpicão (20 kg)','fazendo 3 kg de arroz'],0:['fazendo 3 kg de arroz'],3:['fazendo a farofa (20 kg)']};
+const LCOZD={5:'batata da maionese descascada e cortada',6:'maionese 25 kg, salpicão 20 kg e arroz 3 kg',0:'arroz 3 kg',3:'farofa 20 kg'};
 const LST={cozinha:['stove'],padaria:['oven','fryer'],assados:['rotis','grill','maq'],acougue:['butcher','slicer']};
 let LIVE=false,LBACK=null,LTEST=null,LV={cx:[],ppl:{},secs:{},open:false,lit:'none',close:0,msg:'',acouLit:false};
 const LFMT=(()=>{try{return new Intl.DateTimeFormat('en-US',{timeZone:'America/Sao_Paulo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',weekday:'short',hourCycle:'h23'});}catch(e){return null;}})();
@@ -1513,6 +1516,7 @@ function lsErrands(p,dt){ // reposição, limpeza, entrega e açougue andam pela
  const cold=k=>{p.carry=1;if(k==='congelados')lsRun(p,[{t:[17,9],wait:0},{t:[16,11],...fill(k)}]);else lsRun(p,[{t:[12,20],wait:0},{t:[16,k==='cerveja'?15:18],...fill(k)}]);};
  if(p.sec==='reposicao'&&p.lid==='p7'&&LV.open&&LV.n&&LV.n.m>=420&&LV.n.m<720&&Math.random()<.1){ // Mara confere a mercadoria que chega
   p.et=30+Math.random()*30;p.note='conferindo a mercadoria';lsRun(p,[{t:[22,3],wait:16,fn:()=>{p.note=null;addFx(p.x,p.y,'Conferido!',null,'#3c7fd2');}}]);}
+ else if(p.sec==='cozinha'){p.et=20;const L=LV.n&&LCOZ[LV.n.wd];const cz=staff.filter(q=>q.sec==='cozinha'&&q.mode==='work');p.note=L?L[(cz.indexOf(p)+(LV.n.m>=600?1:0))%L.length]:null;}
  else if(p.sec==='reposicao'){p.et=4;const k=Object.keys(SHELF).find(k=>low(k)&&!(geraldoOn&&COLD.includes(k)));if(!k)return;if(COLD.includes(k)){cold(k);return;}p.carry=1;lsRun(p,[{t:pick(SPOTS[k]),...fill(k)}]);}
  else if(p.sec==='assados'&&lsFest()&&LV.n.m>=630&&LV.n.m<810&&Math.random()<.5){ // leitão só nas datas de fim de ano
   p.et=25+Math.random()*20;p.note='cortando o leitão';lsRun(p,[{t:[4,33],wait:12,fn:()=>{p.note=null;S.stock.leitao=(S.stock.leitao||0)+4;addFx(p.x,p.y,'Leitão na hora!',null,'#c4470f');}}]);}
@@ -1601,7 +1605,7 @@ function liveHud(){const n=LV.n||spNow();$('clock').textContent=hhmm(n.m);
  const order=['padaria','cozinha','assados','acougue','caixa','reposicao','entrega','limpeza','admin','gerente'];
  const cnt={},brk={};for(const p of staff){if(!p.live||p.leaving)continue;if(p.mode==='work')cnt[p.sec]=(cnt[p.sec]||0)+1;else brk[p.sec]=(brk[p.sec]||0)+1;}
  const cap=t=>t[0].toUpperCase()+t.slice(1);const parts=order.filter(k=>cnt[k]).map(k=>`<span><b>${cnt[k]}</b> ${cap(LSEC[k])}</span>`);const nb=Object.values(brk).reduce((a,b)=>a+b,0);
- const html=`<div class="lvst">${esc(st)}${esp?' · horário especial':''}</div><div class="lvppl">${parts.length?parts.join(''):'<span>Ninguém da equipe na loja agora</span>'}${nb?`<span class="brk"><b>${nb}</b> no almoço</span>`:''}</div><div class="lvc">${custs.length} ${custs.length===1?'cliente':'clientes'} na loja</div>${LV.pao&&LV.pao.txt?`<div class="lvc">Pão francês: ${esc(LV.pao.txt)}${LV.telas?` (${LV.telas*30} pães)`:''}</div>`:''}${LFRANGO[n.wd]&&hrs?`<div class="lvc">Frangos de hoje: <b>${LFRANGO[n.wd].reduce((a,b)=>a+b[1],0)}</b> (${LFRANGO[n.wd].map(([k,q])=>q+' '+k).join(', ')})</div>`:''}`;
+ const html=`<div class="lvst">${esc(st)}${esp?' · horário especial':''}</div><div class="lvppl">${parts.length?parts.join(''):'<span>Ninguém da equipe na loja agora</span>'}${nb?`<span class="brk"><b>${nb}</b> no almoço</span>`:''}</div><div class="lvc">${custs.length} ${custs.length===1?'cliente':'clientes'} na loja</div>${LV.pao&&LV.pao.txt?`<div class="lvc">Pão francês: ${esc(LV.pao.txt)}${LV.telas?` (${LV.telas*30} pães)`:''}</div>`:''}${LCOZD[n.wd]&&hrs?`<div class="lvc">Cozinha hoje: ${LCOZD[n.wd]}</div>`:''}${LFRANGO[n.wd]&&hrs?`<div class="lvc">Frangos de hoje: <b>${LFRANGO[n.wd].reduce((a,b)=>a+b[1],0)}</b> (${LFRANGO[n.wd].map(([k,q])=>q+' '+k).join(', ')})</div>`:''}`;
  const el=$('liveInfo');if(el.innerHTML!==html)el.innerHTML=html;}
 function liveTap(sx,sy){const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;
  for(const p of staff){if(!p.live)continue;const [px,py]=P(p.x,p.y);if(Math.abs(wx-px)<16&&wy<py+6&&wy>py-80){
