@@ -375,12 +375,12 @@ obj({id:'g_ref',k:'gfridge',x:17,y:17,w:1,h:4,ht:70,sh:'refri',wi:1});
 obj({id:'g_suc',k:'gfridge',x:16,y:20,w:1,h:1,ht:70,sh:'refri',wi:1});
 // cesta básica numa prateleira comprida, de ponta a ponta; atrás dela a limpeza, e de frente para a limpeza,
 // no outro corredor, a gôndola de higiene pessoal junto da parede
-obj({id:'g_ces0',k:'shelf',x:19,y:9,w:1,h:14,ht:46,sh:'mercearia',sp:'w'});
-obj({id:'g_lim0',k:'shelf',x:20,y:9,w:1,h:14,ht:46,sh:'limpeza',sp:'e',mint:1});
+obj({id:'g_ces0',k:'shelf',x:19,y:9,w:1,h:17,ht:46,sh:'mercearia',sp:'w'});
+obj({id:'g_lim0',k:'shelf',x:20,y:9,w:1,h:17,ht:46,sh:'limpeza',sp:'e',mint:1});
 // higiene pessoal e perfumaria encostada na parede da Rua José Darcy, descendo em escadinha até perto da entrada
 DROWS.filter(([y])=>y>=9&&y<=26).forEach(([y,xe])=>obj({id:y===9?'g_lim1':'g_lim1_'+y,k:'shelf',x:xe-1,y,w:1,h:1,ht:46,sh:'higiene',sp:'w',mint:1,sub:y>9,diag:1}));
 // ponta de gôndola de frente para a entrada, com a luminosa laranja (foto da loja, 29/12)
-obj({id:'ponta',k:'ponta',x:19,y:23,w:2,h:1,ht:50,lab:'Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária'});
+obj({id:'ponta',k:'ponta',x:19,y:26,w:2,h:1,ht:50,lab:'Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária'});
 // cozinha, padaria, churrasqueira e assadão (frente à esquerda)
 obj({id:'kcab',k:'kcab',x:0,y:31,ht:28,lab:'Bancada da cozinha'});
 obj({id:'grill',k:'grill',x:3,y:32,w:1,h:6,ht:58,st:'grill'});
@@ -420,8 +420,10 @@ obj({id:'slicer',k:'slicer',x:12,y:30,w:1,h:1,ht:26,st:'slicer'}); // fatiador n
 obj({id:'lat',k:'fridge',x:15,y:25,w:3,h:1,ht:52,sh:'laticinios'});
 obj({id:'g_bis',k:'shelf',x:15,y:28,w:3,h:1,ht:46,sh:'biscoitos'});
 obj({id:'g_lei',k:'shelf',x:15,y:31,w:3,h:1,ht:46,sh:'leite'});
-obj({id:'g_doc',k:'shelf',x:19,y:25,w:1,h:4,ht:46,sh:'doces',sp:'e'});
-obj({id:'g_ade',k:'adega',x:22,y:27,w:2,h:1,ht:50,sh:'adega'});obj({id:'g_ade2',k:'adega',x:25,y:27,w:2,h:1,ht:50,sh:'adega'}); // o vinho contorna a coluna
+obj({id:'g_doc',k:'shelf',x:16,y:22,w:1,h:3,ht:46,sh:'doces',sp:'w'});
+// adega: 4 prateleiras em volta da coluna, como um quiosque que a preenche toda (Guilherme, 29/12)
+obj({id:'g_ade',k:'adega',x:23,y:27,w:1,h:1,ht:50,sh:'adega',sp:'w'});obj({id:'g_ade2',k:'adega',x:25,y:27,w:1,h:1,ht:50,sh:'adega',sp:'e'});
+obj({id:'g_ade3',k:'adega',x:24,y:26,w:1,h:1,ht:50,sh:'adega',sp:'n'});obj({id:'g_ade4',k:'adega',x:24,y:28,w:1,h:1,ht:50,sh:'adega'});
 // hortifrúti perto da porta, gelo e café na ponta
 obj({id:'g3',k:'banca',x:19,y:32,w:2,h:1,ht:20,sh:'horti'});
 // parte do hortifrúti fica em volta da coluna, e o biscoito vem logo em seguida (croqui de 29/12)
@@ -443,9 +445,9 @@ obj({id:'d_b1',k:'balloons',x:9,y:38,decor:'baloes'});obj({id:'d_b2',k:'balloons
 obj({id:'d_pc',k:'sign',x:11,y:38,decor:'placa'});obj({id:'d_tr',k:'tree',x:12,y:39,decor:'arvore'});
 {const SEC={rotis:1,pack:1,cx0:1,senha:1,grill:1,balcao:1,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
  bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_con:7,g3b:7,eseca:5,cx3:7,cx4:7,g_ade2:8,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx1:7,cx2:7,
- g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_rac:9,wc:9};
+ g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_ade2:8,g_ade3:8,g_ade4:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
-const SPOTS={};for(const o of OBJS)if(o.sh){const sp=(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
+const SPOTS={};for(const o of OBJS)if(o.sh){const sp=o.sp==='n'?Array.from({length:o.w},(_,i)=>[o.x+i,o.y-1]):(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
 for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(([x,y])=>{const o=OCC[y*W+x];return !o||o.decor;});
 // sanitários: a sujeira sobe com o movimento; limpo, a fama agradece
 const WCX=18,WCY=6;
@@ -1043,7 +1045,7 @@ function updServe(dt){
   }}
 }
 // caixas
-const QTM=[[27,29],[26,29],[25,29],[24,29],[23,29],[23,30]],QTA=[[12,37],[12,38],[13,38],[14,38],[15,38],[16,38]];const qt=()=>QTM;let FILA=[];
+const QTM=[[26,30],[25,30],[24,30],[23,30],[22,30],[22,29]],QTA=[[12,37],[12,38],[13,38],[14,38],[15,38],[16,38]];const qt=()=>QTM;let FILA=[];
 function updCaixas(dt){
  FILA=FILA.filter(c=>!c.dead);
  for(const k of CAIXAS){if(k.c&&k.c.dead)k.c=null;if(!cxOpen(k.i)||k.c||!FILA.length)continue;const c=FILA.shift();k.c=c;c.qi=-2;c.goal=k.pay;goTo(c,k.pay[0],k.pay[1]);k.tm=0;}
