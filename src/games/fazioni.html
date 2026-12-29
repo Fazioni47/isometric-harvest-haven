@@ -207,7 +207,7 @@ const ITEMS={
  presunto:{n:'Presunto fatiado',p:12,c:'frios'},queijo:{n:'Queijo fatiado',p:15,c:'frios'}
 };
 const STN={
- rotis:{n:'Máquinas de frango',em:'nas máquinas de frango',go:'Ir para as máquinas de frango',sub:'4 máquinas de frango inteiro. O atendente tira na bandejinha, na estufa do frango',base:4,rec:[
+ rotis:{n:'Máquinas de frango',em:'nas máquinas de frango',go:'Ir para as máquinas de frango',sub:'4 máquinas de frango inteiro. O cliente compra a ficha no caixa e retira o frango aqui, direto na máquina',base:4,rec:[
   {i:'frango',t:50,y:6,c:110,l:1,b:50},{i:'frango_r',t:60,y:6,c:170,l:3,b:50}]},
  grill:{n:'Churrasqueira',em:'na churrasqueira',go:'Ir para a churrasqueira',sub:'Espetos na churrasqueira. O pessoal assa e atende no balcão do assadão',base:2,rec:[
   {i:'linguica_a',t:20,y:8,c:55,l:1,b:30},{i:'maminha',t:60,y:5,c:160,l:2,b:50},{i:'leitao',t:150,y:8,c:420,l:6,b:80,enc:1}]},
@@ -225,7 +225,7 @@ const STN={
   {i:'presunto',t:15,y:10,c:70,l:3,b:0},{i:'queijo',t:15,y:10,c:95,l:3,b:0}]}
 };
 const CTR={assadao:{n:'Balcão do assadão',no:'no balcão do assadão',tg:'Assadão',served:1,spots:[[7,32],[7,33],[7,34],[7,35],[7,36]],st:['grill','maq']},
- estufa:{n:'Estufa do frango',no:'na estufa do frango',tg:'Frango',served:1,spots:[[9,38],[10,38]],st:['rotis']},
+ estufa:{n:'Retirada do frango',no:'nas máquinas de frango',tg:'Frango (ficha)',served:1,spots:[[9,38],[9,37]],st:['rotis']}, // sem caixa nem estufa: compra a ficha no caixa e retira na máquina
  quente:{n:'Estufa quente',no:'na estufa quente',tg:'Estufa quente',served:0,spots:[[9,34],[9,35]],st:['stove']},
  gelada:{n:'Estufa gelada',no:'na estufa gelada',tg:'Estufa gelada',served:0,spots:[[13,32],[13,33]],st:['stove']},
  padaria:{n:'Vitrine da padaria',no:'na vitrine da padaria',tg:'Padaria',served:0,spots:[[9,33],[10,33],[11,33]],st:['oven','fryer']},
@@ -318,7 +318,6 @@ obj({id:'oven',k:'oven',x:0,y:37,w:2,h:1,ht:44,st:'oven'});
 obj({id:'mesa',k:'table',x:0,y:39,w:1,h:1,ht:24,lab:'Mesa dos pães'});
 obj({id:'maq',k:'maq',x:2,y:39,w:3,h:1,ht:40,st:'maq'});
 obj({id:'rotis',k:'rotis',x:5,y:38,w:4,h:1,ht:52,st:'rotis'});
-obj({id:'estufa',k:'counter',x:9,y:37,w:1,h:1,ht:30,ctr:'estufa'});
 obj({id:'equente',k:'counter',x:8,y:34,w:1,h:2,ht:30,ctr:'quente'});
 obj({id:'egelada',k:'counter',x:12,y:32,w:1,h:2,ht:30,ctr:'gelada'});
 obj({id:'pack',k:'pack',x:6,y:37,ht:24,lab:'Mesa de embalar os pedidos'});
@@ -352,15 +351,14 @@ obj({id:'g_gel',k:'chest',x:30,y:33,w:2,h:1,ht:26,sh:'gelo'}); // freezer de gel
 obj({id:'cafe',k:'cafe',x:30,y:28,w:1,h:1,ht:40,lab:'Máquina de café'});
 const CAIXAS=[0,1,2].map(i=>{const x=23+i*3,y=31;const o=obj({id:'cx'+i,k:'caixa',x,y,ht:22,ci:i});obj({id:'op'+i,k:'none',x:x-1,y,ht:0});
  return {o,i,op:[x-1,y],pay:[x+1,y],c:null,tm:0};});
-{const x=11,y=36;const o=obj({id:'cxA',k:'caixa',x,y,ht:22,ci:3});obj({id:'opA',k:'none',x:x-1,y,ht:0});CAIXAS.push({o,i:3,op:[x-1,y],pay:[x+1,y],c:null,tm:0});}
 // mesas na área coberta (frango e ao ar livre)
 [14,16].forEach((x,i)=>obj({id:'mf'+i,k:'patio',x,y:front(x)+1,ht:20,lab:'Mesas do frango'}));
 [21,23,25,27].forEach((x,i)=>obj({id:'ma'+i,k:'patio',x,y:front(x)+1,ht:20,lab:'Mesas ao ar livre'}));
 obj({id:'d_pl1',k:'plant',x:12,y:35,decor:'plantas'});obj({id:'d_pl2',k:'plant',x:16,y:35,decor:'plantas'});
 obj({id:'d_b1',k:'balloons',x:9,y:36,decor:'baloes'});obj({id:'d_b2',k:'balloons',x:19,y:34,decor:'baloes'});
 obj({id:'d_pc',k:'sign',x:11,y:35,decor:'placa'});obj({id:'d_tr',k:'tree',x:10,y:34,decor:'arvore'});
-{const SEC={rotis:1,estufa:1,cxA:1,pack:1,grill:2,balcao:2,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
- bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx0:7,cx1:7,cx2:7,
+{const SEC={rotis:1,pack:1,cx0:1,grill:2,balcao:2,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
+ bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx1:7,cx2:7,
  g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
 const SPOTS={};for(const o of OBJS)if(o.sh){const sp=(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
@@ -381,7 +379,7 @@ const slotsOf=st=>STN[st].base+({grill:(S.upg.espeto3?1:0)+(S.upg.espeto4?1:0),s
 const ctrLv=c=>S.lvl>=(CTRLV[c]||1),stLv=s=>S.lvl>=(STLV[s]||1),shOpen=k=>S.lvl>=(SHLV[k]||1);
 const ctrOpen=c=>ctrLv(c)&&(c!=='frios'||!!S.upg.frios);
 const stOpen=s=>stLv(s)&&(s!=='slicer'||!!S.upg.frios);
-const cxOpen=i=>LIVE?LV.cx.includes(i):i===3||(S.lvl>=7&&(i===0||(i===1&&S.upg.caixa2)||(i===2&&S.upg.caixa3)));
+const cxOpen=i=>LIVE?LV.cx.includes(i):i===0||(S.lvl>=7&&((i===1&&S.upg.caixa2)||(i===2&&S.upg.caixa3)));
 const secLocked=o=>!!o.sec&&S.lvl<o.sec;
 const decorF=()=>DECOR.reduce((a,d)=>a+(S.decor[d.id]?d.f:0),0);
 const famaEff=()=>clamp(S.fama+decorF(),1,5);
@@ -870,9 +868,12 @@ function buildSteps(pr){
   default:sh(ri(2,4));
  }
  const steps=[...new Set(shelves)].filter(shOpen).map(id=>({t:'shelf',id}));
- for(const c of ['estufa','quente','gelada','padaria','frios','acougue','assadao'])if(needs[c])steps.push({t:'ctr',c,needs:needs[c]});
- if(!steps.length)steps.push({t:'ctr',c:'estufa',needs:[{i:'frango',q:1}]});
- steps.push({t:'pay'},{t:'exit'});return steps;
+ for(const c of ['quente','gelada','padaria','frios','acougue','assadao'])if(needs[c])steps.push({t:'ctr',c,needs:needs[c]});
+ if(!steps.length&&!needs.estufa)needs.estufa=[{i:'frango',q:1}];
+ steps.push({t:'pay'});
+ // frango: paga a ficha no caixa e depois retira nas máquinas de frango
+ if(needs.estufa)steps.push({t:'ctr',c:'estufa',needs:needs.estufa,ficha:1});
+ steps.push({t:'exit'});return steps;
 }
 const sideTile=()=>{for(let k=0;k<30;k++){const x=ri(1,W-2),y=front(x)+ri(1,2);if(walk(x,y,true))return [x,y];}return [20,front(20)+2];};
 function spawnCust(){
@@ -887,7 +888,7 @@ function nextStep(c){
  const st=c.steps.shift();c.step=st;if(!st){c.dead=1;return;}
  if(st.t==='shelf'){const sp=pick(SPOTS[st.id]);c.goal=sp;if(goTo(c,sp[0],sp[1]))c.state='walk';else{c.miss++;c.state='idle';}}
  else if(st.t==='ctr'){if(!ctrOpen(st.c)){c.state='idle';return;}const sps=CTR[st.c].spots.slice().sort((a,b)=>spotLoad(a)-spotLoad(b));const sp=sps[0];c.goal=sp;if(goTo(c,sp[0],sp[1]))c.state='walk';else{c.miss+=st.needs.length;c.state='idle';}}
- else if(st.t==='pay'){if(!c.cart.length){c.state='idle';return;}FILA.push(c);c.qi=-1;c.state='queue';}
+ else if(st.t==='pay'){const nx=c.steps[0];if(nx&&nx.ficha&&!nx.pago){nx.pago=1;for(const n of nx.needs)for(let k=0;k<n.q;k++)c.cart.push(ITEMS[n.i].p);}if(!c.cart.length){c.state='idle';return;}FILA.push(c);c.qi=-1;c.state='queue';}
  else if(st.t==='exit'){
   const total=c.miss;if(total===0){S.fama=clamp(S.fama+.01,1,5);S.today.happy++;c.emo='happy';}else{S.fama=clamp(S.fama-Math.min(.05,.02*total),1,5);S.today.sad++;c.emo='sad';}
   c.emoT=2.5;c.goal=null;const [ex,ey]=sideTile();
@@ -915,14 +916,14 @@ function updServe(dt){
  for(const ck in SERV){if(!ctrOpen(ck))continue;const n=ck==='assadao'&&S.upg.atend2?2:1;while(SERV[ck].length<n)SERV[ck].push({c:null,t:0,i:null});
   for(const sv of SERV[ck]){
    if(sv.c){sv.t-=dt;if(sv.t<=0){const c=sv.c,need=c.step&&c.step.needs&&c.step.needs.find(x=>x.i===sv.i);
-     if(c.state==='ctr'&&need&&need.q>0&&S.stock[sv.i]>0){S.stock[sv.i]--;need.q--;c.cart.push(ITEMS[sv.i].p);addFx(c.x,c.y,null,sv.i);}
+     if(c.state==='ctr'&&need&&need.q>0&&S.stock[sv.i]>0){S.stock[sv.i]--;need.q--;if(!c.step.ficha)c.cart.push(ITEMS[sv.i].p);addFx(c.x,c.y,null,sv.i);}
      c.served=0;sv.c=null;}continue;}
    let best=null,bi=null;for(const c of custs){if(c.state!=='ctr'||c.served||c.step.c!==ck)continue;const need=c.step.needs.find(x=>x.q>0&&S.stock[x.i]>0);if(need&&(!best||c.arr<best.arr)){best=c;bi=need.i;}}
    if(best){sv.c=best;sv.i=bi;sv.t=.9;best.served=1;}
   }}
 }
 // caixas
-const QTM=[[27,29],[26,29],[25,29],[24,29],[23,29],[23,30]],QTA=[[12,37],[12,38],[13,38],[14,38],[15,38],[16,38]];const qt=()=>S.lvl>=7?QTM:QTA;let FILA=[];
+const QTM=[[27,29],[26,29],[25,29],[24,29],[23,29],[23,30]],QTA=[[12,37],[12,38],[13,38],[14,38],[15,38],[16,38]];const qt=()=>QTM;let FILA=[];
 function updCaixas(dt){
  FILA=FILA.filter(c=>!c.dead);
  for(const k of CAIXAS){if(k.c&&k.c.dead)k.c=null;if(!cxOpen(k.i)||k.c||!FILA.length)continue;const c=FILA.shift();k.c=c;c.qi=-2;c.goal=k.pay;goTo(c,k.pay[0],k.pay[1]);k.tm=0;}
@@ -1001,7 +1002,7 @@ function jucaStart(isNew){if(S.flags.juca!=null)return;S.flags.juca=S.lvl;
  else jucaSay(JUCA_OI,'Daqui pra frente, toda vez que abrir um setor novo eu venho te mostrar.');}
 function jucaLevel(){for(let l=(S.flags.juca||1)+1;l<=S.lvl;l++)if(JUCA_SEC[l])jucaSay(JUCA_SEC[l]);S.flags.juca=S.lvl;}
 function jucaTick(dt){if(LIVE)return;
- if(S.flags.jt===1&&S.flags.cooked){S.flags.jt=2;jucaSay('Isso aí! Quando o frango dourar, toque na máquina para tirar. Ele vai para a estufa e o cliente paga no caixa do assadão, logo ao lado.','Cada venda dá experiência. Quando você subir de nível, eu abro mais um setor da loja.');}
+ if(S.flags.jt===1&&S.flags.cooked){S.flags.jt=2;jucaSay('Isso aí! Quando o frango dourar, toque na máquina para tirar. O cliente compra a ficha no caixa e retira o frango direto na máquina.','Cada venda dá experiência. Quando você subir de nível, eu abro mais um setor da loja.');}
  const free=modal.hidden&&sheet.hidden;
  if(!jucaOn&&JQ.length&&free)jucaNext();
  if(jucaOn)jucaEl.style.visibility=free?'':'hidden';}
@@ -1190,7 +1191,7 @@ function renderModal(){if(!MD)return;const {kind,data}=MD;let h='';
    h+=`<div class="row"><div class="t"><b>${esc(e.who)} · retira às ${hhmm(e.time)}</b><small>${e.items.map(x=>x.q+' '+ITEMS[x.i].n).join(', ')} · ${brl(e.val)}</small></div>${e.st==='wait'?`<button class="btn" data-act="sep" data-id="${e.id}" ${ok?'':'disabled'}>${ok?'Separar':'Falta'}</button>`:e.st==='sep'?'<b class="ok">Separada</b>':e.st==='ok'?'<b class="ok">Retirada</b>':'<b class="bad">Perdida</b>'}</div>`;}h+='</div>';}}
  else if(kind==='ajuda'){h=`<h2>Fazioni: Mercado e Assadão</h2><p>Você toca a loja da abertura, às 6h, até fechar a porta. As quatro linhas são o assadão de frango, o assadão de carne, a coxinha e a padaria.</p><ol class="how">
   <li><b>A loja abre aos poucos:</b> no nível 1 é só o assadão de frango e o caixa do assadão. Cada nível novo libera um setor, e os fechados ficam em cinza com o cadeado.</li>
-  <li><b>Assadão de frango:</b> as 4 máquinas de frango inteiro ficam na área coberta da frente, e o atendente tira o frango na bandejinha, na estufa do frango.</li>
+  <li><b>Assadão de frango:</b> as 4 máquinas de frango inteiro ficam na área coberta da frente, sem caixa nem estufa: o cliente compra a ficha no caixa da loja e retira o frango direto na máquina.</li>
   <li><b>Assadão de carne:</b> linguiça e maminha nos espetos da churrasqueira; carne assada, costela e pernil nas 3 máquinas da calçada, que saem no papel alumínio. Tudo vai para o balcão do assadão. O leitão sai só por encomenda. Retire na hora certa ou queima.</li>
   <li><b>Cozinha, coxinha e padaria</b>, no corredor atrás da churrasqueira: arroz branco, farofa e marmitas vão para a <b>estufa quente</b>; maionese e salpicão, para a <b>estufa gelada</b>. Coxinhas fritas na hora, pão francês, bolo e cuca.</li>
   <li><b>Açougue:</b> corte linguiça, alcatra e picanha na bancada para a vitrine.</li>
@@ -1461,7 +1462,6 @@ function liveRoster(){
  const atPost=p=>p.live&&p.mode==='work'&&!p.leaving&&!p.path.length&&p.post&&p.tx===p.post[0]&&p.ty===p.post[1];
  LV.secs={};for(const p of staff)if(p.live&&p.mode==='work'&&!p.leaving)LV.secs[p.sec]=(LV.secs[p.sec]||0)+1;
  LV.cx=staff.filter(p=>p.sec==='caixa'&&atPost(p)&&p.post.cx!=null).map(p=>p.post.cx);
- if(LV.secs.assados)LV.cx.push(3);
  LV.lit=!hrs?'none':n.m>=hrs[0]&&n.m<hrs[1]?'all':n.m>=hrs[0]-60&&n.m<hrs[0]?'padaria':'none';
  if(LV.lit==='none'&&hrs&&n.m>=hrs[1]&&staff.some(p=>p.lid==='g'&&!p.leaving))LV.lit='caixa'; // só a luz em cima do caixa
  LV.acouLit=(LV.lit==='none'||LV.lit==='caixa')&&!!staff.find(p=>p.live&&p.sec==='acougue'&&!p.leaving);
