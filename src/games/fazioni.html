@@ -186,11 +186,12 @@ zr('elev',0,20,1,22);zr('hall',2,20,4,22);zr('esc',5,20,7,22);zr('refe',8,20,11,
 zr('circ',0,23,12,23);zr('circ',0,24,2,30);
 zr('acou',3,24,12,30);zr('frigA',3,25,5,27);zr('frigC',3,28,5,30);zr('frigB',8,24,12,26); // açougue: 3 câmaras frias (fotos de 29/12)
 zr('coz',0,31,2,39);zr('atr',3,31,5,39);zr('atrf',13,20,16,20);
-zr('dep',17,0,22,3);zr('wcz',17,6,18,8);zr('calc',22,1,25,4,1);
-const GRP={elev:'hall',hall:'hall',esc:'hall',refe:'refe',dep:'dep',wcz:'wcz',circ:'circ',acou:'acou',frigA:'frigA',frigB:'frigB',frigC:'frigC',coz:'coz',atr:'coz',atrf:'atrf',loja:'loja',var:'calc',calc:'calc',rua:'rua',void:'void'};
+zr('dep',17,0,22,3);zr('cfri',14,9,16,19,1);zr('cfri',12,17,13,19,1); // depósito da câmara fria, atrás das portas de vidro (planta de 29/12)
+zr('wcz',17,6,18,8);zr('calc',22,1,25,4,1);
+const GRP={elev:'hall',hall:'hall',esc:'hall',refe:'refe',dep:'dep',wcz:'wcz',circ:'circ',acou:'acou',frigA:'frigA',frigB:'frigB',frigC:'frigC',cfri:'cfri',coz:'coz',atr:'coz',atrf:'atrf',loja:'loja',var:'calc',calc:'calc',rua:'rua',void:'void'};
 const ek=(a,b,c,d)=>(a<c||(a===c&&b<d))?a+','+b+'|'+c+','+d:c+','+d+'|'+a+','+b;
 const FRONTDOORS=[8,17,18,31].map(x=>[x,front(x)-1]);
-const DOORS=new Set([[10,22,10,23],[12,23,13,23],[1,30,1,31],[3,22,3,23],[5,24,5,23],[5,28,6,28],[5,26,6,26],[9,26,9,27],[10,30,10,31],[5,31,6,31],[16,20,16,21],
+const DOORS=new Set([[10,22,10,23],[12,23,13,23],[1,30,1,31],[3,22,3,23],[5,24,5,23],[5,28,6,28],[5,26,6,26],[17,9,16,9],[12,19,12,20],[9,26,9,27],[10,30,10,31],[5,31,6,31],[16,20,16,21],
  [4,38,4,39],[1,39,1,40],[19,3,19,4],[21,2,22,2],...FRONTDOORS.map(([x,y])=>[x,y,x,y+1])].map(d=>ek(...d)));
 const canPass=(x1,y1,x2,y2)=>{const g1=GRP[zoneAt(x1,y1)],g2=GRP[zoneAt(x2,y2)];if(g1==='void'||g2==='void')return false;return g1===g2||DOORS.has(ek(x1,y1,x2,y2));};
 
@@ -284,7 +285,12 @@ obj({id:'wc',k:'wc',x:17,y:8,w:2,h:1,ht:34,lab:'Sanitários'});
 // congelados e cervejas na parede da ala; sucos e refrigerantes no canto
 // câmara fria de porta de vidro, contínua, com depósito por trás (29/12, como o Guilherme descreveu):
 // começa no fundo, perto do depósito dos congelados, e segue congelados, cervejas, refrigerantes, sucos e fatiados
-obj({id:'g_cong',k:'gfridge',x:17,y:9,w:1,h:4,ht:58,sh:'congelados'});
+// porta frigorífica (vermelha na planta) no começo da câmara, perto do lavabo: abastece os congelados;
+// porta do outro lado (verde na planta): abastece fatiados, sucos, refrigerantes e cervejas
+obj({id:'g_cong',k:'gfridge',x:17,y:10,w:1,h:3,ht:58,sh:'congelados'});
+obj({id:'cf1',k:'crates',x:14,y:10,w:1,h:3,ht:46,lab:'Câmara fria: estoque dos congelados'});
+obj({id:'cf2',k:'crates',x:14,y:14,w:1,h:3,ht:46,lab:'Câmara fria: estoque de cervejas, refrigerantes e sucos'});
+obj({id:'cf3',k:'crates',x:13,y:17,w:1,h:1,ht:46,lab:'Câmara fria: estoque dos fatiados'});
 obj({id:'g_cerv',k:'gfridge',x:17,y:13,w:1,h:4,ht:58,sh:'cerveja'});
 obj({id:'g_ref',k:'gfridge',x:17,y:17,w:1,h:4,ht:58,sh:'refri'});
 obj({id:'g_suc',k:'gfridge',x:16,y:20,w:1,h:1,ht:58,sh:'refri'});
@@ -347,7 +353,7 @@ obj({id:'d_b1',k:'balloons',x:9,y:36,decor:'baloes'});obj({id:'d_b2',k:'balloons
 obj({id:'d_pc',k:'sign',x:11,y:35,decor:'placa'});obj({id:'d_tr',k:'tree',x:10,y:34,decor:'arvore'});
 {const SEC={rotis:1,estufa:1,cxA:1,pack:1,grill:2,balcao:2,maq:3,oven:4,fryer:4,kcab2:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
  bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx0:7,cx1:7,cx2:7,
- g_ref:8,g_suc:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_rac:9,wc:9};
+ g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
 const SPOTS={};for(const o of OBJS)if(o.sh){const sp=o.h>o.w?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
 for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(([x,y])=>{const o=OCC[y*W+x];return !o||o.decor;});
@@ -462,7 +468,7 @@ function makeIcons(){for(const id of [...Object.keys(ITEMS),...Object.keys(SHELF
 let dpr=1,cam={x:0,y:0,z:.7},STATIC=null;
 const ISO=(()=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(zoneAt(x,y)==='void')continue;for(const [u,v] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]]){const q=P(u,v);a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1]);}}return {x:a,y:b-90,w:c-a,h:d-b+90};})();
 const SB={x:ISO.x-40,y:ISO.y-40,w:ISO.w+80,h:ISO.h+80},SSC=1.3;
-const FLOOR={loja:['#ddc7a2','#d5bf98'],hall:['#e6e1d8','#dbd5ca'],elev:['#cfcac2','#cfcac2'],esc:['#e6e1d8','#dbd5ca'],dep:['#d9cab2','#cfbfa5'],circ:['#ded9d0','#d4cec3'],acou:['#f6f9fa','#e2ebee'],frigA:['#d6e8f3','#c7deec'],frigC:['#d6e8f3','#c7deec'],frigB:['#d6e8f3','#c7deec'],coz:['#dcbd8f','#d2b182'],refe:['#e6e1d8','#dbd5ca'],wcz:['#e9f1f4','#dde8ec'],var:['#cdc5b6','#c4bbaa'],atr:['#ecdabf','#e1ccad'],atrf:['#ecdabf','#e1ccad'],calc:['#d5d0c6','#c8c2b6'],rua:['#585c62','#53575d']};
+const FLOOR={loja:['#ddc7a2','#d5bf98'],hall:['#e6e1d8','#dbd5ca'],elev:['#cfcac2','#cfcac2'],esc:['#e6e1d8','#dbd5ca'],dep:['#d9cab2','#cfbfa5'],circ:['#ded9d0','#d4cec3'],acou:['#f6f9fa','#e2ebee'],frigA:['#d6e8f3','#c7deec'],frigC:['#d6e8f3','#c7deec'],cfri:['#dbe9f2','#cddfeb'],frigB:['#d6e8f3','#c7deec'],coz:['#dcbd8f','#d2b182'],refe:['#e6e1d8','#dbd5ca'],wcz:['#e9f1f4','#dde8ec'],var:['#cdc5b6','#c4bbaa'],atr:['#ecdabf','#e1ccad'],atrf:['#ecdabf','#e1ccad'],calc:['#d5d0c6','#c8c2b6'],rua:['#585c62','#53575d']};
 function poly(c,pts,fill,stroke,lw){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.lineWidth=lw||1;c.strokeStyle=stroke;c.stroke();}}
 function boxW(c,x,y,w,h,z0,z1,top,left,right){const a=P(x,y,z1),b=P(x+w,y,z1),cc=P(x+w,y+h,z1),d=P(x,y+h,z1);
  poly(c,[d,cc,P(x+w,y+h,z0),P(x,y+h,z0)],left);poly(c,[b,cc,P(x+w,y+h,z0),P(x+w,y,z0)],right);poly(c,[a,b,cc,d],top);}
@@ -515,6 +521,10 @@ function buildWalls(){WALLS.length=0;
   if(z!=='var'&&zoneAt(x,y-1)==='void'&&!(y===0||(y===YO&&x<17)))WALLS.push({x1:x,y1:y,x2:x+1,y2:y,key:x+y+.5,type:'solid'});}}
 function drawWall(c,w,t){
  const a=P(w.x1,w.y1),b=P(w.x2,w.y2);
+ // Ao vivo com a loja fechada: portas de aço baixadas na fachada
+ if(LIVE&&!LV.open&&(w.type==='facade'||w.type==='doorframe')){const h=36;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'#8e979e');
+  c.lineWidth=1;c.strokeStyle='rgba(60,66,72,.55)';for(let z=4;z<h;z+=4){const p=P(w.x1,w.y1,z),q=P(w.x2,w.y2,z);c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();}
+  poly(c,[P(w.x1,w.y1,h),P(w.x2,w.y2,h),P(w.x2,w.y2,h+5),P(w.x1,w.y1,h+5)],'#3d4247');return;}
  if(w.type==='room'&&w.glass){const h=40;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'rgba(225,240,248,.35)');poly(c,[a,b,P(w.x2,w.y2,6),P(w.x1,w.y1,6)],'#e9eef1');c.lineWidth=2.5;c.strokeStyle='#dfe5e9';c.beginPath();const p=P(w.x1,w.y1,h),q=P(w.x2,w.y2,h),p0=P(w.x1,w.y1),q0=P(w.x2,w.y2);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.moveTo(p0[0],p0[1]);c.lineTo(p[0],p[1]);c.stroke();return;}
  if(w.type==='solid'){const h=34;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'#efe4cf');poly(c,[a,b,P(w.x2,w.y2,16),P(w.x1,w.y1,16)],'#1d8a3a');poly(c,[P(w.x1,w.y1,16),P(w.x2,w.y2,16),P(w.x2,w.y2,20),P(w.x1,w.y1,20)],'#f28a1a');c.lineWidth=3;c.strokeStyle='#d9c7a6';c.beginPath();const p=P(w.x1,w.y1,h),q=P(w.x2,w.y2,h);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();return;}
  if(w.type==='room'){const h=18;poly(c,[a,b,P(w.x2,w.y2,h),P(w.x1,w.y1,h)],'#efe4cf');poly(c,[a,b,P(w.x2,w.y2,4),P(w.x1,w.y1,4)],'#c9b48f');c.lineWidth=3;c.strokeStyle='#b39a72';c.beginPath();const p=P(w.x1,w.y1,h),q=P(w.x2,w.y2,h);c.moveTo(p[0],p[1]);c.lineTo(q[0],q[1]);c.stroke();return;}
@@ -1360,7 +1370,8 @@ function rosterNow(n){
   if(inB(m,b))out.push({id:'p'+i,sec,mode:'work',b});
   else if(m>=b[0][0]&&m<b[b.length-1][1])out.push({id:'p'+i,sec,mode:'break',b});
  });
- LIVE_DATA.fre.forEach(([sec,days,h],k)=>{if(!days.includes(n.wd))return;const r=h||[hrs[0]-(sec==='padaria'?60:0),hrs[1]];if(n.m>=r[0]&&n.m<Math.min(r[1],hrs[1]))out.push({id:'f'+k,sec,mode:'work',b:[r],free:1});});
+ // no fim de semana o frango assado fica com o Geraldo, como extra
+ LIVE_DATA.fre.forEach(([sec,days,h],k)=>{if(!days.includes(n.wd))return;const r=h||[hrs[0]-(sec==='padaria'?60:0),hrs[1]];if(n.m>=r[0]&&n.m<Math.min(r[1],hrs[1]))out.push(sec==='assados'?{id:'p3',sec,mode:'work',b:[r],extra:1}:{id:'f'+k,sec,mode:'work',b:[r],free:1});});
  // Guilherme cobre o caixa nestes horários e fecha a loja
  {const cov=LIVE_DATA.ger.find(([d])=>d.includes(n.wd)),bs=cov?cov[1]:[];const fech=[hrs[1]-30,hrs[1]+10];
   if(inB(n.m,bs))out.push({id:'g',sec:'caixa',mode:'work',b:bs.concat([fech]),ger:1});
@@ -1369,7 +1380,7 @@ function rosterNow(n){
  if(n.m>=hrs[0]-60&&n.m<hrs[0]+30)out.push({id:'jose',sec:n.m<hrs[0]?'padaria':'admin',mode:'work',b:[[hrs[0]-60,hrs[0]+30]],opener:1});
  return out;
 }
-function lsName(r){const nm=r.id==='g'?'Guilherme':r.id==='jose'?'José':r.id[0]==='p'?LNAMES[+r.id.slice(1)]:'Freelancer';return r.free?'Freelancer · '+LSEC[r.sec]:nm+' · '+(r.id==='jose'?'abertura':r.id==='g'?(r.sec==='caixa'?'caixa':'gerente'):LSEC[r.sec]);}
+function lsName(r){const nm=r.id==='g'?'Guilherme':r.id==='jose'?'José':r.id[0]==='p'?LNAMES[+r.id.slice(1)]:'Freelancer';return r.free?'Freelancer · '+LSEC[r.sec]:nm+' · '+(r.id==='jose'?'abertura':r.id==='g'?(r.sec==='caixa'?'caixa':'gerente'):LSEC[r.sec])+(r.extra?' (extra)':'');}
 function lsWalk(x,y){return x>=0&&y>=0&&x<W&&y<H&&walk(x,y,false);}
 function lsNear(t){if(lsWalk(t[0],t[1]))return t;for(let r=1;r<4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(lsWalk(t[0]+dx,t[1]+dy))return [t[0]+dx,t[1]+dy];return t;}
 const LDOOR=()=>[8,front(8)+1];
@@ -1417,10 +1428,20 @@ function lsErrands(p,dt){ // reposição, limpeza, entrega e açougue andam pela
   if(e.i<e.steps.length){p.goal=null;lsGo(p,e.steps[e.i].t);}else{p.errand=null;p.goal=null;lsGo(p,p.post);}
   return;}
  if(p.path.length||p.et>0)return;
- if(p.sec==='reposicao'){const k=Object.keys(SHELF).find(k=>S.sh[k]/SHELF[k].max<.45);p.et=4;if(!k)return;p.carry=1;lsRun(p,[{t:pick(SPOTS[k]),wait:1.6,fn:()=>{S.sh[k]=SHELF[k].max;p.carry=0;addFx(p.x,p.y,'Reposto!',null,'#3c7fd2');}}]);}
+ const COLD=['congelados','cerveja','refri'],low=k=>S.sh[k]/SHELF[k].max<.45;
+ const geraldoOn=staff.some(q=>q.lid==='p3'&&q.sec==='entrega'&&q.mode==='work'&&!q.leaving);
+ const fill=k=>({wait:1.6,fn:()=>{S.sh[k]=SHELF[k].max;p.carry=0;addFx(p.x,p.y,'Reposto!',null,'#3c7fd2');}});
+ // a câmara fria é abastecida por trás: congelados pela porta frigorífica, bebidas e fatiados pela outra porta
+ const cold=k=>{p.carry=1;if(k==='congelados')lsRun(p,[{t:[17,9],wait:0},{t:[16,11],...fill(k)}]);else lsRun(p,[{t:[12,20],wait:0},{t:[16,k==='cerveja'?15:18],...fill(k)}]);};
+ if(p.sec==='reposicao'){p.et=4;const k=Object.keys(SHELF).find(k=>low(k)&&!(geraldoOn&&COLD.includes(k)));if(!k)return;if(COLD.includes(k)){cold(k);return;}p.carry=1;lsRun(p,[{t:pick(SPOTS[k]),...fill(k)}]);}
+ else if(p.sec==='limpeza'&&p.lid==='p12'&&LV.n&&LV.n.wd===1&&Math.random()<.6){ // segunda-feira: Vera limpa as máquinas e as assadeiras de frango
+  p.et=4;const sp=pick([[5,39],[6,39],[7,39],[8,39],[4,38]]);p.note='limpando as máquinas de frango';
+  lsRun(p,[{t:sp,wait:18,fn:()=>{p.note=null;addFx(p.x,p.y,'Brilhando!',null,'#3c7fd2');}}]);}
  else if(p.sec==='limpeza'){p.et=6+Math.random()*8;let t;if(S.wc>.5)t=[WCX,WCY+1];else{for(let k=0;k<20;k++){const x=ri(9,30),y=ri(21,36);if(zoneAt(x,y)==='loja'&&lsWalk(x,y)){t=[x,y];break;}}}if(!t)return;
   lsRun(p,[{t,wait:3,fn:()=>{if(Math.abs(p.tx-WCX)<=1&&Math.abs(p.ty-WCY)<=2)S.wc=0;}}]);}
- else if(p.sec==='entrega'&&LV.open){p.et=25+Math.random()*30;p.carry=1;lsRun(p,[{t:[24,2],wait:4,fn:()=>{p.carry=0;}}]);}
+ else if(p.sec==='entrega'){ // Geraldo: entregas e, quando não tem entrega, abastece a câmara fria
+  p.et=6;const k=COLD.find(low);if(k){cold(k);return;}
+  if(LV.open&&Math.random()<.35){p.et=30+Math.random()*30;p.carry=1;lsRun(p,[{t:[24,2],wait:4,fn:()=>{p.carry=0;}}]);}}
  else if(p.sec==='acougue'&&p.post&&(p.post[0]!==8||p.post[1]!==29)){ // a peça sai da câmara fria, passa na serra e vai para a vitrine
   p.et=40+Math.random()*50;const cam=pick([[4,26],[4,29],[10,25]]);
   lsRun(p,[{t:cam,wait:2.5,fn:()=>{p.carry=1;}},{t:[9,28],wait:3,fn:()=>{p.carry=0;addFx(p.x,p.y,'Serra',null,'#8a2a1a');}},{t:[12,29],wait:1.5,fn:()=>{const k=pick(['linguica','alcatra','picanha']);S.stock[k]=(S.stock[k]||0)+2;}}]);}
@@ -1484,7 +1505,7 @@ function fillP2(c,pts,st){c.fillStyle=st;c.beginPath();pts.forEach((p,i)=>i?c.li
 // etiquetas em cima da equipe
 function liveTags(c){c.setTransform(dpr*cam.z,0,0,dpr*cam.z,dpr*cam.x,dpr*cam.y);
  for(const p of staff){if(!p.live||p.alpha<=0||!p.tag)continue;const [sx,sy]=P(p.x,p.y);c.globalAlpha=p.alpha;
-  const txt=p.mode==='break'?p.tag.split(' · ')[0]+' · almoço':p.tag;c.font='700 11px Fredoka,system-ui';const w=c.measureText(txt).width+12;
+  const txt=p.mode==='break'?p.tag.split(' · ')[0]+' · almoço':p.note?p.tag.split(' · ')[0]+' · '+p.note:p.tag;c.font='700 11px Fredoka,system-ui';const w=c.measureText(txt).width+12;
   const ty=p.lk?-88:-76;c.fillStyle=p.mode==='break'?'rgba(120,120,120,.85)':p.free?'rgba(140,70,160,.9)':p.ger?'rgba(30,60,140,.9)':'rgba(29,138,58,.9)';c.beginPath();c.roundRect(sx-w/2,sy+ty,w,17,8);c.fill();
   c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,sx,sy+ty+9);c.globalAlpha=1;}
  c.setTransform(dpr,0,0,dpr,0,0);}
