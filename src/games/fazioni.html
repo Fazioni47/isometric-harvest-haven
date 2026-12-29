@@ -225,7 +225,7 @@ const STN={
   {i:'presunto',t:15,y:10,c:70,l:3,b:0},{i:'queijo',t:15,y:10,c:95,l:3,b:0}]}
 };
 const CTR={assadao:{n:'Balcão do assadão',no:'no balcão do assadão',tg:'Assadão',served:1,spots:[[7,32],[7,33],[7,34],[7,35],[7,36]],st:['grill','maq']},
- estufa:{n:'Retirada do frango',no:'nas máquinas de frango',tg:'Frango (ficha)',served:1,spots:[[9,38],[9,37]],st:['rotis']}, // sem caixa nem estufa: compra a ficha no caixa e retira na máquina
+ estufa:{n:'Retirada do frango',no:'nas máquinas de frango',tg:'Frango (ficha)',served:1,spots:[[9,38],[10,38]],st:['rotis']}, // sem caixa nem estufa: compra a ficha no caixa e retira na máquina
  quente:{n:'Estufa quente',no:'na estufa quente',tg:'Estufa quente',served:0,spots:[[9,34],[9,35]],st:['stove']},
  gelada:{n:'Estufa gelada',no:'na estufa gelada',tg:'Estufa gelada',served:0,spots:[[13,32],[13,33]],st:['stove']},
  padaria:{n:'Vitrine da padaria',no:'na vitrine da padaria',tg:'Padaria',served:0,spots:[[9,33],[10,33],[11,33]],st:['oven','fryer']},
@@ -320,6 +320,7 @@ obj({id:'maq',k:'maq',x:2,y:39,w:3,h:1,ht:40,st:'maq'});
 obj({id:'rotis',k:'rotis',x:5,y:38,w:4,h:1,ht:52,st:'rotis'});
 obj({id:'equente',k:'counter',x:8,y:34,w:1,h:2,ht:30,ctr:'quente'});
 obj({id:'egelada',k:'counter',x:12,y:32,w:1,h:2,ht:30,ctr:'gelada'});
+obj({id:'senha',k:'senha',x:10,y:36,w:1,h:1,ht:44,lab:'Senha do assadão: o cliente pega aqui e espera ser chamado'}); // assados da churrasqueira: pega a senha na entrada
 obj({id:'pack',k:'pack',x:6,y:37,ht:24,lab:'Mesa de embalar os pedidos'});
 obj({id:'galoes',k:'galoes',x:13,y:35,w:2,h:1,ht:50,sh:'agua'});
 obj({id:'tambor',k:'tambor',x:2,y:40,ht:30,lab:'Tambor de defumar'});
@@ -357,7 +358,7 @@ const CAIXAS=[0,1,2].map(i=>{const x=23+i*3,y=31;const o=obj({id:'cx'+i,k:'caixa
 obj({id:'d_pl1',k:'plant',x:12,y:35,decor:'plantas'});obj({id:'d_pl2',k:'plant',x:16,y:35,decor:'plantas'});
 obj({id:'d_b1',k:'balloons',x:9,y:36,decor:'baloes'});obj({id:'d_b2',k:'balloons',x:19,y:34,decor:'baloes'});
 obj({id:'d_pc',k:'sign',x:11,y:35,decor:'placa'});obj({id:'d_tr',k:'tree',x:10,y:34,decor:'arvore'});
-{const SEC={rotis:1,pack:1,cx0:1,grill:2,balcao:2,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
+{const SEC={rotis:1,pack:1,cx0:1,senha:2,grill:2,balcao:2,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
  bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx1:7,cx2:7,
  g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
@@ -693,6 +694,9 @@ function drawSeg(c,s,t){
   const um=P(x+.5,y+.5,ht+34);c.strokeStyle='#5b4a3a';c.lineWidth=2;c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(um[0],um[1]);c.stroke();c.beginPath();c.moveTo(um[0]-24,um[1]+10);c.quadraticCurveTo(um[0],um[1]-8,um[0]+24,um[1]+10);c.closePath();c.fillStyle=o.id[1]==='f'?'#f28a1a':'#1d8a3a';c.fill();break;}
  case 'frutas':{box3(c,x+.08,y+.08,.84,.84,ht-5,ht,'#9a6a3c');for(const u of [.12,.88])for(const v of [.12,.88]){const a=P(x+u,y+v,0),b=P(x+u,y+v,ht-5);c.strokeStyle='#6e4826';c.lineWidth=3;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
   for(const [u,v,col,r] of [[.32,.35,'#f6a623',6],[.5,.3,'#f6a623',6],[.42,.48,'#f7c948',6],[.62,.62,'#2f7d32',12],[.3,.66,'#3f9a2a',11]]){const q=P(x+u,y+v,ht+r*.6);c.beginPath();c.ellipse(q[0],q[1],r*1.25,r,0,0,7);c.fillStyle=col;c.fill();c.strokeStyle='rgba(0,0,0,.2)';c.stroke();if(r>8){c.strokeStyle='#a8d672';c.lineWidth=1.5;c.beginPath();c.ellipse(q[0],q[1],r*.8,r*.6,0,0,7);c.stroke();}}break;}
+ case 'senha':{ // totem de senha: poste com a caixinha vermelha e o papel saindo
+  box3(c,x+.42,y+.42,.16,.16,0,ht-14,'#8e979e');box3(c,x+.25,y+.3,.5,.4,ht-14,ht,'#c4361f');
+  faceRect(c,x+.25,y+.3,.12,.88,ht-9,ht-4,'#2b2b2b','y');faceRect(c,x+.25,y+.3,.35,.65,ht-13,ht-11,'#ffffff','y');break;}
  case 'ponta':{ // ponta de gôndola branca com produtos variados e caixa luminosa laranja
   box3(c,x,y,1,1,0,ht,'#e9edf0');poly(c,[P(x,y,ht),P(x+1,y,ht),P(x+1,y+1,ht),P(x,y+1,ht)],'#f4f6f8');
   const rows=[['#2f6fd6','#b8323a'],['#c9a06a','#d9b98a'],['#ffffff','#7fc98f'],['#2f6fd6','#ffffff'],['#2e7d4f','#e0479e']],gap=(ht-8)/rows.length;
@@ -868,7 +872,7 @@ function buildSteps(pr){
   default:sh(ri(2,4));
  }
  const steps=[...new Set(shelves)].filter(shOpen).map(id=>({t:'shelf',id}));
- for(const c of ['quente','gelada','padaria','frios','acougue','assadao'])if(needs[c])steps.push({t:'ctr',c,needs:needs[c]});
+ for(const c of ['quente','gelada','padaria','frios','acougue','assadao']){if(!needs[c])continue;if(c==='assadao')steps.push({t:'senha'});steps.push({t:'ctr',c,needs:needs[c]});}
  if(!steps.length&&!needs.estufa)needs.estufa=[{i:'frango',q:1}];
  steps.push({t:'pay'});
  // frango: paga a ficha no caixa e depois retira nas máquinas de frango
@@ -888,6 +892,7 @@ function nextStep(c){
  const st=c.steps.shift();c.step=st;if(!st){c.dead=1;return;}
  if(st.t==='shelf'){const sp=pick(SPOTS[st.id]);c.goal=sp;if(goTo(c,sp[0],sp[1]))c.state='walk';else{c.miss++;c.state='idle';}}
  else if(st.t==='ctr'){if(!ctrOpen(st.c)){c.state='idle';return;}const sps=CTR[st.c].spots.slice().sort((a,b)=>spotLoad(a)-spotLoad(b));const sp=sps[0];c.goal=sp;if(goTo(c,sp[0],sp[1]))c.state='walk';else{c.miss+=st.needs.length;c.state='idle';}}
+ else if(st.t==='senha'){if(!ctrOpen('assadao')){c.state='idle';return;}c.goal=[10,37];if(goTo(c,10,37))c.state='walk';else c.state='idle';}
  else if(st.t==='pay'){const nx=c.steps[0];if(nx&&nx.ficha&&!nx.pago){nx.pago=1;for(const n of nx.needs)for(let k=0;k<n.q;k++)c.cart.push(ITEMS[n.i].p);}if(!c.cart.length){c.state='idle';return;}FILA.push(c);c.qi=-1;c.state='queue';}
  else if(st.t==='exit'){
   const total=c.miss;if(total===0){S.fama=clamp(S.fama+.01,1,5);S.today.happy++;c.emo='happy';}else{S.fama=clamp(S.fama-Math.min(.05,.02*total),1,5);S.today.sad++;c.emo='sad';}
@@ -899,7 +904,7 @@ function updCust(c,dt,dg){
  if(c.state!=='exit')c.alpha=Math.min(1,c.alpha+dt*2.5);
  switch(c.state){
   case 'idle':nextStep(c);break;
-  case 'walk':if(move(c,dt)){if(c.step.t==='shelf'){c.state='shelf';c.timer=.7;}else{c.state='ctr';c.timer=.5;c.pat=100;c.arr=performance.now();}}break;
+  case 'walk':if(move(c,dt)){if(c.step.t==='senha'){S.senhaN=(S.senhaN||0)%99+1;c.senha=S.senhaN;c.senhaT=performance.now();addFx(c.x,c.y,'Senha '+c.senha,null,'#c4361f');c.state='idle';break;}if(c.step.t==='shelf'){c.state='shelf';c.timer=.7;}else{c.state='ctr';c.timer=.5;c.pat=100;c.arr=performance.now();}}break;
   case 'shelf':c.timer-=dt;if(c.timer<=0){const id=c.step.id;if(S.sh[id]>0){S.sh[id]--;c.cart.push(SHELF[id].p);}else{c.miss++;c.emo='sad';c.emoT=1.4;}c.state='idle';}break;
   case 'ctr':{const st=c.step;c.pat-=dg*100/70;
    if(!CTR[st.c].served){c.timer-=dt;if(c.timer<=0){c.timer=.5;for(const n of st.needs){while(n.q>0&&S.stock[n.i]>0){S.stock[n.i]--;n.q--;c.cart.push(ITEMS[n.i].p);}}}}
@@ -911,15 +916,15 @@ function updCust(c,dt,dg){
  }
 }
 // atendentes nos balcões
-const SERV={assadao:[],estufa:[],acougue:[]};
+const SERV={assadao:[],estufa:[],acougue:[]};let SENHA_AT=0;
 function updServe(dt){
  for(const ck in SERV){if(!ctrOpen(ck))continue;const n=ck==='assadao'&&S.upg.atend2?2:1;while(SERV[ck].length<n)SERV[ck].push({c:null,t:0,i:null});
   for(const sv of SERV[ck]){
    if(sv.c){sv.t-=dt;if(sv.t<=0){const c=sv.c,need=c.step&&c.step.needs&&c.step.needs.find(x=>x.i===sv.i);
      if(c.state==='ctr'&&need&&need.q>0&&S.stock[sv.i]>0){S.stock[sv.i]--;need.q--;if(!c.step.ficha)c.cart.push(ITEMS[sv.i].p);addFx(c.x,c.y,null,sv.i);}
      c.served=0;sv.c=null;}continue;}
-   let best=null,bi=null;for(const c of custs){if(c.state!=='ctr'||c.served||c.step.c!==ck)continue;const need=c.step.needs.find(x=>x.q>0&&S.stock[x.i]>0);if(need&&(!best||c.arr<best.arr)){best=c;bi=need.i;}}
-   if(best){sv.c=best;sv.i=bi;sv.t=.9;best.served=1;}
+   let best=null,bi=null;for(const c of custs){if(c.state!=='ctr'||c.served||c.step.c!==ck)continue;const need=c.step.needs.find(x=>x.q>0&&S.stock[x.i]>0);const ord=q=>ck==='assadao'&&q.senha?q.senhaT||0:q.arr;if(need&&(!best||ord(c)<ord(best))){best=c;bi=need.i;}}
+   if(best){sv.c=best;sv.i=bi;sv.t=.9;best.served=1;if(ck==='assadao'&&best.senha)SENHA_AT=best.senha;}
   }}
 }
 // caixas
@@ -1023,7 +1028,7 @@ function endDay(){
 function startNextDay(){
  for(const k of Object.keys(ITEMS))if(['assadao','padaria','estufa','quente','gelada'].includes(ITEMS[k].c))S.stock[k]=0;
  for(const st of ['grill','maq','stove','oven','rotis','fryer'])S.st[st]=[];
- S.day++;S.wd=(S.wd+1)%7;S.t=360;S.ended=0;S.today=newToday();custs=[];FILA=[];for(const k of CAIXAS)k.c=null;for(const ck in SERV)SERV[ck]=[];genEnc();staff=fixedStaff();paused=false;save();
+ S.day++;S.wd=(S.wd+1)%7;S.t=360;S.ended=0;S.today=newToday();S.senhaN=0;SENHA_AT=0;custs=[];FILA=[];for(const k of CAIXAS)k.c=null;for(const ck in SERV)SERV[ck]=[];genEnc();staff=fixedStaff();paused=false;save();
  toast(`${WD[S.wd]}: a loja abriu às 06:00.`,'good');
 }
 
@@ -1071,6 +1076,7 @@ function overlay(c){
   else if(f<.3){const r=13*u+Math.abs(Math.sin(t*4))*2*u;c.fillStyle=f===0?'#d9452f':'#f28a1a';c.beginPath();c.arc(bx,by,r,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2.5*u;c.stroke();c.fillStyle='#fff';c.font=`700 ${17*u}px Fredoka,system-ui`;c.textAlign='center';c.textBaseline='middle';c.fillText('!',bx,by+1*u);HITS.push({x:bx-20*u,y:by-20*u,w:40*u,h:40*u,a:['sh',o.sh]});}
   else if(z>.55&&S.flags.labels!==0&&OBJS.find(q=>q.sh===o.sh)===o){tag(c,bx,by-4*u,SHELF[o.sh].n,u,'rgba(60,40,20,.55)');}
  }
+ if(ctrOpen('assadao')){const [sx_,sy_]=P(6.5,31.6,92);tag(c,sx_,sy_,'Senha '+String(SENHA_AT||0).padStart(2,'0'),u,'#1e1e1e');}
  {const Q=qt(),q=Q[Q.length-2];const [fx_,fy_]=P(q[0]+.5,q[1]+.5,70);tag(c,fx_,fy_,'Fila única',u,'#c4361f');}
  if(z>.55){const [bx,by]=P(23.5,2.5,6);tag(c,bx,by,'Carga e descarga',u,'rgba(60,40,20,.55)');}
  for(const sc of SECTORS){if(sc.lv!==S.lvl+1)continue;const os=OBJS.filter(o=>o.sec===sc.lv);if(!os.length)continue;let ax=0,ay=0;for(const o of os){ax+=o.x+o.w/2;ay+=o.y+o.h/2;}
