@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isPlantaHost, pathAllowed, siteForHost } from "@/lib/site";
+import { isMaquetesShortcut, pathAllowed, siteForHost } from "@/lib/site";
 
 describe("siteForHost", () => {
   it("shows only the Sítio at its own address", () => {
@@ -41,12 +41,13 @@ describe("siteForHost", () => {
     expect(pathAllowed("todos", "/sitio")).toBe(true);
   });
 
-  it("planta.fazioni.app is the 3D models address", () => {
-    expect(isPlantaHost("planta.fazioni.app")).toBe(true);
-    expect(isPlantaHost("Planta.Fazioni.app:443")).toBe(true);
-    expect(isPlantaHost("planta.fazioni.app, internal.host")).toBe(true);
-    expect(isPlantaHost("jogo.fazioni.app")).toBe(false);
-    expect(isPlantaHost("fazioni.app")).toBe(false);
-    expect(isPlantaHost(undefined)).toBe(false);
+  it("the 3D models live only at the games address", () => {
+    expect(pathAllowed("sitio", "/maquetes")).toBe(false);
+    expect(pathAllowed("fazioni", "/maquetes")).toBe(true);
+    expect(isMaquetesShortcut("/maquetes")).toBe(true);
+    expect(isMaquetesShortcut("/maquetes/")).toBe(true);
+    expect(isMaquetesShortcut("/maquetes?x=1")).toBe(true);
+    expect(isMaquetesShortcut("/maquetes/index.html")).toBe(false);
+    expect(isMaquetesShortcut("/kart")).toBe(false);
   });
 });

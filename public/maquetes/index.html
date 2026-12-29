@@ -62,8 +62,8 @@ const MAQUETES = [
 ];
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 document.getElementById("lista").innerHTML = MAQUETES.map((m) => `
-  <a class="card" href="/plantas/${esc(m.arquivo)}.html">
-    <img src="/plantas/${esc(m.arquivo)}.jpg" alt="Maquete 3D: ${esc(m.nome)}" width="900" height="600" loading="lazy">
+  <a class="card" href="/maquetes/${esc(m.arquivo)}.html">
+    <img src="/maquetes/${esc(m.arquivo)}.jpg" alt="Maquete 3D: ${esc(m.nome)}" width="900" height="600" loading="lazy">
     <div class="body">
       <small>${esc(m.rotulo)}</small>
       <h2>${esc(m.nome)}</h2>

@@ -170,6 +170,26 @@ function GamePicker() {
           )}
         </nav>
 
+        {site !== "sitio" && (
+          <a
+            href="/maquetes/index.html"
+            className="group flex w-full max-w-xl items-center gap-3 rounded-2xl border-2 border-stone-400 bg-stone-50/90 px-4 py-3 text-left text-stone-900 shadow-[0_4px_0_rgba(0,0,0,0.12)] transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/80"
+          >
+            <span aria-hidden className="text-3xl transition-transform group-hover:scale-110">
+              🏠
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="font-display text-lg font-extrabold leading-tight">Maquetes 3D</span>
+              <span className="font-body text-xs font-bold opacity-75 sm:text-sm">
+                Plantas prontas e mobiliadas: gire, veja de cima e caminhe por dentro.
+              </span>
+            </span>
+            <span className="shrink-0 rounded-full bg-stone-900 px-4 py-2 font-display text-sm font-extrabold text-white">
+              Ver
+            </span>
+          </a>
+        )}
+
         <AccountPanel site={site} />
       </div>
     </main>
