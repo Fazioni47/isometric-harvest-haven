@@ -176,10 +176,10 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // de limpeza e cesta básica. YO desloca tudo para baixo para caber essa ala.
 const frontP=x=>20-Math.round(x*(x<=12?10/27:.27));
 const front=x=>YO+frontP(x);
-const darcy=py=>py<-11?19.5+(py+22)*.41:py<-6?24:25+(py+6)*.5;
+const darcy=py=>19.5+(py+22)*.41; // parede da Rua José Darcy: uma reta só, do depósito até a fachada (como no projeto)
 const inStore=(x,y)=>{const py=y-YO;if(x<0||y<0||x>=W||y>=H||py>=frontP(x))return false;if(x<17)return py>=0;return py>=-20&&x<darcy(py);};
 // parede da Rua José Darcy reta na diagonal (sem escadinha) a partir da linha 14: DGL dá o x da parede em cada linha
-const DGL=y=>25.5+(y-14)*.5,DROWS=[];for(let y=14;y<H;y++){let xe=17;if(!inStore(17,y))break;while(inStore(xe,y))xe++;if(y>=front(xe))break;DROWS.push([y,xe]);}
+const DGL=y=>20.5+(y+2)*.41,DROWS=[],XE={};for(let y=0;y<H;y++){let xe=17;if(!inStore(17,y))break;while(inStore(xe,y))xe++;if(y>=front(xe))break;DROWS.push([y,xe]);XE[y]=xe;}
 const DEND=DROWS.length?DROWS[DROWS.length-1][0]:13;
 const Z=new Array(W*H).fill('void');
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){const f=front(x);Z[y*W+x]=inStore(x,y)?'loja':y<f?'void':y<f+2?'var':y<f+3?'calc':y<f+6?'rua':'void';}
@@ -302,8 +302,7 @@ obj({id:'g_suc',k:'gfridge',x:16,y:20,w:1,h:1,ht:70,sh:'refri',wi:1});
 obj({id:'g_ces0',k:'shelf',x:19,y:9,w:1,h:14,ht:46,sh:'mercearia',sp:'w'});
 obj({id:'g_lim0',k:'shelf',x:20,y:9,w:1,h:14,ht:46,sh:'limpeza',sp:'e',mint:1});
 // higiene pessoal e perfumaria encostada na parede da Rua José Darcy, descendo em escadinha até perto da entrada
-obj({id:'g_lim1',k:'shelf',x:23,y:9,w:1,h:5,ht:46,sh:'higiene',sp:'w',mint:1});
-DROWS.filter(([y])=>y<=26).forEach(([y,xe])=>obj({id:'g_lim1_'+y,k:'shelf',x:xe-1,y,w:1,h:1,ht:46,sh:'higiene',sp:'w',mint:1,sub:true,diag:1}));
+DROWS.filter(([y])=>y>=9&&y<=26).forEach(([y,xe])=>obj({id:y===9?'g_lim1':'g_lim1_'+y,k:'shelf',x:xe-1,y,w:1,h:1,ht:46,sh:'higiene',sp:'w',mint:1,sub:y>9,diag:1}));
 // ponta de gôndola de frente para a entrada, com a luminosa laranja (foto da loja, 29/12)
 obj({id:'ponta',k:'ponta',x:19,y:23,w:2,h:1,ht:50,lab:'Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária'});
 // cozinha, padaria, churrasqueira e assadão (frente à esquerda)
@@ -493,7 +492,7 @@ function buildStatic(){
   if(z==='coz'||z==='loja')for(const u of [.33,.66]){const a=P(x+u,y),b=P(x+u,y+1);c.strokeStyle='rgba(110,70,30,.18)';c.lineWidth=1;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
   if(z==='var'&&(x*5+y*3)%4===0)poly(c,[P(x+.15,y+.2),P(x+.8,y+.1),P(x+.88,y+.75),P(x+.2,y+.85)],'rgba(201,162,106,.75)');
   if(z==='calc'&&(x*7+y*3)%5===0)poly(c,[P(x+.3,y+.3),P(x+.7,y+.3),P(x+.7,y+.7),P(x+.3,y+.7)],'rgba(255,255,255,.18)');}
- for(const [y,xe] of DROWS)poly(c,[P(xe-.02,y),P(DGL(y),y),P(DGL(y+1),y+1),P(xe-.02,y+1)],FLOOR.loja[(xe+y)&1]);
+ for(const [y,xe] of DROWS){const f=FLOOR[zoneAt(xe-1,y)]||FLOOR.loja;poly(c,[P(xe-.02,y),P(DGL(y),y),P(DGL(y+1),y+1),P(xe-.02,y+1)],f[(xe+y)&1]);}
  // faixa de pedestres em frente à porta principal e linha da rua
  const rua0=x=>front(x)+3;
  for(let x=16;x<=19;x++)for(let k=0;k<3;k++){const y=rua0(x)+k;if(zoneAt(x,y)!=='rua')continue;for(let s=0;s<3;s++)poly(c,[P(x+s/3+.04,y+.08),P(x+s/3+.2,y+.08),P(x+s/3+.2,y+.92),P(x+s/3+.04,y+.92)],'rgba(255,255,255,.85)');}
@@ -527,8 +526,8 @@ function buildWalls(){WALLS.length=0;
    if(!fac){const o1=OCC[y*W+x],o2=OCC[ny*W+nx];if((o1&&o1.k!=='none')||(o2&&o2.k!=='none'))continue;}
    WALLS.push(seg);}
   if(z!=='var'&&zoneAt(x,y-1)==='void'&&!(y===0||(y===YO&&x<17)))WALLS.push({x1:x,y1:y,x2:x+1,y2:y,key:x+y+.5,type:'solid'});}
- for(let i=WALLS.length-1;i>=0;i--){const w=WALLS[i];if(w.type==='solid'&&Math.min(w.x1,w.x2)>=24&&Math.min(w.y1,w.y2)>=14&&Math.max(w.y1,w.y2)<=DEND+1)WALLS.splice(i,1);}
- if(DROWS.length){WALLS.push({x1:24,y1:14,x2:DGL(14),y2:14,key:24+14+.9,type:'solid'});
+ for(let i=WALLS.length-1;i>=0;i--){const w=WALLS[i],r=Math.min(w.y1,w.y2),lim=XE[r-1]!=null?XE[r-1]:XE[r];if(w.type==='solid'&&lim!=null&&r<=DEND+1&&Math.min(w.x1,w.x2)>=lim-.001)WALLS.splice(i,1);}
+ if(DROWS.length){
   for(const [y] of DROWS)WALLS.push({x1:DGL(y),y1:y,x2:DGL(y+1),y2:y+1,key:DGL(y)+y+.75,type:'solid'});}}
 function drawWall(c,w,t){
  const a=P(w.x1,w.y1),b=P(w.x2,w.y2);
