@@ -1170,7 +1170,7 @@ function overlay(c){
  if(isCar())for(const l of LOTS){if(S.car.lots[l.id]||l.l>S.lvl+1)continue;const [a,b,c2,d]=l.r[0];const [bx,by]=P((a+c2+1)/2,(b+d+1)/2,40);
   const txt=l.l>S.lvl?`Nível ${l.l}: ${l.n}`:`Comprar ${l.n} · ${brl(l.p)}`;lockTag(c,bx,by,txt,u,l.l<=S.lvl);if(l.l<=S.lvl){const w2=c.measureText(txt).width+34*u;HITS.push({x:bx-w2/2,y:by-16*u,w:w2,h:32*u,a:['lot',l.id]});}}
  if(BUILD&&BSEL){const o=BSEL;c.lineWidth=3;c.strokeStyle='#7c4dd8';c.setLineDash([6,4]);c.beginPath();const pts=[P(o.x,o.y),P(o.x+o.w,o.y),P(o.x+o.w,o.y+o.h),P(o.x,o.y+o.h)];c.moveTo(...pts[0]);for(const q of pts.slice(1))c.lineTo(...q);c.closePath();c.stroke();c.setLineDash([]);}
- {const Q=qt(),q=Q[Q.length-2];const [fx_,fy_]=P(q[0]+.5,q[1]+.5,70);tag(c,fx_,fy_,'Fila única',u,'#c4361f');}
+ // placa de fila única tirada a pedido do Guilherme
  if(z>.55){const [bx,by]=P(23.5,2.5,6);tag(c,bx,by,'Carga e descarga',u,'rgba(60,40,20,.55)');const [hx,hy]=P(HX-2,(HY0+HY1)/2,10);tag(c,hx,hy,'Hall e escada do prédio',u,'rgba(60,40,20,.55)');}
  for(const sc of SECTORS){if(sc.lv!==S.lvl+1)continue;const os=OBJS.filter(o=>o.sec===sc.lv);if(!os.length)continue;let ax=0,ay=0;for(const o of os){ax+=o.x+o.w/2;ay+=o.y+o.h/2;}
   const [bx,by]=P(ax/os.length,ay/os.length,70);lockTag(c,bx,by,sc.lv===S.lvl+1?`Nível ${sc.lv}: ${sc.n}`:`Nível ${sc.lv}`,u,sc.lv===S.lvl+1);}
