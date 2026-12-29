@@ -47,8 +47,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
   <div class="pill"><span id="ttl">Montar a loja</span><small id="sub">Toque num item para mexer</small></div>
   <a class="rb" id="bModo" hidden style="display:inline-flex;align-items:center;text-decoration:none;color:inherit"></a>
   <span style="flex:1"></span>
-  <button class="rb" id="bUndo" aria-label="Desfazer">↶ Desfazer</button>
-  <button class="rb" id="bTopo" aria-label="Ver de cima">Ver de cima</button>
+  <button class="rb" id="bWall" aria-label="Altura das paredes" title="Home e End">Paredes altas</button>
+  <button class="rb" id="bUndo" aria-label="Desfazer" title="Ctrl+Z">↶ Desfazer</button>
+  <button class="rb" id="bRedo" aria-label="Refazer" title="Ctrl+Y">↷ Refazer</button>
+  <button class="rb" id="bTopo" aria-label="Ver de cima" title="T">Ver de cima</button>
 </div>
 <div id="toast" class="off"></div>
 <div id="panel"></div>
@@ -79,7 +81,7 @@ if(MODO==='comparacao'){const rl=await remoteGet();if(rl&&rl.items)L=rl;}
 let PLANTA_NOVA=false;if(L&&L.items&&L.ver!==BASE.ver){try{localStorage.setItem(KEY+'-planta-antiga',JSON.stringify(L));}catch(e){}L=null;PLANTA_NOVA=true;}
 if(!L||!L.items)L=clone(BASE);
 L.items.forEach((it,i)=>{it.r=it.r||0;it.id=it.id||('i'+i+'_'+Math.random().toString(36).slice(2,6));});
-const undo=[];const snap=()=>{undo.push(JSON.stringify(L));if(undo.length>40)undo.shift();};
+const undo=[],redo=[];const snap=()=>{undo.push(JSON.stringify(L));if(undo.length>40)undo.shift();redo.length=0;};
 let rT=0;const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(L));}catch(e){}if(MODO==='comparacao'){clearTimeout(rT);rT=setTimeout(remoteSave,1500);}};
 async function remoteSave(){if(!SB){$('sub').textContent='Salvo só neste aparelho';return;}
  try{const r=await sbFetch('/rest/v1/shared_layouts',{method:'POST',headers:{Prefer:'resolution=merge-duplicates'},body:JSON.stringify({name:'aovivo',data:JSON.stringify(L)})});
@@ -299,7 +301,11 @@ function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspe
 // ---------- modos e painel
 const r3=v=>Math.round(v*1000)/1000;const ctr=it=>{const [fw,fd]=dims(it);return [it.x+fw/2,it.y+fd/2];};const setCtr=(it,c)=>{const [fw,fd]=dims(it);it.x=r3(c[0]-fw/2);it.y=r3(c[1]-fd/2);};
 // girar 90° mantendo o centro no lugar (antes o canto ficava parado e o item pulava)
-function turn(it,q){const c=ctr(it);it.r=((it.r||0)+q)%4;setCtr(it,c);delete it.g;delete it.cells;delete it.sl;}
+function rotBy(it,deg){const c=ctr(it);const t=((((it.r||0)*90+(it.a||0)+deg)%360)+360)%360;const r=Math.floor((t+45)/90)%4;let a=t-r*90;if(a>=180)a-=360;it.r=r;it.a=Math.round(a*10)/10;setCtr(it,c);delete it.g;delete it.cells;delete it.sl;}
+const angOf=it=>Math.round(((((it.r||0)*90+(it.a||0))%360)+360)%360);
+function turn(it,q){rotBy(it,q*90);}
+// ferramentas do modo Mexer, como no modo construir dos jogos de casa: mão (pegar e mover), conta-gotas (copiar) e marreta (apagar)
+let TOOL='mao',COPY=null,WMODE=0;const WNOMES=['Paredes altas','Paredes baixas','Sem paredes'],WESC=[1,.14,.03];
 let STEP=(()=>{try{const v=localStorage.getItem('montar-grade');return v==null?1:+v;}catch(e){return 1;}})();const SN=v=>STEP?Math.round(v/STEP)*STEP:Math.round(v*100)/100;
 let WSTART=null;let MODE='mexer',SEL=-1,PICK=null,PSH=SHKEYS[0],FMAT='madeira',WTYPE='ext',ERASE=false;
 const selBox=new THREE.Box3Helper(new THREE.Box3(),'#7c4dd8');helpG.add(selBox);selBox.visible=false;
@@ -307,16 +313,18 @@ function drawSel(){if(SEL<0||!L.items[SEL]){selBox.visible=false;return;}const i
 const nm=it=>it.n||KN[it.k]||it.k;
 function panel(){const p=$('panel');const tabs=[['mexer','Mexer'],['comprar','Comprar'],['paredes','Paredes'],['piso','Piso'],['terreno','Terreno']];
  let h=`<div class="tabs">${tabs.map(([k,n])=>`<button class="tab ${MODE===k?'on':''}" data-a="mode:${k}">${n}</button>`).join('')}</div>`;
- if(MODE==='mexer'){if(SEL>=0){const it=L.items[SEL];const ang=((((it.r||0)*90+(it.a||0))%360)+360)%360;
-  h+=`<div><b>${esc(nm(it))}</b> <span class="note">${dims(it).map(v=>Math.round(v*100)/100).join(' × ')} m · virado ${Math.round(ang)}°</span></div>
-  <div class="row"><span class="note lb">Girar</span><button class="btn s" data-a="rl" title="Shift+R">⟲ 90°</button><button class="btn s" data-a="rr" title="R">⟳ 90°</button><button class="btn s" data-a="r180">180°</button><button class="btn s" data-a="ra:-15">−15°</button><button class="btn s" data-a="ra:15">+15°</button>
-   <input id="ang" type="range" min="-180" max="180" step="1" value="${Math.round(it.a||0)}" aria-label="Giro livre"><span class="note">${Math.round(it.a||0)}° livre</span></div>
-  <div class="row"><span class="note lb">Mover</span><button class="btn s" data-a="mv:-1,0">←</button><button class="btn s" data-a="mv:0,-1">↑</button><button class="btn s" data-a="mv:0,1">↓</button><button class="btn s" data-a="mv:1,0">→</button>
-   <span class="note">Grade</span>${[['1','1 m'],['0.1','10 cm'],['0','Livre']].map(([k,n])=>`<button class="btn ${String(STEP)===k?'on':'s'}" data-a="step:${k}">${n}</button>`).join('')}</div>
-  <div class="row"><button class="btn s" data-a="dup">Duplicar ao lado</button><button class="btn s" data-a="hup">Mais alto</button><button class="btn s" data-a="hdn">Mais baixo</button><button class="btn r" data-a="del">Apagar</button><button class="btn s" data-a="undo">Desfazer</button><button class="btn" data-a="unsel">Pronto</button></div>
-  <p class="note">Arraste o item para mover. ${matchMedia('(pointer:fine)').matches?'Teclado: R gira, Shift+R gira ao contrário, setas movem, Ctrl+D duplica, Delete apaga, Ctrl+Z desfaz, Esc solta.':'Gire a câmera com um dedo fora do item e aproxime com dois.'}</p>`;}
-  else h+=`<p class="note">Toque em qualquer coisa da loja, inclusive o que veio na planta, para mover, girar, duplicar ou apagar.</p>`;}
- else if(MODE==='comprar'){h+=`<div class="grid">${CAT.map(([k,w,d],i)=>`<button class="it ${PICK===i?'on':''}" data-a="pick:${i}"><b>${KN[k]}</b><small>${w} × ${d} m</small></button>`).join('')}</div>`;
+ if(MODE==='mexer'){const FT=[['mao','Mão (H)'],['conta','Conta-gotas (E)'],['marreta','Marreta (K)']];
+  h+=`<div class="row" style="margin-top:0"><span class="note lb">Ferramenta</span>${FT.map(([k,n])=>`<button class="btn ${TOOL===k?(k==='marreta'?'r':'on'):'s'}" data-a="tool:${k}">${n}</button>`).join('')}<span class="note">Grade</span>${[['1','1 m'],['0.1','10 cm'],['0','Livre']].map(([k,n])=>`<button class="btn ${String(STEP)===k?'on':'s'}" data-a="step:${k}">${n}</button>`).join('')}</div>`;
+  if(SEL>=0&&TOOL==='mao'){const it=L.items[SEL];
+  h+=`<div style="margin-top:6px"><b>${esc(nm(it))}</b> <span class="note">${dims(it).map(v=>Math.round(v*100)/100).join(' × ')} m · virado ${angOf(it)}°</span></div>
+  <div class="row"><span class="note lb">Girar</span><button class="btn s" data-a="ra:-45" title="vírgula (,)">⟲ 45°</button><button class="btn s" data-a="ra:45" title="ponto (.)">⟳ 45°</button><button class="btn s" data-a="rl">⟲ 90°</button><button class="btn s" data-a="rr">⟳ 90°</button><button class="btn s" data-a="r180">180°</button><button class="btn s" data-a="ra:-5" title="Alt + vírgula">−5°</button><button class="btn s" data-a="ra:5" title="Alt + ponto">+5°</button>
+   <input id="ang" type="range" min="0" max="359" step="1" value="${angOf(it)}" aria-label="Giro livre"><span class="note">${angOf(it)}°</span></div>
+  <div class="row"><span class="note lb">Mover</span><button class="btn s" data-a="mv:-1,0">←</button><button class="btn s" data-a="mv:0,-1">↑</button><button class="btn s" data-a="mv:0,1">↓</button><button class="btn s" data-a="mv:1,0">→</button><span class="note">um passo da grade</span></div>
+  <div class="row"><button class="btn s" data-a="copy">Copiar (E)</button><button class="btn s" data-a="dup">Duplicar ao lado</button><button class="btn s" data-a="hup">Mais alto</button><button class="btn s" data-a="hdn">Mais baixo</button><button class="btn r" data-a="del">Apagar</button><button class="btn" data-a="unsel">Pronto</button></div>`;}
+  const fino=matchMedia('(pointer:fine)').matches;
+  h+=`<p class="note">${TOOL==='marreta'?'Toque num item para apagar.':TOOL==='conta'?'Toque num item para copiar e depois no chão para colocar a cópia.':SEL>=0?'Arraste o item para mover'+(fino?' (segure Alt para sair da grade)':'')+'.':'Toque num item para pegar, mover e girar.'}
+   ${fino?'Teclado: vírgula e ponto giram 45° (com Alt, giro fino), Delete apaga, H mão, E conta-gotas, K marreta, G grade, T de cima, Home e End paredes, WASD ou setas movem a câmera, Z e X aproximam, Ctrl+Z desfaz, Ctrl+Y refaz, Esc cancela. Botão direito arrasta a câmera, Ctrl + botão direito gira.':'Um dedo fora do item gira a câmera, dois dedos movem e aproximam.'}</p>`;}
+ else if(MODE==='comprar'){if(COPY)h+=`<div class="row" style="margin-top:0"><b>Copiando: ${esc(nm(COPY))}</b><button class="btn s" data-a="nocopy">Parar de copiar</button></div>`;h+=`<div class="grid">${CAT.map(([k,w,d],i)=>`<button class="it ${PICK===i?'on':''}" data-a="pick:${i}"><b>${KN[k]}</b><small>${w} × ${d} m</small></button>`).join('')}</div>`;
   if(PICK!=null&&CAT[PICK][0]==='shelf'||PICK!=null&&CAT[PICK][0]==='gfridge')h+=`<p class="note">Setor:</p><div class="row">${SHKEYS.map(k=>`<button class="btn ${PSH===k?'on':'s'}" data-a="psh:${k}">${k}</button>`).join('')}</div>`;
   h+=`<p class="note">${PICK!=null?'Toque no chão para colocar. Toque de novo para colocar outro.':'Escolha um item.'}</p>`;}
  else if(MODE==='paredes'){h+=`<div class="row">${Object.entries(WT).map(([k,v])=>`<button class="btn ${!ERASE&&WTYPE===k?'on':'s'}" data-a="wt:${k}">${v.n}</button>`).join('')}<button class="btn ${ERASE?'r':'s'}" data-a="erase">Apagar parede</button>${WSTART&&!ERASE?'<button class="btn" data-a="wend">Terminar</button>':''}</div>
@@ -332,30 +340,56 @@ function resizeT(dw,dh,sx,sy){snap();const nw=L.W+dw,nh=L.H+dh;if(nw<6||nh<6||nw
  L.W=nw;L.H=nh;L.floor=nf;L.ox=(L.ox||0)+sx;L.oy=(L.oy||0)+sy;if(sx||sy){if(L.out)L.out=L.out.map(p=>[p[0]+sx,p[1]+sy]);for(const it of L.items){it.x+=sx;it.y+=sy;}for(const w of L.walls){w[0]+=sx;w[2]+=sx;w[1]+=sy;w[3]+=sy;}}
  L.items=L.items.filter(it=>{const [fw,fd]=dims(it);return it.x>=0&&it.y>=0&&it.x+fw<=nw&&it.y+fd<=nh;});SEL=-1;save();rebuild();}
 $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const [a,v]=b.dataset.a.split(':');
- if(a==='mode'){MODE=v;SEL=-1;PICK=null;ERASE=false;wEnd();drawSel();grid.visible=MODE!=='mexer';}
+ if(a==='mode'){MODE=v;SEL=-1;PICK=null;COPY=null;ERASE=false;wEnd();drawSel();grid.visible=MODE!=='mexer';}
  else if(a==='pick')PICK=+v;else if(a==='psh')PSH=v;else if(a==='wt'){WTYPE=v;ERASE=false;}else if(a==='erase'){ERASE=!ERASE;wEnd();}else if(a==='wend')wEnd();else if(a==='fm')FMAT=v;
  else if(a==='unsel'){SEL=-1;drawSel();}
  else if(a==='step'){STEP=+v;try{localStorage.setItem('montar-grade',v);}catch(e){}}
  else if(a==='undo'){$('bUndo').click();return;}
+ else if(a==='tool'){TOOL=v;if(v!=='mao'){SEL=-1;drawSel();}}
+ else if(a==='copy'&&SEL>=0){COPY=clone(L.items[SEL]);MODE='comprar';PICK=null;SEL=-1;drawSel();grid.visible=true;toast('Toque no chão para colocar a cópia.');}
+ else if(a==='nocopy'){COPY=null;}
  else if(SEL>=0&&['rot','rl','rr','r180','ra','mv','dup','del','hup','hdn'].includes(a)){snap();const it=L.items[SEL];
-  if(a==='rot'||a==='rr')turn(it,1);else if(a==='rl')turn(it,3);else if(a==='r180')turn(it,2);else if(a==='ra'){it.a=Math.max(-180,Math.min(180,(it.a||0)+(+v)));}
+  if(a==='rot'||a==='rr')turn(it,1);else if(a==='rl')turn(it,3);else if(a==='r180')turn(it,2);else if(a==='ra')rotBy(it,+v);
   else if(a==='mv'){const [dx,dy]=v.split(',').map(Number),st=STEP||.05;const c=ctr(it);setCtr(it,[c[0]+dx*st,c[1]+dy*st]);}
   else if(a==='del'){L.items.splice(SEL,1);SEL=-1;}else if(a==='dup'){const n={...clone(it),id:'n'+Date.now()};delete n.gid;delete n.g;delete n.cells;delete n.sl;delete n.spt;delete n.cs;const [fw,fd]=dims(it);if(fw>=fd)n.x=r3(it.x+fw);else n.y=r3(it.y+fd);L.items.push(n);SEL=L.items.length-1;}
   else if(a==='hup')it.ht=Math.min(110,it.ht+5);else if(a==='hdn')it.ht=Math.max(8,it.ht-5);save();buildItems();}
  else if(a==='t'){const m={'w+':[1,0,0,0],'w-':[-1,0,0,0],'h+':[0,1,0,0],'h-':[0,-1,0,0],'l+':[1,0,1,0],'u+':[0,1,0,1]}[v];resizeT(...m);}
  else if(a==='reset'){if(confirm('Voltar a loja para a planta original? O que você mudou aqui se perde.')){snap();L=clone(BASE);L.items.forEach((it,i)=>{it.r=0;it.id='i'+i;});SEL=-1;save();rebuild();fit(topo);}}
  panel();});
-$('panel').addEventListener('input',e=>{if(e.target.id!=='ang'||SEL<0)return;const it=L.items[SEL];if(!e.target.dataset.snap){snap();e.target.dataset.snap=1;}it.a=+e.target.value;const g=itemG.children[SEL];if(g)g.rotation.y=-((it.r||0)*90+it.a)*Math.PI/180;});
+$('panel').addEventListener('input',e=>{if(e.target.id!=='ang'||SEL<0)return;const it=L.items[SEL];if(!e.target.dataset.snap){snap();e.target.dataset.snap=1;}rotBy(it,+e.target.value-angOf(it));const g=itemG.children[SEL];if(g){const [fw,fd]=dims(it);g.position.set(it.x+fw/2,0,it.y+fd/2);g.rotation.y=-((it.r||0)*90+(it.a||0))*Math.PI/180;}drawSel();});
 $('panel').addEventListener('change',e=>{if(e.target.id!=='ang'||SEL<0)return;save();buildItems();panel();});
-addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range')return;const k=e.key;
- if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();$('bUndo').click();return;}
- if(MODE!=='mexer'||SEL<0)return;const fire=a=>{const b=document.createElement('button');b.dataset.a=a;$('panel').appendChild(b);b.click();b.remove();};
- if(k==='r'||k==='R'){e.preventDefault();fire(e.shiftKey?'rl':'rr');}
- else if(k==='Delete'||k==='Backspace'){e.preventDefault();fire('del');}
- else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='d'){e.preventDefault();fire('dup');}
- else if(k==='Escape'){fire('unsel');}
- else if(k.startsWith('Arrow')){e.preventDefault();fire('mv:'+({ArrowLeft:'-1,0',ArrowRight:'1,0',ArrowUp:'0,-1',ArrowDown:'0,1'}[k]));}});
-$('bUndo').onclick=()=>{const s=undo.pop();if(!s){toast('Nada para desfazer.');return;}L=JSON.parse(s);SEL=-1;if(WSTART){const w=L.walls[L.walls.length-1];if(w){WSTART=[w[2],w[3]];wMark(WSTART);}else wEnd();}save();rebuild();panel();};
+// teclado no computador: os mesmos comandos do modo construir dos jogos de casa
+addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&e.target.type!=='range')return;const k=e.key,lk=k.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
+ const fire=a=>{const b=document.createElement('button');b.dataset.a=a;$('panel').appendChild(b);b.click();b.remove();};
+ if(ctrl&&lk==='z'&&!e.shiftKey){e.preventDefault();$('bUndo').click();return;}
+ if(ctrl&&(lk==='y'||(lk==='z'&&e.shiftKey))){e.preventDefault();$('bRedo').click();return;}
+ if(ctrl&&lk==='d'){e.preventDefault();if(MODE==='mexer'&&SEL>=0)fire('dup');return;}
+ if(ctrl)return;
+ const sel=MODE==='mexer'&&SEL>=0&&TOOL==='mao';
+ if((k===','||k==='<')&&sel){e.preventDefault();fire('ra:'+(e.altKey?-5:-45));return;}
+ if((k==='.'||k==='>')&&sel){e.preventDefault();fire('ra:'+(e.altKey?5:45));return;}
+ if(k===','||k==='<'||k==='.'||k==='>'){orbit((k===','||k==='<')?-45:45);return;}
+ if(k==='Delete'||k==='Backspace'){if(sel){e.preventDefault();fire('del');}return;}
+ if(k==='Escape'){COPY=null;TOOL='mao';if(MODE!=='mexer'){MODE='mexer';grid.visible=false;}SEL=-1;drawSel();panel();return;}
+ if(lk==='h'||lk==='e'||lk==='k'){if(MODE!=='mexer'){MODE='mexer';PICK=null;COPY=null;grid.visible=false;}if(lk==='e'&&SEL>=0){fire('copy');return;}fire('tool:'+({h:'mao',e:'conta',k:'marreta'}[lk]));return;}
+ if(lk==='r'&&sel){fire(e.shiftKey?'rl':'rr');return;}
+ if(lk==='g'){grid.visible=!grid.visible;toast(grid.visible?'Grade ligada.':'Grade desligada.');return;}
+ if(lk==='t'){$('bTopo').click();return;}
+ if(k==='Home'||k==='End'){e.preventDefault();setWall(WMODE+(k==='Home'?1:2));return;}
+ if(sel&&e.altKey&&k.startsWith('Arrow')){e.preventDefault();fire('mv:'+({ArrowLeft:'-1,0',ArrowRight:'1,0',ArrowUp:'0,-1',ArrowDown:'0,1'}[k]));return;}
+ const pan={w:[0,1],s:[0,-1],a:[-1,0],d:[1,0],arrowup:[0,1],arrowdown:[0,-1],arrowleft:[-1,0],arrowright:[1,0]}[lk];
+ if(pan){e.preventDefault();panCam(pan[0],pan[1],e.shiftKey?4:1.2);return;}
+ if(lk==='z'||k==='+'||k==='='){zoomCam(.85);return;}
+ if(lk==='x'||k==='-'||k==='_'){zoomCam(1.18);return;}});
+// câmera pelo teclado: anda no chão na direção em que a câmera olha, gira em volta do centro e aproxima
+function panCam(dx,dz,step){const f=new THREE.Vector3().subVectors(ctl.target,cam.position);f.y=0;f.normalize();const r=new THREE.Vector3(-f.z,0,f.x);const m=f.multiplyScalar(dz*step).add(r.multiplyScalar(dx*step));ctl.target.add(m);cam.position.add(m);ctl.update();}
+function orbit(deg){const off=cam.position.clone().sub(ctl.target);off.applyAxisAngle(new THREE.Vector3(0,1,0),-deg*Math.PI/180);cam.position.copy(ctl.target).add(off);ctl.update();}
+function zoomCam(f){const off=cam.position.clone().sub(ctl.target);const d=Math.max(ctl.minDistance,Math.min(ctl.maxDistance,off.length()*f));off.setLength(d);cam.position.copy(ctl.target).add(off);ctl.update();}
+// paredes: altas, baixas (para ver dentro) ou sem paredes, como o corte de paredes dos jogos de casa
+function setWall(m){WMODE=((m%3)+3)%3;wallG.scale.y=WESC[WMODE];$('bWall').textContent=WNOMES[WMODE];}
+$('bWall').onclick=()=>setWall(WMODE+1);
+$('bRedo').onclick=()=>{const s=redo.pop();if(!s){toast('Nada para refazer.');return;}undo.push(JSON.stringify(L));L=JSON.parse(s);SEL=-1;save();rebuild();panel();};
+$('bUndo').onclick=()=>{const s=undo.pop();if(!s){toast('Nada para desfazer.');return;}redo.push(JSON.stringify(L));L=JSON.parse(s);SEL=-1;if(WSTART){const w=L.walls[L.walls.length-1];if(w){WSTART=[w[2],w[3]];wMark(WSTART);}else wEnd();}save();rebuild();panel();};
 const grid=new THREE.GridHelper(200,200,'#8a7a5a','#b8a888');grid.position.set(0,.015,0);grid.material.transparent=true;grid.material.opacity=.35;helpG.add(grid);grid.visible=false;
 
 // ---------- toque
@@ -372,14 +406,14 @@ function wPrev(b){wallPrev.geometry.setFromPoints([new THREE.Vector3(WSTART[0],.
 function wEnd(){WSTART=null;wDot.visible=false;wallPrev.visible=false;}
 const free=(x,y,w,d,ign)=>x>=0&&y>=0&&x+w<=L.W&&y+d<=L.H;
 cv.addEventListener('pointerdown',e=>{pts++;if(pts>1){drag=null;ctl.enabled=true;return;}
- if(MODE==='mexer'){const i=hitItem(e);if(i>=0&&i===SEL){const p=groundPt(e),it=L.items[SEL];drag={k:'move',ox:p.x-it.x,oy:p.z-it.y,moved:false};snap();ctl.enabled=false;}
+ if(MODE==='mexer'){const i=hitItem(e);if(i>=0&&i===SEL&&TOOL==='mao'){const p=groundPt(e),it=L.items[SEL];drag={k:'move',ox:p.x-it.x,oy:p.z-it.y,moved:false};snap();ctl.enabled=false;}
   else drag={k:'tap',x:e.clientX,y:e.clientY,i};}
  else if(MODE==='comprar'||MODE==='paredes')drag={k:'tap',x:e.clientX,y:e.clientY};
  else if(MODE==='piso'){snap();drag={k:'paint'};ctl.enabled=false;paint(e);}
 },{capture:true});
 function paint(e){const p=groundPt(e);if(!p)return;const x=Math.floor(p.x),y=Math.floor(p.z);if(x<0||y<0||x>=L.W||y>=L.H)return;if(L.floor[y*L.W+x]===FMAT)return;L.floor[y*L.W+x]=FMAT;buildFloor();}
 cv.addEventListener('pointermove',e=>{if(MODE==='paredes'&&WSTART&&!drag&&e.pointerType==='mouse'){const p=groundPt(e);if(p)wPrev([Math.round(p.x),Math.round(p.z)]);}if(!drag)return;
- if(drag.k==='move'){const p=groundPt(e);if(!p)return;const it=L.items[SEL],[fw,fd]=dims(it);const nx=r3(SN(p.x-drag.ox)),ny=r3(SN(p.z-drag.oy));
+ if(drag.k==='move'){const p=groundPt(e);if(!p)return;const it=L.items[SEL],[fw,fd]=dims(it);const sn=v=>e.altKey?Math.round(v*100)/100:SN(v);const nx=r3(sn(p.x-drag.ox)),ny=r3(sn(p.z-drag.oy));
   if((nx!==it.x||ny!==it.y)&&free(nx,ny,fw,fd)){it.x=nx;it.y=ny;delete it.g;delete it.cells;delete it.sl;drag.moved=true;const g=itemG.children[SEL];g.position.set(nx+fw/2,0,ny+fd/2);drawSel();}}
  else if(drag.k==='wall'){const p=groundPt(e);if(!p)return;drag.b=[Math.round(p.x),Math.round(p.z)];wallPrev.geometry.setFromPoints([new THREE.Vector3(drag.a[0],.05,drag.a[1]),new THREE.Vector3(drag.b[0],.05,drag.b[1])]);wallPrev.visible=true;}
  else if(drag.k==='paint')paint(e);});
@@ -388,7 +422,10 @@ function up(e){pts=Math.max(0,pts-1);const d=drag;drag=null;ctl.enabled=true;if(
  else if(d.k==='wall'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>=1){snap();L.walls.push([d.a[0],d.a[1],d.b[0],d.b[1],WTYPE]);save();buildWalls();}}
  else if(d.k==='paint')save();
  else if(d.k==='tap'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<8){
-  if(MODE==='mexer'){SEL=d.i;drawSel();panel();}
+  if(MODE==='mexer'&&TOOL==='marreta'){if(d.i>=0){snap();L.items.splice(d.i,1);SEL=-1;save();buildItems();toast('Apagado. Ctrl+Z ou Desfazer volta.');}}
+  else if(MODE==='mexer'&&TOOL==='conta'){if(d.i>=0){COPY=clone(L.items[d.i]);MODE='comprar';PICK=null;grid.visible=true;toast('Toque no chão para colocar a cópia.');panel();}}
+  else if(MODE==='mexer'){SEL=d.i;drawSel();panel();}
+  else if(MODE==='comprar'&&COPY){const p=groundPt(e);if(!p)return;const n=clone(COPY);n.id='n'+Date.now();delete n.gid;delete n.g;delete n.cells;delete n.sl;delete n.spt;delete n.cs;delete n.ed;setCtr(n,[SN(p.x),SN(p.z)]);snap();L.items.push(n);save();itemG.add(buildItem(n,L.items.length-1));toast('Cópia colocada.');}
   else if(MODE==='paredes'&&ERASE){const w=hitWall(e);if(w>=0){snap();L.walls.splice(w,1);save();buildWalls();}}
   else if(MODE==='paredes'){const p=groundPt(e);if(!p)return;const b=[clampI(Math.round(p.x),0,L.W),clampI(Math.round(p.z),0,L.H)];
    if(!WSTART){WSTART=b;wMark(b);panel();}else if(b[0]!==WSTART[0]||b[1]!==WSTART[1]){snap();L.walls.push([WSTART[0],WSTART[1],b[0],b[1],WTYPE]);save();buildWalls();WSTART=b;wMark(b);wallPrev.visible=false;}else wEnd();}
