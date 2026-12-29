@@ -351,6 +351,8 @@
         closeModal();
       } catch (e) {}
       post({ t: "entrou" });
+      esperando = "";
+      fecha();
       dica("Você entrou na loja de " + (dono() || "seu amigo") + ".");
       ui();
     } else if (!ativo()) return;
