@@ -217,7 +217,7 @@ const STN={
   {i:'pao',t:30,y:15,c:35,l:1,b:40},{i:'bolo',t:80,y:8,c:80,l:3,b:60},{i:'cuca',t:60,y:8,c:70,l:5,b:50}]},
  butcher:{n:'Açougue',em:'na bancada do açougue',go:'Ir para a bancada do açougue',sub:'Cortes vão para a vitrine do açougue',base:1,rec:[
   {i:'linguica',t:25,y:10,c:150,l:1,b:0},{i:'alcatra',t:30,y:6,c:190,l:2,b:0},{i:'picanha',t:35,y:6,c:310,l:4,b:0}]},
- slicer:{n:'Frios',em:'no fatiador',go:'Ir para o fatiador',sub:'Fatiados vão para o balcão de frios',base:1,rec:[
+ slicer:{n:'Frios',em:'no fatiador',go:'Ir para o fatiador',sub:'Fatiados vão para a geladeira dos fatiados, no fim da câmara fria',base:1,rec:[
   {i:'presunto',t:15,y:10,c:70,l:3,b:0},{i:'queijo',t:15,y:10,c:95,l:3,b:0}]}
 };
 const CTR={assadao:{n:'Balcão do assadão',no:'no balcão do assadão',tg:'Assadão',served:1,spots:[[7,32],[7,33],[7,34],[7,35],[7,36]],st:['grill','maq']},
@@ -226,7 +226,7 @@ const CTR={assadao:{n:'Balcão do assadão',no:'no balcão do assadão',tg:'Assa
  gelada:{n:'Estufa gelada',no:'na estufa gelada',tg:'Estufa gelada',served:0,spots:[[13,32],[13,33]],st:['stove']},
  padaria:{n:'Vitrine da padaria',no:'na vitrine da padaria',tg:'Padaria',served:0,spots:[[9,33],[10,33],[11,33]],st:['oven','fryer']},
  acougue:{n:'Vitrine do açougue',no:'na vitrine do açougue',tg:'Açougue',served:1,spots:[[14,27],[14,28],[14,29]],st:['butcher']},
- frios:{n:'Balcão de frios',no:'no balcão de frios',tg:'Frios',served:1,spots:[[13,22],[14,22],[15,22]],st:['slicer']}};
+ frios:{n:'Fatiados',no:'na geladeira dos fatiados',tg:'Fatiados',served:0,spots:[[13,21],[14,21],[15,21]],st:['slicer']}};
 const SHELF={mercearia:{n:'Cesta básica e arroz',p:14,max:16,col:['#e8a33d','#c0392b','#f3d36b']},
  horti:{n:'Hortifrúti',p:9,max:14,col:['#e53935','#6cbf3c','#f6a623']},limpeza:{n:'Limpeza',p:16,max:14,col:['#3c7fd2','#7cc7f2','#f2f2f2']},
  laticinios:{n:'Iogurtes e laticínios',p:11,max:18,col:['#ffffff','#3c7fd2','#f7e27a']},agua:{n:'Água em galão',p:14,max:8,col:['#5aa9e6']},
@@ -252,7 +252,7 @@ const UPG=[
  {id:'frit2',n:'Segunda cesta na fritadeira',d:'2 levas de coxinha ao mesmo tempo',p:300,l:3},{id:'forno2',n:'Forno maior na padaria',d:'2 fornadas ao mesmo tempo',p:400,l:3},
  {id:'atend2',n:'Segundo atendente no assadão',d:'Atende dois clientes de uma vez. Salário de R$ 80 por dia',p:300,l:3,wage:80},
  {id:'repo2',n:'Segundo repositor',d:'Repõe duas gôndolas ao mesmo tempo. Salário de R$ 80 por dia',p:300,l:3,wage:80},
- {id:'frios',n:'Abrir o balcão de frios',d:'Presunto e queijo fatiados na hora. Salário de R$ 80 por dia',p:700,l:3,wage:80},
+ {id:'frios',n:'Abrir os fatiados',d:'Presunto e queijo fatiados no açougue, para a geladeira dos fatiados. Salário de R$ 80 por dia',p:700,l:3,wage:80},
  {id:'espeto4',n:'Quarto espeto na churrasqueira',d:'4 levas de carne nos espetos ao mesmo tempo',p:1100,l:4,req:'espeto3'},
  {id:'bancada2',n:'Segunda bancada no açougue',d:'2 cortes ao mesmo tempo',p:600,l:4},
  {id:'forno3',n:'Terceiro forno na padaria',d:'3 fornadas ao mesmo tempo',p:900,l:5,req:'forno2'},
@@ -282,12 +282,17 @@ obj({id:'dep3',k:'depgal',x:20,y:1,w:1,h:1,ht:30,tap:'dep'});
 obj({id:'g_rac',k:'shelf',x:19,y:5,w:3,h:1,ht:40,sh:'racao'});
 obj({id:'wc',k:'wc',x:17,y:8,w:2,h:1,ht:34,lab:'Sanitários'});
 // congelados e cervejas na parede da ala; sucos e refrigerantes no canto
-obj({id:'g_cong',k:'gfridge',x:17,y:9,w:1,h:5,ht:58,sh:'congelados'});
-obj({id:'g_cerv',k:'gfridge',x:17,y:15,w:1,h:4,ht:58,sh:'cerveja'});
-obj({id:'g_ref',k:'gfridge',x:17,y:20,w:3,h:1,ht:58,sh:'refri'});
-// corredor em diagonal: cesta básica e arroz de um lado, limpeza e higiene pessoal do outro
-[[20,9,22,'limpeza'],[21,13,23,'limpeza'],[22,17,24,'higiene'],[23,21,25,'higiene']].forEach(([cx,y,lx,sh],i)=>{
- obj({id:'g_ces'+i,k:'shelf',x:cx,y,w:1,h:3,ht:46,sh:'mercearia',sp:'e'});obj({id:'g_lim'+i,k:'shelf',x:lx,y,w:1,h:3,ht:46,sh,sp:'w',mint:1});});
+// câmara fria de porta de vidro, contínua, com depósito por trás (29/12, como o Guilherme descreveu):
+// começa no fundo, perto do depósito dos congelados, e segue congelados, cervejas, refrigerantes, sucos e fatiados
+obj({id:'g_cong',k:'gfridge',x:17,y:9,w:1,h:4,ht:58,sh:'congelados'});
+obj({id:'g_cerv',k:'gfridge',x:17,y:13,w:1,h:4,ht:58,sh:'cerveja'});
+obj({id:'g_ref',k:'gfridge',x:17,y:17,w:1,h:4,ht:58,sh:'refri'});
+obj({id:'g_suc',k:'gfridge',x:16,y:20,w:1,h:1,ht:58,sh:'refri'});
+// cesta básica numa prateleira comprida, de ponta a ponta; atrás dela a limpeza, e de frente para a limpeza,
+// no outro corredor, a gôndola de higiene pessoal junto da parede
+obj({id:'g_ces0',k:'shelf',x:19,y:9,w:1,h:14,ht:46,sh:'mercearia',sp:'w'});
+obj({id:'g_lim0',k:'shelf',x:20,y:9,w:1,h:14,ht:46,sh:'limpeza',sp:'e',mint:1});
+obj({id:'g_lim1',k:'shelf',x:23,y:9,w:1,h:14,ht:46,sh:'higiene',sp:'w',mint:1});
 // cozinha, padaria, churrasqueira e assadão (frente à esquerda)
 obj({id:'kcab',k:'kcab',x:0,y:31,ht:28,lab:'Bancada da cozinha'});
 obj({id:'grill',k:'grill',x:3,y:32,w:1,h:6,ht:58,st:'grill'});
@@ -312,8 +317,8 @@ obj({id:'rackB',k:'rack',x:10,y:24,w:3,h:1,ht:52});
 obj({id:'rackA',k:'rack',x:3,y:25,w:1,h:3,ht:52});
 obj({id:'vacou',k:'counter',x:13,y:27,w:1,h:3,ht:26,ctr:'acougue'});
 // frios, iogurtes, biscoitos, leite e café, chocolates, adega
-obj({id:'vfrios',k:'counter',x:13,y:21,w:3,h:1,ht:26,ctr:'frios'});
-obj({id:'slicer',k:'slicer',x:13,y:20,w:1,h:1,ht:26,st:'slicer'});
+obj({id:'vfrios',k:'counter',x:13,y:20,w:3,h:1,ht:58,ctr:'frios'}); // fatiados no fim da câmara fria
+obj({id:'slicer',k:'slicer',x:12,y:30,w:1,h:1,ht:26,st:'slicer'}); // fatiador no açougue
 obj({id:'lat',k:'fridge',x:15,y:25,w:3,h:1,ht:52,sh:'laticinios'});
 obj({id:'g_bis',k:'shelf',x:15,y:28,w:3,h:1,ht:46,sh:'biscoitos'});
 obj({id:'g_lei',k:'shelf',x:15,y:31,w:3,h:1,ht:46,sh:'leite'});
@@ -337,9 +342,10 @@ obj({id:'d_b1',k:'balloons',x:9,y:36,decor:'baloes'});obj({id:'d_b2',k:'balloons
 obj({id:'d_pc',k:'sign',x:11,y:35,decor:'placa'});obj({id:'d_tr',k:'tree',x:10,y:34,decor:'arvore'});
 {const SEC={rotis:1,estufa:1,cxA:1,pack:1,grill:2,balcao:2,maq:3,oven:4,fryer:4,kcab2:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
  bancada:6,vacou:6,rackA:6,rackB:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx0:7,cx1:7,cx2:7,
- g_ref:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_rac:9,wc:9};
+ g_ref:8,g_suc:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
 const SPOTS={};for(const o of OBJS)if(o.sh){const sp=o.h>o.w?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
+for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(([x,y])=>{const o=OCC[y*W+x];return !o||o.decor;});
 // sanitários: a sujeira sobe com o movimento; limpo, a fama agradece
 const WCX=18,WCY=8;
 
@@ -699,7 +705,7 @@ function sprSeg(c,s,t){if(!sprReady)return false;const o=s.o,x=s.x,y=s.y;
  if(o.k==='counter'&&o.ctr==='assadao'&&SPR.balcao_long){const its=Object.keys(ITEMS).filter(k=>ITEMS[k].c===o.ctr&&S.stock[k]>0);const h=spriteSpan(c,'balcao_long',o,s.i,!its.length);
   if(its.length){const id=its[s.i%its.length];const p=P(x+.5,y+.5,62);icon(c,id,p[0],p[1],22);}return true;}
  if(o.k==='coluna')return !!sprite(c,'coluna',x,y,30,false,false,-3);
- if(o.k==='counter'){const K={estufa:['estufa',62,false],quente:['quente',58,true],gelada:['gelada',58,true],assadao:['balcao',60,true],padaria:['vit_padaria',58,false],acougue:['bal_acougue',62,true],frios:['vit_frios',58,false]}[o.ctr];if(!K)return false;
+ if(o.k==='counter'){const K={estufa:['estufa',62,false],quente:['quente',58,true],gelada:['gelada',58,true],assadao:['balcao',60,true],padaria:['vit_padaria',58,false],acougue:['bal_acougue',62,true],frios:['gel_refri',44,false]}[o.ctr];if(!K)return false;
   const its=Object.keys(ITEMS).filter(k=>ITEMS[k].c===o.ctr&&S.stock[k]>0);const h=sprite(c,K[0],x,y,K[1],K[2],!its.length);if(!h)return false;
   if(o.ctr!=='estufa'&&its.length){const id=its[s.i%its.length];const p=P(x+.5,y+.5,h+8);icon(c,id,p[0],p[1],22);}
   if(o.ctr==='quente'&&its.length&&s.i===0)steam(c,x,y,h,t,0);
@@ -832,7 +838,7 @@ function updCust(c,dt,dg){
  }
 }
 // atendentes nos balcões
-const SERV={assadao:[],estufa:[],acougue:[],frios:[]};
+const SERV={assadao:[],estufa:[],acougue:[]};
 function updServe(dt){
  for(const ck in SERV){if(!ctrOpen(ck))continue;const n=ck==='assadao'&&S.upg.atend2?2:1;while(SERV[ck].length<n)SERV[ck].push({c:null,t:0,i:null});
   for(const sv of SERV[ck]){
@@ -872,7 +878,7 @@ const STAFFLOOK=(role)=>{const L=look();L.shirt=role==='cook'?'#ffffff':'#1d8a3a
 function mkStaff(role,x,y,face=1){return {kind:'staff',role,x:x+.5,y:y+.5,tx:x,ty:y,spd:2.2,look:STAFFLOOK(role),ph:Math.random()*9,path:[],state:'home',face,alpha:1};}
 function fixedStaff(){
  const L=[mkStaff('cook',5,39),mkStaff('atend',9,36)];const lv=S.lvl;if(lv>=2){L.push(mkStaff('cook',4,35,-1),mkStaff('atend',5,34));}if(lv>=4){L.push(mkStaff('cook',2,34,-1),mkStaff('cook',2,37,-1));}if(lv>=5)L.push(mkStaff('cook',2,32,-1));if(lv>=6)L.push(mkStaff('butch',12,28));
- if(S.upg.atend2&&lv>=2)L.push(mkStaff('atend',5,33));if(S.upg.frios)L.push(mkStaff('atend',15,20));
+ if(S.upg.atend2&&lv>=2)L.push(mkStaff('atend',5,33));if(S.upg.frios)L.push(mkStaff('atend',11,30));
  CAIXAS.forEach(k=>{if(cxOpen(k.i))L.push(mkStaff('atend',k.op[0],k.op[1]));});return L;
 }
 
@@ -1061,7 +1067,7 @@ function openSheet(kind,id){UI={kind,id};shSig='';sheet.hidden=false;renderSheet
 function closeSheet(){UI=null;sheet.hidden=true;}
 function renderSheet(){if(!UI)return;const {kind,id}=UI;let title='',sub='',ic='',html='',sig=kind+id;
  if(kind==='st'){const st=STN[id];title=st.n;sub=st.sub;ic=id;const n=slotsOf(id),sl=S.st[id];
-  if(!stOpen(id)){html=`<p class="note">O balcão de frios abre na Loja, a partir do nível 3.</p><button class="btn big o" data-act="openshop">Ver na Loja</button>`;sig+='closed';}
+  if(!stOpen(id)){html=`<p class="note">Os fatiados abrem na Loja, a partir do nível 3.</p><button class="btn big o" data-act="openshop">Ver na Loja</button>`;sig+='closed';}
   else{html='<div class="slots">';for(let k=0;k<n;k++){const s=sl[k],state=slotState(id,s);sig+=state+(s?s.i:'');
    if(state==='empty'){html+=`<div class="slot empty">Livre</div>`;continue;}const r=st.rec[s.r];
    const lbl=state==='cook'?'Preparando':state==='ready'?'Pronto! Toque para retirar':state==='warn'?'Retire já, vai passar do ponto':'Queimou. Toque para limpar';
