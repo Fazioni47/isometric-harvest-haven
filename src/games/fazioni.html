@@ -1523,7 +1523,7 @@ const LFL={madeira:['#c99b68','#bf8f5b'],cinza:['#d7d3cc','#cdc9c1'],cimento:['#
 const LZD={loja:'bege',dep:'cinza',carga:'cimento',wcz:'azulejo',wcz2:'azulejo',cfri:'frio',hall:'cinza',esc:'cinza',refe:'cinza',atrf:'bege',circ:'cinza',acou:'branco',frigA:'frio',frigB:'frio',frigC:'frio',coz:'cozinha',atr:'bege',var:'deck',calc:'calcada',rua:'asfalto',elev:'cinza'};
 let FOVR=null;
 function loadLay(){try{if(!localStorage.getItem(LAYKEY)&&localStorage.getItem('fazioni-loja3d-v1')){localStorage.setItem(LAYKEY,localStorage.getItem('fazioni-loja3d-v1'));localStorage.removeItem('fazioni-loja3d-v1');}
- const j=localStorage.getItem(LIVE?LAYLIVE:LAYKEY);LAY=j?JSON.parse(j):null;}catch(e){LAY=null;}if(LAY&&(!LAY.items||!LAY.floor))LAY=null;}
+ const j=localStorage.getItem(LIVE?LAYLIVE:LAYKEY);LAY=j?JSON.parse(j):null;}catch(e){LAY=null;}if(LAY&&(!LAY.items||!LAY.floor||LAY.fr))LAY=null;} // LAY.fr: montagem na estrutura nova do editor (frente reta), que o jogo ainda não desenha
 // loja de comparação: a que o mestre salvou no banco (quando a tabela existir), guardada no aparelho
 const FZSB=window.__FZ_SB||null;
 async function fetchLiveLay(){if(!FZSB||!FZSB.url)return;try{const r=await fetch(FZSB.url+'/rest/v1/shared_layouts?name=eq.aovivo&select=data',{headers:{apikey:FZSB.key,Authorization:'Bearer '+FZSB.key}});if(!r.ok)return;
