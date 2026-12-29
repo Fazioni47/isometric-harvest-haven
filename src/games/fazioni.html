@@ -213,7 +213,8 @@ const FL=x=>YO+20-x*9/33;
 const front=x=>YO+frontP(x);
 // parede da Rua José Darcy (planta do térreo, 29/12): no fundo ela corre mais para fora; na altura do hall com a escada
 // do prédio (linhas HY0..HY1) a parede contorna a escada; da escada até a fachada é uma reta, com a gôndola de higiene encostada
-const HY0=8,HY1=13,HX=30,DGL=y=>20.5+(y+2)*.41,BKL=y=>22.3+.5*y,WLX=(r,y)=>r<HY0?BKL(y):DGL(y);
+// 29/12, croquis do Guilherme: a parede da Rua José Darcy é uma reta só, da esquina da frente até a ponta do depósito
+const HY0=8,HY1=13,HX=30,DGL=y=>20.5+(y+2)*.41,WLX=(r,y)=>DGL(y),HALL=false;
 const inStore=(x,y)=>{const py=y-YO;if(x<0||y<0||x>=W||y>=H||py>=frontP(x))return false;if(x<17)return py>=0;return py>=-20&&x<WLX(y,y)-1;};
 // a parede é desenhada reta (sem escadinha): WLX dá o x da parede em cada linha
 const DROWS=[],XE={};for(let y=0;y<H;y++){let xe=17;if(!inStore(17,y))break;while(inStore(xe,y))xe++;if(y>=front(xe))break;DROWS.push([y,xe]);XE[y]=xe;}
@@ -358,7 +359,7 @@ obj({id:'refm',k:'table',x:9,y:21,w:2,h:1,ht:24,lab:'Refeitório dos funcionári
 // depósito (ponta da ala), ração e sanitários
 obj({id:'dep1',k:'crates',x:17,y:0,w:3,h:1,ht:46,tap:'dep'});obj({id:'dep2',k:'crates',x:17,y:1,w:1,h:2,ht:46,tap:'dep'});
 obj({id:'dep3',k:'depgal',x:20,y:1,w:1,h:1,ht:30,tap:'dep'});
-obj({id:'gas',k:'gas',x:21,y:0,w:1,h:1,ht:40,lab:'Central de gás'});
+obj({id:'gas',k:'gas',x:20,y:0,w:1,h:1,ht:40,lab:'Central de gás'});
 obj({id:'g_rac',k:'shelf',x:21,y:4,w:1,h:2,ht:44,sh:'racao',sp:'w'}); // expositor de ração ao lado da porta do depósito, perto da carga e descarga
 obj({id:'wc',k:'wc',x:17,y:5,w:2,h:1,ht:34,lab:'Sanitário'});obj({id:'wc2',k:'wc',x:17,y:7,w:2,h:1,ht:34,lab:'Sanitário'});
 // congelados e cervejas na parede da ala; sucos e refrigerantes no canto
@@ -604,7 +605,7 @@ function buildStatic(){
   if(Math.min(L(x),L(x+1))<r){c.save();tile(r-1);half(false);fill(r-1,B);c.restore();}}}
  for(const [y,xe] of DROWS){if(zoneAt(xe-1,y)==='void')continue;const zz=zoneAt(xe-1,y),f=zz==='loja'&&!LIVE&&S.piso&&PISOS[S.piso]?PISOS[S.piso]:FLOOR[zz]||FLOOR.loja;poly(c,[P(xe-.02,y),P(WLX(y,y),y),P(WLX(y,y+1),y+1),P(xe-.02,y+1)],f[(xe+y)&1]);}
  // hall do prédio com a escada para o 2º andar, fora da loja
- if(zoneAt(Math.floor(DGL(HY0+1))-1,HY0+1)!=='void'){poly(c,[P(DGL(HY0),HY0),P(HX,HY0),P(HX,HY1),P(DGL(HY1),HY1)],'#e3ded5');
+ if(HALL&&zoneAt(Math.floor(DGL(HY0+1))-1,HY0+1)!=='void'){poly(c,[P(DGL(HY0),HY0),P(HX,HY0),P(HX,HY1),P(DGL(HY1),HY1)],'#e3ded5');
  for(let k=0;k<7;k++){const y0=HY0+.6+k*.55;poly(c,[P(HX-3.2,y0),P(HX-.6,y0),P(HX-.6,y0+.38),P(HX-3.2,y0+.38)],k%2?'#cfc8bc':'#d9d3c8');}}
  // faixa de pedestres em frente à porta principal e linha da rua
  const rua0=x=>front(x)+3;
@@ -646,7 +647,7 @@ function buildWalls(){WALLS.length=0;
  if(DROWS.length){
   for(const [y,xe] of DROWS)if(zoneAt(xe-1,y)!=='void')WALLS.push({x1:WLX(y,y),y1:y,x2:WLX(y,y+1),y2:y+1,key:(WLX(y,y)+WLX(y,y+1))/2+y+.5,type:'solid'});
   const seg=(x1,y1,x2,y2)=>{const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let k=0;k<n;k++){const a=k/n,b=(k+1)/n,ax=x1+(x2-x1)*a,ay=y1+(y2-y1)*a,bx=x1+(x2-x1)*b,by=y1+(y2-y1)*b;WALLS.push({x1:ax,y1:ay,x2:bx,y2:by,key:(ax+bx)/2+(ay+by)/2,type:'solid'});}};
-  if(zoneAt(Math.floor(DGL(HY0+1))-1,HY0+1)!=='void'){seg(DGL(HY0),HY0,HX,HY0);seg(HX,HY0,HX,HY1);seg(HX,HY1,DGL(HY1),HY1);}}
+  if(HALL&&zoneAt(Math.floor(DGL(HY0+1))-1,HY0+1)!=='void'){seg(DGL(HY0),HY0,HX,HY0);seg(HX,HY0,HX,HY1);seg(HX,HY1,DGL(HY1),HY1);}}
  if(LAY&&LAY.walls)layWalls();}
 function drawWall(c,w,t){
  const a=P(w.x1,w.y1),b=P(w.x2,w.y2);
@@ -1259,7 +1260,7 @@ function overlay(c){
   const txt=l.l>S.lvl?`Nível ${l.l}: ${l.n}`:`Comprar ${l.n} · ${brl(l.p)}`;lockTag(c,bx,by,txt,u,l.l<=S.lvl);if(l.l<=S.lvl){const w2=c.measureText(txt).width+34*u;HITS.push({x:bx-w2/2,y:by-16*u,w:w2,h:32*u,a:['lot',l.id]});}}
  if(BUILD&&BSEL){const o=BSEL;c.lineWidth=3;c.strokeStyle='#7c4dd8';c.setLineDash([6,4]);c.beginPath();const pts=[P(o.x,o.y),P(o.x+o.w,o.y),P(o.x+o.w,o.y+o.h),P(o.x,o.y+o.h)];c.moveTo(...pts[0]);for(const q of pts.slice(1))c.lineTo(...q);c.closePath();c.stroke();c.setLineDash([]);}
  // placa de fila única tirada a pedido do Guilherme
- if(z>.55){const [bx,by]=P(23.5,2.5,6);tag(c,bx,by,'Carga e descarga',u,'rgba(60,40,20,.55)');if(LIVE||!isCar())for(const [nm,x0] of [['Entrada',FD_REAL[0]],['Saída',FD_REAL[2]]]){const [ex,ey]=P(x0+1,front(x0)+1.2,4);tag(c,ex,ey,nm,u,'#1f7a3a');}const [hx,hy]=P(HX-2,(HY0+HY1)/2,10);tag(c,hx,hy,'Hall e escada do prédio',u,'rgba(60,40,20,.55)');}
+ if(z>.55){const [bx,by]=P(23.5,2.5,6);tag(c,bx,by,'Carga e descarga',u,'rgba(60,40,20,.55)');if(LIVE||!isCar())for(const [nm,x0] of [['Entrada',FD_REAL[0]],['Saída',FD_REAL[2]]]){const [ex,ey]=P(x0+1,front(x0)+1.2,4);tag(c,ex,ey,nm,u,'#1f7a3a');}if(HALL){const [hx,hy]=P(HX-2,(HY0+HY1)/2,10);tag(c,hx,hy,'Hall e escada do prédio',u,'rgba(60,40,20,.55)');}}
  for(const sc of SECTORS){if(sc.lv!==S.lvl+1)continue;const os=OBJS.filter(o=>o.sec===sc.lv);if(!os.length)continue;let ax=0,ay=0;for(const o of os){ax+=o.x+o.w/2;ay+=o.y+o.h/2;}
   const [bx,by]=P(ax/os.length,ay/os.length,70);lockTag(c,bx,by,sc.lv===S.lvl+1?`Nível ${sc.lv}: ${sc.n}`:`Nível ${sc.lv}`,u,sc.lv===S.lvl+1);}
  if(S.lvl>=9){const [bx,by]=P(WCX,WCY+.5,80);if(S.wcCl){tag(c,bx,by,'Limpando…',u,'#3c7fd2');HITS.push({x:bx-50*u,y:by-14*u,w:100*u,h:28*u,a:['wc']});}
