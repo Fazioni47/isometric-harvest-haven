@@ -306,6 +306,7 @@ obj({id:'stove',k:'stove',x:0,y:32,w:2,h:1,ht:28,st:'stove'});
 obj({id:'sink',k:'sink',x:0,y:33,w:1,h:1,ht:28,lab:'Pia'});
 obj({id:'fryer',k:'fryer',x:0,y:34,w:2,h:1,ht:28,st:'fryer'});
 obj({id:'kcab2',k:'kcab',x:0,y:35,ht:28,lab:'Bancada de modelar coxinha'});
+obj({id:'clima',k:'climatica',x:0,y:36,w:1,h:1,ht:70,lab:'Câmara climática do pão francês: 20 telas de 30 pães'});
 obj({id:'oven',k:'oven',x:0,y:37,w:2,h:1,ht:44,st:'oven'});
 obj({id:'mesa',k:'table',x:0,y:39,w:1,h:1,ht:24,lab:'Mesa dos pães'});
 obj({id:'maq',k:'maq',x:2,y:39,w:3,h:1,ht:40,st:'maq'});
@@ -351,7 +352,7 @@ const CAIXAS=[0,1,2].map(i=>{const x=23+i*3,y=31;const o=obj({id:'cx'+i,k:'caixa
 obj({id:'d_pl1',k:'plant',x:12,y:35,decor:'plantas'});obj({id:'d_pl2',k:'plant',x:16,y:35,decor:'plantas'});
 obj({id:'d_b1',k:'balloons',x:9,y:36,decor:'baloes'});obj({id:'d_b2',k:'balloons',x:19,y:34,decor:'baloes'});
 obj({id:'d_pc',k:'sign',x:11,y:35,decor:'placa'});obj({id:'d_tr',k:'tree',x:10,y:34,decor:'arvore'});
-{const SEC={rotis:1,estufa:1,cxA:1,pack:1,grill:2,balcao:2,maq:3,oven:4,fryer:4,kcab2:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
+{const SEC={rotis:1,estufa:1,cxA:1,pack:1,grill:2,balcao:2,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
  bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx0:7,cx1:7,cx2:7,
  g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
@@ -626,6 +627,10 @@ function drawSeg(c,s,t){
   {const a=P(x,y+.5,ht),b=P(x+1,y+.5,ht);c.strokeStyle='#7d868c';c.lineWidth=3;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();
    if((x+y)%2===0){const q=P(x+.5,y+.5,ht-4);c.strokeStyle='#555';c.lineWidth=1.2;c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(q[0],q[1]+8);c.stroke();c.fillStyle='#b5473a';c.beginPath();c.ellipse(q[0],q[1]+20,6,13,0,0,7);c.fill();c.fillStyle='#e9d2c4';c.beginPath();c.ellipse(q[0]-1,q[1]+16,2.5,6,0,0,7);c.fill();}}
   if(y===o.y+o.h-1&&x===o.x){const q=P(x+.5,y+.6,0);c.fillStyle='#eef2f4';c.fillRect(q[0]-8,q[1]-10,16,10);c.strokeStyle='#9aa2a8';c.strokeRect(q[0]-8,q[1]-10,16,10);}break;}
+ case 'climatica':{box3(c,x+.05,y+.05,.9,.9,0,ht,'#c9d0d5');const n=LIVE&&LV.telas!=null?LV.telas:6;
+  faceRect(c,x+.05,y+.05,.1,.8,6,ht-6,'rgba(200,225,240,.55)','y');
+  for(let k=0;k<20;k++){const z=8+k*((ht-16)/20);faceRect(c,x+.05,y+.05,.14,.76,z,z+1.6,k<n?(LV.cresc?'#e0b46a':'#f1dcb4'):'rgba(120,130,140,.5)','y');}
+  faceRect(c,x+.05,y+.05,.82,.88,ht*.4,ht*.6,'#5b6168','y');break;}
  case 'tanque':box3(c,x+.1,y+.1,.8,.8,0,ht,'#c3c9ce');poly(c,[P(x+.2,y+.2,ht),P(x+.8,y+.2,ht),P(x+.8,y+.8,ht),P(x+.2,y+.8,ht)],'#9fb3bf');break;
  case 'serra':{box3(c,x+.2,y+.2,.6,.6,0,ht*.45,'#d9dde0');box3(c,x+.3,y+.3,.4,.4,ht*.45,ht,'#eef1f3');const a=P(x+.5,y+.32,ht*.5),b=P(x+.5,y+.32,ht*.95);c.strokeStyle='#707a82';c.lineWidth=1.5;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();
   poly(c,[P(x+.1,y+.1,ht*.45),P(x+.9,y+.1,ht*.45),P(x+.9,y+.9,ht*.45),P(x+.1,y+.9,ht*.45)],'#c3c9ce');break;}
@@ -1418,8 +1423,26 @@ function liveRoster(){
  LV.lit=!hrs?'none':n.m>=hrs[0]&&n.m<hrs[1]?'all':n.m>=hrs[0]-60&&n.m<hrs[0]?'padaria':'none';
  if(LV.lit==='none'&&hrs&&n.m>=hrs[1]&&staff.some(p=>p.lid==='g'&&!p.leaving))LV.lit='caixa'; // só a luz em cima do caixa
  LV.acouLit=(LV.lit==='none'||LV.lit==='caixa')&&!!staff.find(p=>p.live&&p.sec==='acougue'&&!p.leaving);
- LV.n=n;LV.list=list;
+ LV.n=n;LV.list=list;{const ps=paoState(n);LV.telas=ps.telas;LV.cresc=ps.cresc;LV.pao=ps;
+  for(const p of staff)if(p.live&&p.sec==='padaria'&&p.mode==='work'&&!p.errand)p.note=ps.fase==='forno'&&p.post&&p.post[1]===37?'assando pão francês':ps.fase==='modela'?'modelando pão francês':null;
+  if(ps.fase==='forno')S.stock.pao=Math.max(S.stock.pao||0,30);}
 }
+// pão francês (como o Guilherme explicou): a tarde modela às 17h para a manhã seguinte e a manhã
+// modela às 9h para a tarde; cada tela tem 30 pães e a climática leva 20 telas. Cresce em 6h no calor, até 8h no frio.
+const PAO={tarde:20,manha:10};
+function paoRise(n){const mo=+n.date.slice(5,7);return mo>=12||mo<=3?360:mo>=6&&mo<=8?480:420;}
+function paoState(n){const m=n.m,rise=paoRise(n),hrs=storeHours(n),yh=LIVE_DATA.hor[(n.wd+6)%7];
+ const A=(yh&&yh[1]>1020)?PAO.tarde:0,B=hrs&&hrs[1]>540+rise?PAO.manha:0,bakeB=540+rise,tA=hrs&&hrs[1]>1020?PAO.tarde:0;
+ let telas=0,txt='',cresc=false,fase='';
+ if(m<300){telas=A;cresc=A>0;txt=A?`${A} telas crescendo para a manhã · forno às 5h`:'';}
+ else if(m<390){telas=Math.round(A*(1-(m-300)/90));fase=A?'forno':'';txt=A?'Assando o pão francês da manhã':'';}
+ else if(m<540){telas=0;}
+ else if(m<600){telas=Math.round(B*(m-540)/60);fase=B?'modela':'';txt=B?'Modelando o pão da tarde':'';}
+ else if(m<bakeB){telas=B;cresc=B>0;txt=B?`${B} telas crescendo para a tarde · forno às ${hhmm(bakeB)}`:'';}
+ else if(m<bakeB+90){telas=Math.round(B*(1-(m-bakeB)/90));fase=B?'forno':'';txt=B?'Assando o pão francês da tarde':'';}
+ if(m>=1020&&m<1080){telas=Math.round(tA*(m-1020)/60);fase=tA?'modela':'';txt=tA?'Modelando o pão de amanhã cedo':'';cresc=false;}
+ else if(m>=1080){telas=tA;cresc=tA>0;txt=tA?`${tA} telas na climática para amanhã cedo`:'';}
+ return {telas,txt,cresc,fase};}
 function lsFest(){const d=(LV.n||spNow()).date.slice(5);return ['12-23','12-24','12-30','12-31'].includes(d);}
 function lsRun(p,steps){p.errand={steps,i:0};lsGo(p,steps[0].t);}
 function lsErrands(p,dt){ // reposição, limpeza, entrega e açougue andam pela loja
@@ -1524,7 +1547,7 @@ function liveHud(){const n=LV.n||spNow();$('clock').textContent=hhmm(n.m);
  const order=['padaria','assados','acougue','caixa','reposicao','entrega','limpeza','admin','gerente'];
  const cnt={},brk={};for(const p of staff){if(!p.live||p.leaving)continue;if(p.mode==='work')cnt[p.sec]=(cnt[p.sec]||0)+1;else brk[p.sec]=(brk[p.sec]||0)+1;}
  const cap=t=>t[0].toUpperCase()+t.slice(1);const parts=order.filter(k=>cnt[k]).map(k=>`<span><b>${cnt[k]}</b> ${cap(LSEC[k])}</span>`);const nb=Object.values(brk).reduce((a,b)=>a+b,0);
- const html=`<div class="lvst">${esc(st)}${esp?' · horário especial':''}</div><div class="lvppl">${parts.length?parts.join(''):'<span>Ninguém da equipe na loja agora</span>'}${nb?`<span class="brk"><b>${nb}</b> no almoço</span>`:''}</div><div class="lvc">${custs.length} ${custs.length===1?'cliente':'clientes'} na loja</div>${LFRANGO[n.wd]&&hrs?`<div class="lvc">Frangos de hoje: <b>${LFRANGO[n.wd].reduce((a,b)=>a+b[1],0)}</b> (${LFRANGO[n.wd].map(([k,q])=>q+' '+k).join(', ')})</div>`:''}`;
+ const html=`<div class="lvst">${esc(st)}${esp?' · horário especial':''}</div><div class="lvppl">${parts.length?parts.join(''):'<span>Ninguém da equipe na loja agora</span>'}${nb?`<span class="brk"><b>${nb}</b> no almoço</span>`:''}</div><div class="lvc">${custs.length} ${custs.length===1?'cliente':'clientes'} na loja</div>${LV.pao&&LV.pao.txt?`<div class="lvc">Pão francês: ${esc(LV.pao.txt)}${LV.telas?` (${LV.telas*30} pães)`:''}</div>`:''}${LFRANGO[n.wd]&&hrs?`<div class="lvc">Frangos de hoje: <b>${LFRANGO[n.wd].reduce((a,b)=>a+b[1],0)}</b> (${LFRANGO[n.wd].map(([k,q])=>q+' '+k).join(', ')})</div>`:''}`;
  const el=$('liveInfo');if(el.innerHTML!==html)el.innerHTML=html;}
 function liveTap(sx,sy){const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;
  for(const p of staff){if(!p.live)continue;const [px,py]=P(p.x,p.y);if(Math.abs(wx-px)<16&&wy<py+6&&wy>py-80){
