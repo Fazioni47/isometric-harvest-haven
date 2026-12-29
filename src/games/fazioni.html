@@ -321,7 +321,7 @@ const LOTS=[{id:'inicial',n:'Lojinha',l:1,p:0,r:[[13,25,22,36]]},
  {id:'fundos',n:'Fundos: depósito, sanitários e ração',l:8,p:15000,r:[[17,0,33,13]]}];
 const isCar=()=>!LIVE&&S&&S.car&&!S.car.legacy;
 const lotAt=(x,y)=>LOTS.find(l=>l.r.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d));
-const RETAIL={shelf:1,gfridge:1,fridge:1,banca:1,frutas:1,adega:1,galoes:1,chest:1,ponta:1};
+const RETAIL={shelf:1,gfridge:1,fridge:1,banca:1,frutas:1,adega:1,adegaq:1,galoes:1,chest:1,ponta:1};
 function setGates(){const G=isCar()?CAREER_GATES:LEGACY_GATES;for(const k in STLV)delete STLV[k];Object.assign(STLV,G.STLV);for(const k in CTRLV)delete CTRLV[k];Object.assign(CTRLV,G.CTRLV);
  for(const k in SHLV)delete SHLV[k];Object.assign(SHLV,G.SHLV);for(const st in G.RECL)for(const r of STN[st].rec)if(G.RECL[st][r.i])r.l=G.RECL[st][r.i];SECTORS.length=0;SECTORS.push(...G.SECTORS.map(x=>({...x})));}
 const UPG=[
@@ -421,17 +421,17 @@ obj({id:'lat',k:'fridge',x:15,y:25,w:3,h:1,ht:52,sh:'laticinios'});
 obj({id:'g_bis',k:'shelf',x:15,y:28,w:3,h:1,ht:46,sh:'biscoitos'});
 obj({id:'g_lei',k:'shelf',x:15,y:31,w:3,h:1,ht:46,sh:'leite'});
 obj({id:'g_doc',k:'shelf',x:16,y:22,w:1,h:3,ht:46,sh:'doces',sp:'w'});
-// adega: 4 prateleiras em volta da coluna, como um quiosque que a preenche toda (Guilherme, 29/12)
-// em cata-vento (desenho do Guilherme): cada prateleira encosta num lado da coluna e passa do canto, e as quatro fecham a volta
-obj({id:'g_ade3',k:'adega',x:24,y:26,w:2,h:1,ht:50,sh:'adega',sp:'n'});obj({id:'g_ade2',k:'adega',x:25,y:27,w:1,h:2,ht:50,sh:'adega',sp:'e'});
-obj({id:'g_ade4',k:'adega',x:23,y:28,w:2,h:1,ht:50,sh:'adega'});obj({id:'g_ade',k:'adega',x:23,y:26,w:1,h:2,ht:50,sh:'adega',sp:'w'});
+// adega: bloco fechado em volta da coluna (fotos da loja, 29/12)
+// como na loja (fotos de 29/12): um bloco de madeira escura que fecha a coluna, com uma prateleira em cada lado;
+// o cliente dá a volta: dois lados de vinho (nichos em X e grade amarela), um de prateleiras abertas e um de destilados
+obj({id:'g_ade',k:'adegaq',x:23,y:26,w:3,h:3,ht:72,sh:'adega',lab:'Adega de vinhos em volta da coluna',spt:[[22,26],[22,27],[22,28],[26,26],[26,27],[26,28],[23,29],[24,29],[25,29],[23,25],[24,25],[25,25]]});
 // hortifrúti perto da porta, gelo e café na ponta
 obj({id:'g3',k:'banca',x:19,y:32,w:2,h:1,ht:20,sh:'horti'});
 // parte do hortifrúti fica em volta da coluna, e o biscoito vem logo em seguida (croqui de 29/12)
 obj({id:'g3b',k:'banca',x:17,y:29,w:3,h:1,ht:20,sh:'horti'});
 obj({id:'frutas',k:'frutas',x:18,y:27,w:1,h:1,ht:22,lab:'Hortifrúti em volta da coluna'});
 // colunas da estrutura (os quadradinhos da planta)
-[[22,21],[17,22],[14,25],[24,27],[18,28],[14,31]].forEach(([x,y],i)=>obj({id:'col'+i,k:'coluna',x,y,ht:74,lab:'Coluna'}));
+[[22,21],[17,22],[14,25],[24,27],[18,28],[14,31]].forEach(([x,y],i)=>i!==3&&obj({id:'col'+i,k:'coluna',x,y,ht:74,lab:'Coluna'}));
 obj({id:'g_gel',k:'chest',x:30,y:33,w:2,h:1,ht:26,sh:'gelo'}); // freezer de gelo fora da loja, na calçada
 obj({id:'cafe',k:'cafe',x:8,y:33,w:1,h:1,ht:40,lab:'Máquina de café'});
 // 5 caixas: 3 em sequência perto da fachada e 2 encostados na parede da direita, perto da saída (croqui de 29/12)
@@ -448,7 +448,8 @@ obj({id:'d_pc',k:'sign',x:11,y:38,decor:'placa'});obj({id:'d_tr',k:'tree',x:12,y
  bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_con:7,g3b:7,eseca:5,cx3:7,cx4:7,g_ade2:8,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx1:7,cx2:7,
  g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_ade2:8,g_ade3:8,g_ade4:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
-const SPOTS={};for(const o of OBJS)if(o.sh){const sp=o.sp==='n'?Array.from({length:o.w},(_,i)=>[o.x+i,o.y-1]):(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
+const spotsOf=o=>o.spt?o.spt.map(t=>t.slice()):o.sp==='n'?Array.from({length:o.w},(_,i)=>[o.x+i,o.y-1]):(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);
+const SPOTS={};for(const o of OBJS)if(o.sh)SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(spotsOf(o));
 for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(([x,y])=>{const o=OCC[y*W+x];return !o||o.decor;});
 // sanitários: a sujeira sobe com o movimento; limpo, a fama agradece
 const WCX=18,WCY=6;
@@ -742,6 +743,20 @@ function drawSeg(c,s,t){
   for(const z of [2,26])poly(c,[P(x,y+.2,z),P(x+1,y+.2,z),P(x+1,y+.8,z),P(x,y+.8,z)],'#9aa2a8');
   for(let k=0;k<fill;k++){const q=P(x+.3+(k%2)*.4,y+.55,4+(k>>1)*24);c.fillStyle='rgba(90,169,230,.9)';c.beginPath();c.roundRect(q[0]-7,q[1]-19,14,19,5);c.fill();c.fillStyle='#2a6fb0';c.fillRect(q[0]-3,q[1]-23,6,4);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(q[0]-5,q[1]-16,3,10);}
   break;}
+ case 'adegaq':{const dk='#3b2a1f',dm='#4a3526',yl='#e0b23a',xi=x-o.x,yi=y-o.y,S_=yi===o.h-1,E_=xi===o.w-1,bt=['#5b1a22','#2f3b22','#d9c58a','#3a1c2c','#e8dcc0','#5a2a12'];
+  box3(c,x,y,1,1,0,ht,dk);
+  const bottle=(u,v,z,col,ax)=>{const q=ax==='y'?[P(x+u-.035,y+1.001,z),P(x+u+.035,y+1.001,z),P(x+u+.035,y+1.001,z+11),P(x+u-.035,y+1.001,z+11)]:[P(x+1.001,y+u-.035,z),P(x+1.001,y+u+.035,z),P(x+1.001,y+u+.035,z+11),P(x+1.001,y+u-.035,z+11)];poly(c,q,col);};
+  const line=(a,b,col,w)=>{c.strokeStyle=col;c.lineWidth=w;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();};
+  if(S_){ // frente: vinhos, nichos em X nas pontas e grade amarela com vitrine no meio
+   for(let k=0;k<4;k++)faceRect(c,x,y,.06,.94,8+k*16,9.5+k*16,dm,'y');
+   if(xi!==1){for(let k=0;k<4;k++){const z0=10+k*16;faceRect(c,x,y,.1,.9,z0,z0+13,'#2a1d15','y');line(P(x+.12,y+1.002,z0+1),P(x+.88,y+1.002,z0+12),yl,1.6);line(P(x+.88,y+1.002,z0+1),P(x+.12,y+1.002,z0+12),yl,1.6);for(const u of [.3,.5,.7])bottle(u,0,z0+1,bt[(k*3+xi+Math.round(u*10))%bt.length],'y');}}
+   else{faceRect(c,x,y,.08,.92,8,ht-6,'#2a1d15','y');for(let k=0;k<6;k++)line(P(x+.08,y+1.002,12+k*9),P(x+.92,y+1.002,12+k*9),yl,1.4);for(const u of [.25,.5,.75])line(P(x+u,y+1.002,10),P(x+u,y+1.002,ht-8),yl,1.4);
+    faceRect(c,x,y,.3,.7,30,46,'rgba(190,225,245,.55)','y');for(const u of [.38,.5,.62])bottle(u,0,32,'#c98a2e','y');}}
+  if(E_){ // lado: destilados em prateleiras de caixote e prateleiras abertas em degraus
+   for(let k=0;k<4;k++){const z0=8+k*16;faceRect(c,x,y,.06,.94,z0,z0+1.5,dm,'x');for(const u of [.2,.38,.56,.74])bottle(u,0,z0+2,bt[(k+yi*2+Math.round(u*10))%bt.length],'x');}}
+  for(const [u,v] of [[.3,.35],[.6,.6],[.45,.8]]){const p=P(x+u,y+v,ht);c.fillStyle=bt[(xi+yi+Math.round(u*10))%bt.length];c.fillRect(p[0]-1.5,p[1]-13,3,13);}
+  if(xi===0&&yi===o.h-1){const p=P(x+.05,y+.9,42);c.fillStyle='#6b2b8a';for(let k=0;k<5;k++){c.beginPath();c.arc(p[0]-2+(k%2)*3,p[1]+k*2.5,2.2,0,7);c.fill();}}
+  return true;}
  case 'gas':{for(const [u,v] of [[.18,.25],[.5,.25],[.34,.62]]){box3(c,x+u,y+v,.24,.24,0,ht-6,'#3a7bd5');poly(c,[P(x+u+.04,y+v+.04,ht-6),P(x+u+.2,y+v+.04,ht-6),P(x+u+.2,y+v+.2,ht-2),P(x+u+.04,y+v+.2,ht-2)],'#c9ced2');}return true;}
  case 'aluminio':{box3(c,x+.12,y+.18,.76,.64,0,ht,'#d9dfe3');faceRect(c,x+.12,y+.18,.12,.88,ht-24,ht-6,'#2f7d32','y');faceRect(c,x+.12,y+.18,.4,.6,14,24,'#2b2b2b','y');return true;}
  case 'tambor':{const p=P(x+.5,y+.5,0);c.strokeStyle='#2b2b2b';c.lineWidth=2;c.beginPath();c.moveTo(p[0]-12,p[1]);c.lineTo(p[0]-4,p[1]-18);c.moveTo(p[0]+12,p[1]);c.lineTo(p[0]+4,p[1]-18);c.stroke();
@@ -1456,7 +1471,7 @@ function rebuildWorld(){
  OCC.fill(null);for(const o of OBJS)if(!o.gone)for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)OCC[y*W+x]=o;
  SEGS.length=0;for(const o of OBJS){if(o.k==='none'||o.gone)continue;let i=0;for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)SEGS.push({o,x,y,i:i++,key:x+y+1});}
  for(const k in SPOTS)delete SPOTS[k];
- for(const o of OBJS)if(o.sh&&!o.gone){const sp=(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
+ for(const o of OBJS)if(o.sh&&!o.gone)SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(spotsOf(o));
  for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(([x,y])=>{const o=OCC[y*W+x];return (!o||o.decor)&&zoneAt(x,y)!=='void';});
  buildWalls();buildStatic();}
 // ---------- a loja montada em 3D (/montar/) vale para o jogo e para o Ao vivo
