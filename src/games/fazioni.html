@@ -321,7 +321,7 @@ const LOTS=[{id:'inicial',n:'Lojinha',l:1,p:0,r:[[13,25,22,36]]},
  {id:'fundos',n:'Fundos: depósito, sanitários e ração',l:8,p:15000,r:[[17,0,33,13]]}];
 const isCar=()=>!LIVE&&S&&S.car&&!S.car.legacy;
 const lotAt=(x,y)=>LOTS.find(l=>l.r.some(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d));
-const RETAIL={shelf:1,gfridge:1,fridge:1,banca:1,frutas:1,adega:1,adegaq:1,galoes:1,chest:1,ponta:1};
+const RETAIL={mesafrutas:1,shelf:1,gfridge:1,fridge:1,banca:1,frutas:1,adega:1,adegaq:1,quitanda:1,galoes:1,chest:1,ponta:1};
 function setGates(){const G=isCar()?CAREER_GATES:LEGACY_GATES;for(const k in STLV)delete STLV[k];Object.assign(STLV,G.STLV);for(const k in CTRLV)delete CTRLV[k];Object.assign(CTRLV,G.CTRLV);
  for(const k in SHLV)delete SHLV[k];Object.assign(SHLV,G.SHLV);for(const st in G.RECL)for(const r of STN[st].rec)if(G.RECL[st][r.i])r.l=G.RECL[st][r.i];SECTORS.length=0;SECTORS.push(...G.SECTORS.map(x=>({...x})));}
 const UPG=[
@@ -420,20 +420,21 @@ obj({id:'vacou',k:'counter',x:13,y:27,w:1,h:3,ht:26,ctr:'acougue'});
 obj({id:'vfrios',k:'gfridge',x:13,y:20,w:3,h:1,ht:70,ctr:'frios',wi:1}); // fatiados no fim da câmara fria
 obj({id:'slicer',k:'slicer',x:12,y:30,w:1,h:1,ht:26,st:'slicer'}); // fatiador no açougue
 obj({id:'lat',k:'fridge',x:15,y:25,w:3,h:1,ht:52,sh:'laticinios'});
-obj({id:'g_bis',k:'shelf',x:15,y:28,w:3,h:1,ht:46,sh:'biscoitos'});
-obj({id:'g_lei',k:'shelf',x:15,y:31,w:3,h:1,ht:46,sh:'leite'});
-obj({id:'g_doc',k:'shelf',x:16,y:22,w:1,h:3,ht:46,sh:'doces',sp:'w'});
+obj({id:'g_bis',k:'shelf',x:15,y:28,w:2,h:1,ht:46,sh:'biscoitos'});
+obj({id:'g_lei',k:'shelf',x:15,y:31,w:2,h:1,ht:46,sh:'leite'});
+obj({id:'g_doc',k:'shelf',x:20,y:31,w:2,h:1,ht:46,sh:'doces'});
 // adega: bloco fechado em volta da coluna (fotos da loja, 29/12)
 // como na loja (fotos de 29/12): um bloco de madeira escura que fecha a coluna, com uma prateleira em cada lado;
 // o cliente dá a volta: dois lados de vinho (nichos em X e grade amarela), um de prateleiras abertas e um de destilados
 obj({id:'g_ade',k:'adegaq',x:23,y:26,w:3,h:3,ht:72,sh:'adega',lab:'Adega de vinhos em volta da coluna',spt:[[22,26],[22,27],[22,28],[26,26],[26,27],[26,28],[23,29],[24,29],[25,29],[23,25],[24,25],[25,25]]});
 // hortifrúti perto da porta, gelo e café na ponta
-obj({id:'g3',k:'banca',x:19,y:32,w:2,h:1,ht:20,sh:'horti'});
-// parte do hortifrúti fica em volta da coluna, e o biscoito vem logo em seguida (croqui de 29/12)
-obj({id:'g3b',k:'banca',x:17,y:29,w:3,h:1,ht:20,sh:'horti'});
-obj({id:'frutas',k:'frutas',x:18,y:27,w:1,h:1,ht:22,lab:'Hortifrúti em volta da coluna'});
+// mesa comprida com o resto das frutas, na frente da quitanda, e a gôndola de chocolates ao lado (fotos de 29/12)
+obj({id:'g3',k:'mesafrutas',x:17,y:31,w:3,h:1,ht:26,sh:'horti',lab:'Mesa das frutas',spt:[[17,32],[18,32],[19,32]]});
+// Quitanda do Juca em volta da coluna de azulejo (fotos de 29/12): móvel de pinus com toldo listrado e placa;
+// bananas e armarinho com limões na frente, ovos, cebola e batata-doce do lado; o biscoito vem logo em seguida
+obj({id:'quit',k:'quitanda',x:17,y:27,w:3,h:3,ht:60,sh:'horti',lab:'Quitanda do Juca',spt:[[17,26],[18,26],[19,26],[20,27],[20,28],[20,29],[17,30],[18,30],[19,30],[16,27],[16,29]]});
 // colunas da estrutura (os quadradinhos da planta)
-[[22,21],[17,22],[14,25],[24,27],[18,28],[14,31]].forEach(([x,y],i)=>i!==3&&obj({id:'col'+i,k:'coluna',x,y,ht:74,lab:'Coluna'}));
+[[22,21],[17,22],[14,25],[24,27],[18,28],[14,31]].forEach(([x,y],i)=>i!==3&&i!==4&&obj({id:'col'+i,k:'coluna',x,y,ht:74,lab:'Coluna'}));
 obj({id:'g_gel',k:'chest',x:30,y:33,w:2,h:1,ht:26,sh:'gelo'}); // freezer de gelo fora da loja, na calçada
 obj({id:'cafe',k:'cafe',x:8,y:33,w:1,h:1,ht:40,lab:'Máquina de café'});
 // 5 caixas: 3 em sequência perto da fachada e 2 encostados na parede da direita, perto da saída (croqui de 29/12)
@@ -447,7 +448,7 @@ obj({id:'d_pl1',k:'plant',x:13,y:36,decor:'plantas'});obj({id:'d_pl2',k:'plant',
 obj({id:'d_b1',k:'balloons',x:9,y:38,decor:'baloes'});obj({id:'d_b2',k:'balloons',x:19,y:34,decor:'baloes'});
 obj({id:'d_pc',k:'sign',x:11,y:38,decor:'placa'});obj({id:'d_tr',k:'tree',x:12,y:39,decor:'arvore'});
 {const SEC={rotis:1,pack:1,cx0:1,senha:1,grill:1,balcao:1,maq:3,oven:4,fryer:4,kcab2:4,clima:4,mesa:4,vpad:4,stove:5,kcab:5,sink:5,equente:5,egelada:5,
- bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_con:7,g3b:7,eseca:5,cx3:7,cx4:7,g_ade2:8,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx1:7,cx2:7,
+ bancada:6,vacou:6,rackA:6,rackB:6,trilho:6,tanque:6,serra:6,inox:6,balanca:6,vfrios:6,slicer:6,lat:7,g_bis:7,g_con:7,quit:7,eseca:5,cx3:7,cx4:7,g_ade2:8,g_lei:7,g_doc:7,g3:7,frutas:7,galoes:7,dep1:7,dep2:7,dep3:7,cx1:7,cx2:7,
  g_ref:8,g_suc:8,cf1:8,cf2:8,cf3:8,g_cerv:8,g_cong:8,g_gel:8,cafe:8,g_ade:8,g_ade2:8,g_ade3:8,g_ade4:8,g_rac:9,wc:9};
  for(const o of OBJS){if(SEC[o.id])o.sec=SEC[o.id];else if(o.id.startsWith('g_ces'))o.sec=7;else if(o.id.startsWith('g_lim'))o.sec=9;}}
 const spotsOf=o=>o.spt?o.spt.map(t=>t.slice()):o.sp==='n'?Array.from({length:o.w},(_,i)=>[o.x+i,o.y-1]):(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);
@@ -745,6 +746,32 @@ function drawSeg(c,s,t){
   for(const z of [2,26])poly(c,[P(x,y+.2,z),P(x+1,y+.2,z),P(x+1,y+.8,z),P(x,y+.8,z)],'#9aa2a8');
   for(let k=0;k<fill;k++){const q=P(x+.3+(k%2)*.4,y+.55,4+(k>>1)*24);c.fillStyle='rgba(90,169,230,.9)';c.beginPath();c.roundRect(q[0]-7,q[1]-19,14,19,5);c.fill();c.fillStyle='#2a6fb0';c.fillRect(q[0]-3,q[1]-23,6,4);c.fillStyle='rgba(255,255,255,.4)';c.fillRect(q[0]-5,q[1]-16,3,10);}
   break;}
+ case 'mesafrutas':{const xi=x-o.x,top=ht;
+  for(const [u,v] of [[.08,.12],[.92,.12],[.08,.88],[.92,.88]])box3(c,x+u-.04,y+v-.04,.08,.08,0,top-3,'#3b2a1f');
+  box3(c,x,y+.05,1,.9,top-3,top,'#4a3526');
+  const cols=['#d33a2c','#9aa0a6','#f2f2f2'],fr=[['#f2b134','#2f7d32'],['#f28a1a'],['#c9d36b'],['#d23c3c'],['#9ccc3c'],['#e53935','#3c9a3c'],['#f6a623'],['#7a3e5a']];
+  for(let k=0;k<3;k++){const u=.06+k*.31,b=cols[(k+xi)%3];poly(c,[P(x+u,y+.15,top),P(x+u+.27,y+.15,top),P(x+u+.27,y+.85,top+7),P(x+u,y+.85,top+7)],b);
+   const f=fr[(xi*3+k)%fr.length];for(let q=0;q<4;q++){const p=P(x+u+.07+(q%2)*.13,y+.3+Math.floor(q/2)*.28,top+5+q);c.fillStyle=f[q%f.length];c.beginPath();c.arc(p[0],p[1],3.1,0,7);c.fill();}}
+  if(xi===1){const p=P(x+.5,y+.5,4);c.fillStyle='#2e7d32';c.beginPath();c.ellipse(p[0],p[1],10,6.5,0,0,7);c.fill();c.strokeStyle='#9ccc65';c.lineWidth=1.2;for(const d of [-5,0,5]){c.beginPath();c.moveTo(p[0]+d,p[1]-6);c.lineTo(p[0]+d,p[1]+6);c.stroke();}}
+  if(xi===o.w-1){box3(c,x+.82,y+.42,.12,.16,0,top+16,'#2f7d32');const p=P(x+.88,y+.5,top+14);c.fillStyle='#e8f3e8';c.fillRect(p[0]-5,p[1]-4,10,7);}
+  return true;}
+ case 'quitanda':{const pw='#c99a5a',pd='#a8773e',pl='#ddb57a',xi=x-o.x,yi=y-o.y,S_=yi===o.h-1,E_=xi===o.w-1;
+  box3(c,x,y,1,1,0,ht,pw);
+  const fr=(u0,u1,z0,z1,col,ax)=>faceRect(c,x,y,u0,u1,z0,z1,col,ax);
+  const dots=(u0,u1,z,col,ax,n,r)=>{for(let k=0;k<n;k++){const u=u0+(u1-u0)*(k+.5)/n,p=ax==='y'?P(x+u,y+1.002,z+(k%2)*2):P(x+1.002,y+u,z+(k%2)*2);c.fillStyle=col;c.beginPath();c.ellipse(p[0],p[1],r,r*.7,0,0,7);c.fill();}};
+  if(S_){for(let k=0;k<4;k++)fr(.04,.96,6+k*13,7.5+k*13,pd,'y');
+   if(xi===0){fr(.12,.88,26,ht-4,'#2f2a26','y');fr(.16,.84,28,ht-6,'rgba(120,120,110,.55)','y');for(const z of [8,17])dots(.15,.85,z,'#4fae3a','y',5,2.6);}
+   else for(const z of [9,22,35,48])dots(.1,.9,z,'#e9c23a','y',4,3.2);}
+  if(E_){for(let k=0;k<4;k++)fr(.04,.96,6+k*13,7.5+k*13,pd,'x');
+   for(const z of [22,35,48]){fr(.1,.48,z,z+6,'#f2d36b','x');fr(.52,.9,z,z+6,'rgba(235,225,210,.95)','x');dots(.55,.88,z+3,'#c98a5a','x',3,1.8);}
+   fr(.1,.9,7,17,yi%2?'#c0392b':'#d8b16a','x');dots(.15,.85,12,yi%2?'#e2c48a':'#7a3e5a','x',4,2.4);}
+  // toldo listrado vermelho e branco em cima
+  for(let k=0;k<4;k++){const a=k/4,b=(k+1)/4;poly(c,[P(x+a,y,ht+6),P(x+b,y,ht+6),P(x+b,y+1,ht+2),P(x+a,y+1,ht+2)],k%2?'#ffffff':'#d33a2c');}
+  if(S_){poly(c,[P(x,y+1,ht+2),P(x+1,y+1,ht+2),P(x+1,y+1,ht-3),P(x,y+1,ht-3)],'#ffffff');for(let k=0;k<4;k+=2)poly(c,[P(x+k/4,y+1,ht+2),P(x+(k+1)/4,y+1,ht+2),P(x+(k+1)/4,y+1,ht-3),P(x+k/4,y+1,ht-3)],'#d33a2c');
+   // placa de madeira "Quitanda do Juca"
+   poly(c,[P(x,y+.55,ht+8),P(x+1,y+.55,ht+8),P(x+1,y+.55,ht+22),P(x,y+.55,ht+22)],pl,'#8b6a43',1);
+   if(xi===o.w-1){const m=P(x-.5,y+.55,ht+15);c.save();c.translate(m[0],m[1]);c.transform(1,.5,0,1,0,0);c.textAlign='center';c.textBaseline='middle';c.font='700 9px Fredoka,system-ui,sans-serif';c.fillStyle='#fff8e8';c.fillText('QUITANDA',-6,0);c.font='italic 700 10px Georgia,serif';c.fillStyle='#c0392b';c.fillText('do Juca',30,1);c.restore();}}
+  return true;}
  case 'adegaq':{const dk='#3b2a1f',dm='#4a3526',yl='#e0b23a',xi=x-o.x,yi=y-o.y,S_=yi===o.h-1,E_=xi===o.w-1,bt=['#5b1a22','#2f3b22','#d9c58a','#3a1c2c','#e8dcc0','#5a2a12'];
   box3(c,x,y,1,1,0,ht,dk);
   const bottle=(u,v,z,col,ax)=>{const q=ax==='y'?[P(x+u-.035,y+1.001,z),P(x+u+.035,y+1.001,z),P(x+u+.035,y+1.001,z+11),P(x+u-.035,y+1.001,z+11)]:[P(x+1.001,y+u-.035,z),P(x+1.001,y+u+.035,z),P(x+1.001,y+u+.035,z+11),P(x+1.001,y+u-.035,z+11)];poly(c,q,col);};
