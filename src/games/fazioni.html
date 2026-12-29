@@ -341,7 +341,7 @@ obj({id:'g3',k:'banca',x:18,y:32,w:3,h:1,ht:20,sh:'horti'});
 obj({id:'frutas',k:'frutas',x:21,y:33,w:1,h:1,ht:22,lab:'Mesa das frutas'});
 // colunas da estrutura (os quadradinhos da planta)
 [[22,21],[17,22],[14,25],[24,27],[18,28],[14,31]].forEach(([x,y],i)=>obj({id:'col'+i,k:'coluna',x,y,ht:74,lab:'Coluna'}));
-obj({id:'g_gel',k:'chest',x:31,y:29,w:2,h:1,ht:26,sh:'gelo'});
+obj({id:'g_gel',k:'chest',x:30,y:33,w:2,h:1,ht:26,sh:'gelo'}); // freezer de gelo fora da loja, na calçada
 obj({id:'cafe',k:'cafe',x:30,y:28,w:1,h:1,ht:40,lab:'Máquina de café'});
 const CAIXAS=[0,1,2].map(i=>{const x=23+i*3,y=31;const o=obj({id:'cx'+i,k:'caixa',x,y,ht:22,ci:i});obj({id:'op'+i,k:'none',x:x-1,y,ht:0});
  return {o,i,op:[x-1,y],pay:[x+1,y],c:null,tm:0};});
@@ -748,11 +748,10 @@ function sprSeg(c,s,t){if(!sprReady)return false;const o=s.o,x=s.x,y=s.y;
  if(o.k==='counter'&&o.ctr==='assadao'&&SPR.balcao_long){const its=Object.keys(ITEMS).filter(k=>ITEMS[k].c===o.ctr&&S.stock[k]>0);const h=spriteSpan(c,'balcao_long',o,s.i,!its.length);
   if(its.length){const id=its[s.i%its.length];const p=P(x+.5,y+.5,62);icon(c,id,p[0],p[1],22);}return true;}
  if(o.k==='coluna')return !!sprite(c,'coluna',x,y,30,false,false,-3);
- if(o.k==='counter'){const K={estufa:['estufa',62,false],quente:['quente',58,true],gelada:['gelada',58,true],assadao:['balcao',60,true],padaria:['vit_padaria',58,false],acougue:['bal_acougue',62,true],frios:['gel_refri',44,false]}[o.ctr];if(!K)return false;
+ if(o.k==='counter'){const K={estufa:['estufa',62,false],quente:['quente',58,true],gelada:['gelada',58,true],assadao:['balcao',60,true],padaria:['vit_padaria',58,false],acougue:['vit_frios',58,true],frios:['gel_refri',44,false]}[o.ctr];if(!K)return false;
   const its=Object.keys(ITEMS).filter(k=>ITEMS[k].c===o.ctr&&S.stock[k]>0);const h=sprite(c,K[0],x,y,K[1],K[2],!its.length);if(!h)return false;
   if(o.ctr!=='estufa'&&its.length){const id=its[s.i%its.length];const p=P(x+.5,y+.5,h+8);icon(c,id,p[0],p[1],22);}
   if(o.ctr==='quente'&&its.length&&s.i===0)steam(c,x,y,h,t,0);
-  if(o.ctr==='acougue'&&s.i===1){faceRect(c,x-.7,y-1,.15,2.85,64,98,'#1b1b1b','x');for(let r=0;r<6;r++)for(let col=0;col<2;col++)faceRect(c,x-.7,y-1,.3+col*1.3,1.2+col*1.3,68+r*5,70+r*5,'#f5c518','x');}
   return true;}
  const slotIcons=(st,z,sz,seg)=>{const sl=S.st[st],n=slotsOf(st);for(let k=0;k<n;k++){if(!sl[k])continue;const sp=slotPos(o,k,n);if(seg!=null&&sp.seg!==seg)continue;const q=P(sp.x,sp.y,z);c.globalAlpha=sl[k].burned?.5:1;icon(c,sl[k].i,q[0],q[1],sz);c.globalAlpha=1;if(sl[k].burned)steam(c,sp.x-.5,sp.y-.5,z,t,1);}};
  const anyOn=st=>S.st[st].some(v=>v&&!v.burned);
