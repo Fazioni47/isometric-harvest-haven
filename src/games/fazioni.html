@@ -632,6 +632,7 @@ function drawWall(c,w,t){
 const POSTS=[],BEAMS=[];for(let x=0;x<W;x++){const f=front(x),ey=f+2;BEAMS.push([x,ey,x+1,ey]);BEAMS.push([x,f,x,ey]);
  if(x<W-1&&front(x+1)!==f)BEAMS.push([x+1,front(x+1)+2,x+1,ey]);if(x%3===0)POSTS.push({px:x+.12,py:ey-.12,key:x+ey+.05,post:1});}
 BEAMS.push([W,front(W-1),W,front(W-1)+2]);
+POSTS.length=0;BEAMS.length=0; // sem pergolado na calçada (pedido do Guilherme)
 function drawBeams(c){c.globalAlpha=.85;c.lineCap='round';for(const [a,b,d,e] of BEAMS){const p=P(a,b,74),q=P(d,e,74);const VC=vigaC();for(const [lw,col] of [[7,VC[0]],[4,VC[1]],[1.4,VC[2]]]){c.strokeStyle=col;c.lineWidth=lw;c.beginPath();c.moveTo(p[0],p[1]-(lw<2?1:0));c.lineTo(q[0],q[1]-(lw<2?1:0));c.stroke();}}c.globalAlpha=1;}
 // segmentos dos objetos (um por bloco, para ordenar a profundidade)
 const SEGS=[];for(const o of OBJS){if(o.k==='none')continue;let i=0;for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)SEGS.push({o,x,y,i:i++,key:x+y+1});}
@@ -1532,8 +1533,7 @@ function renderBuild(){const bb=$('buildBar');if(!BUILD){bb.hidden=true;return;}
   h+=`<p class="bnote">${BPICK?'Toque no chão da loja para colocar.':'Escolha um item. Toque no que você já colocou para mover ou tirar.'}</p>`;}
  else if(BTAB==='piso'){const cur=S.piso||'bege',cw=S.parede||'creme',cv2=S.viga||'madeira';const fc=k=>k==='bege'?'#e2cfab':PISOS[k][0];
   h+=`<p class="bnote">Piso · ${brl(200)}</p><div class="chips">${Object.keys(PISON).map(k=>`<button class="sw ${cur===k?'on':''}" style="background:${fc(k)}" data-b="piso:${k}" aria-label="${PISON[k]}"></button>`).join('')}</div>`;
-  h+=`<p class="bnote">Paredes · ${brl(150)}</p><div class="chips">${Object.keys(PAREDEN).map(k=>`<button class="sw ${cw===k?'on':''}" style="background:${PAREDES[k]}" data-b="parede:${k}" aria-label="${PAREDEN[k]}"></button>`).join('')}</div>`;
-  h+=`<p class="bnote">Vigas da varanda · ${brl(150)}</p><div class="chips">${Object.keys(VIGAN).map(k=>`<button class="sw ${cv2===k?'on':''}" style="background:${VIGAS[k][1]}" data-b="viga:${k}" aria-label="${VIGAN[k]}"></button>`).join('')}</div>`;}
+  h+=`<p class="bnote">Paredes · ${brl(150)}</p><div class="chips">${Object.keys(PAREDEN).map(k=>`<button class="sw ${cw===k?'on':''}" style="background:${PAREDES[k]}" data-b="parede:${k}" aria-label="${PAREDEN[k]}"></button>`).join('')}</div>`;}
  else if(isCar()){h+=`<div class="strip">${LOTS.filter(l=>l.p).map(l=>`<button class="card ${S.car.lots[l.id]||S.lvl<l.l?'off':''}" style="width:120px" data-b="lot:${l.id}"><b style="height:auto;margin:6px 0 4px">${esc(l.n)}</b><small>${S.car.lots[l.id]?'Já é seu':S.lvl<l.l?'Nível '+l.l:brl(l.p)}</small></button>`).join('')}</div><p class="bnote">Compre espaço para a loja crescer.</p>`;}
  else{h+=S.build.anexo?`<p class="bnote"><b>Terreno dos fundos</b> já faz parte da loja.</p>`
   :`<p class="bnote"><b>Terreno dos fundos</b>, ao lado do depósito. ${S.lvl<ANEXO.l?'Libera no nível '+ANEXO.l+'.':'Custa '+brl(ANEXO.p)+'.'}</p>${S.lvl>=ANEXO.l?`<div class="acts"><button data-b="anexo">Comprar o terreno</button></div>`:''}`;}
