@@ -23,8 +23,12 @@ export const PLOW_XP = 1;
 export const START_COINS = 200;
 export const START_CASH = 5;
 export const BOOST_CASH_COST = 1;
-/** Adubar e reviver custam 1 Nota Verde a cada tantas horas de planta (mínimo BOOST_CASH_COST). */
-export const CASH_HOURS_PER_NOTE = 8;
+/**
+ * Adubar e reviver custam 1 Nota Verde a cada tantas horas de planta (mínimo BOOST_CASH_COST).
+ * Era 8 quando a Melancia levava 48h; com a escada de 29/12/2026 (Melancia 24h) passou a 4,
+ * para a Melancia continuar custando 6 e as plantações de minutos custarem 1.
+ */
+export const CASH_HOURS_PER_NOTE = 4;
 export const BARN_BONUS = 0.1;
 
 /** Abrigos: o Galinheiro guarda aves e o Estábulo guarda cavalos. */
@@ -262,73 +266,81 @@ export interface CropDef {
 
 const HOUR = 3_600_000;
 
-/** Tempos do guia de colheitas do Guilherme (28/12/2026): toda plantação é de horas. */
+const MIN = 60_000;
+
+/**
+ * Escada de plantações (29/12/2026, pedido do Guilherme): as do começo levam de 20 a 30 minutos
+ * e cada nível novo traz uma mais demorada, que paga mais moedas e XP por colheita. Por hora, as
+ * curtas rendem mais (para quem está jogando) e as longas menos (para quem fica fora mais tempo,
+ * já que a planta murcha depois do mesmo tempo que levou para crescer). Contando o XP de arar, o
+ * Espinafre dá 24 XP por hora de canteiro, menos que Trigo (27), Morango (30) e Milho (26).
+ */
 export const CROPS: Record<CropId, CropDef> = {
   // Semente rápida do começo (28/12/2026): rende pouco, mas murcha em 5 minutos se não colher.
   espinafre: {
     id: "espinafre",
     name: "Espinafre",
-    growMs: 5 * 60_000,
+    growMs: 5 * MIN,
     cost: 5,
     coins: 14,
     // Era 2: com 5 minutos, ela virava o jeito mais rápido de subir de nível o jogo todo.
     xp: 1,
     level: 1,
   },
-  trigo: { id: "trigo", name: "Trigo", growMs: 8 * HOUR, cost: 10, coins: 40, xp: 5, level: 1 },
+  trigo: { id: "trigo", name: "Trigo", growMs: 20 * MIN, cost: 10, coins: 35, xp: 8, level: 1 },
   morango: {
     id: "morango",
     name: "Morango",
-    growMs: 2 * HOUR,
-    cost: 25,
-    coins: 45,
-    xp: 12,
+    growMs: 30 * MIN,
+    cost: 20,
+    coins: 55,
+    xp: 14,
     level: 2,
   },
-  milho: { id: "milho", name: "Milho", growMs: 24 * HOUR, cost: 50, coins: 160, xp: 25, level: 3 },
+  milho: { id: "milho", name: "Milho", growMs: 1 * HOUR, cost: 35, coins: 95, xp: 25, level: 3 },
   cenoura: {
     id: "cenoura",
     name: "Cenoura",
-    growMs: 6 * HOUR,
-    cost: 70,
-    coins: 130,
-    xp: 34,
+    growMs: 2 * HOUR,
+    cost: 50,
+    coins: 150,
+    xp: 42,
     level: 4,
   },
   tomate: {
     id: "tomate",
     name: "Tomate",
-    growMs: 16 * HOUR,
-    cost: 100,
-    coins: 250,
-    xp: 50,
+    growMs: 4 * HOUR,
+    cost: 80,
+    coins: 240,
+    xp: 70,
     level: 5,
   },
   abobora: {
     id: "abobora",
     name: "Abóbora",
-    growMs: 12 * HOUR,
-    cost: 200,
-    coins: 400,
-    xp: 100,
+    growMs: 8 * HOUR,
+    cost: 120,
+    coins: 380,
+    xp: 110,
     level: 7,
   },
   girassol: {
     id: "girassol",
     name: "Girassol",
-    growMs: 24 * HOUR,
-    cost: 350,
-    coins: 700,
-    xp: 180,
+    growMs: 12 * HOUR,
+    cost: 180,
+    coins: 520,
+    xp: 150,
     level: 9,
   },
   melancia: {
     id: "melancia",
     name: "Melancia",
-    growMs: 48 * HOUR,
-    cost: 500,
-    coins: 1250,
-    xp: 260,
+    growMs: 24 * HOUR,
+    cost: 300,
+    coins: 860,
+    xp: 240,
     level: 11,
   },
 };

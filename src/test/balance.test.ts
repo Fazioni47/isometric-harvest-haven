@@ -2,7 +2,10 @@ import { ANIMAL_PRODUCTION } from "@/game/data";
 import { describe, expect, it } from "vitest";
 import {
   CROPS,
+  CROP_ORDER,
+  type CropId,
   EGGS,
+  PLOW_XP,
   HELP_EVERY_MS,
   STRUCTURES,
   TREE_HOURS,
@@ -91,8 +94,8 @@ describe("revisão de equilíbrio", () => {
   });
 
   it("plantas prontas murcham depois do mesmo tempo que levaram para crescer", () => {
-    expect(witherAfterMs(CROPS.trigo.growMs)).toBe(8 * 60 * 60 * 1000);
-    expect(witherAfterMs(CROPS.morango.growMs)).toBe(2 * 60 * 60 * 1000);
+    expect(witherAfterMs(CROPS.trigo.growMs)).toBe(20 * 60 * 1000);
+    expect(witherAfterMs(CROPS.morango.growMs)).toBe(30 * 60 * 1000);
   });
 
   it("a sequência de colheitas dá no máximo +10%", () => {
@@ -117,5 +120,36 @@ describe("revisão de equilíbrio", () => {
     expect(helpsNow(s, 3_600_000).helps).toBe(1);
     expect(helpNeighbor(s, "ze-vaca", 3_599_999).ok).toBe(false);
     expect(helpNeighbor(s, "ze-vaca", 3_600_000).ok).toBe(true);
+  });
+});
+
+describe("escada de plantações (29/12/2026)", () => {
+  const order = [...CROP_ORDER].sort((a, b) => CROPS[a].level - CROPS[b].level);
+  const xpPerHour = (c: CropId) => ((CROPS[c].xp + PLOW_XP) * 3_600_000) / CROPS[c].growMs;
+
+  it("as do começo levam de 20 a 30 minutos e as demais sobem com o nível", () => {
+    expect(CROPS.trigo.growMs).toBe(20 * 60_000);
+    expect(CROPS.morango.growMs).toBe(30 * 60_000);
+    const times = order.map((c) => CROPS[c].growMs);
+    for (let i = 2; i < times.length; i++) {
+      expect(times[i], order[i]).toBeGreaterThan(times[i - 1] ?? 0);
+    }
+  });
+
+  it("as mais demoradas pagam mais moedas e XP por colheita, e menos XP por hora", () => {
+    const paid = order.filter((c) => c !== "espinafre").map((c) => CROPS[c]);
+    for (let i = 1; i < paid.length; i++) {
+      const [a, b] = [paid[i - 1], paid[i]];
+      if (!a || !b) throw new Error("sem planta");
+      expect(b.xp, b.id).toBeGreaterThan(a.xp);
+      expect(b.coins - b.cost, b.id).toBeGreaterThan(a.coins - a.cost);
+      if (i >= 2) expect(xpPerHour(b.id), b.id).toBeLessThan(xpPerHour(a.id));
+    }
+  });
+
+  it("o Espinafre não é o jeito mais rápido de subir de nível", () => {
+    for (const c of ["trigo", "morango", "milho"] as CropId[]) {
+      expect(xpPerHour(c), c).toBeGreaterThan(xpPerHour("espinafre"));
+    }
   });
 });

@@ -51,8 +51,8 @@ describe("sequência, sorte e maestria", () => {
   it("colheitas emendadas rendem mais e a pausa recomeça a sequência", () => {
     const a = must(harvest(farm(), "o0", T));
     const b = must(harvest(a.state, "o1", T + 1_000));
-    // +1% por colheita emendada: 40 x 1,01 arredonda para 40.
-    expect([a.coins, b.coins]).toEqual([40, 40]);
+    // +1% por colheita emendada: 35 x 1,01 arredonda para 35.
+    expect([a.coins, b.coins]).toEqual([35, 35]);
     expect(b.state.combo).toBe(2);
     const c = must(harvest(b.state, "o2", T + 10_000));
     expect(c.state.combo).toBe(1);

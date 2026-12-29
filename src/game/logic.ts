@@ -229,7 +229,8 @@ export function makeOrder(id: number, level: number): Order {
     picks.push(pool[(first + step) % pool.length] ?? "trigo");
   }
   const items = picks.map((crop, i) => {
-    const slow = CROPS[crop].growMs >= 300_000;
+    // Plantações de 2 horas ou mais pedem menos unidades; as de minutos pedem mais.
+    const slow = CROPS[crop].growMs >= 2 * 3_600_000;
     const need = (slow ? 2 : 4) + Math.floor(hash01(id + 0.7 + i) * (slow ? 3 : 5));
     return { crop, need, have: 0 };
   });
@@ -951,14 +952,14 @@ export function canCollect(state: GameState, obj: FarmObject, now: number): bool
   return true;
 }
 
-/** Notas Verdes para adubar: 1 a cada 8 horas que faltam para a planta ficar pronta (mínimo 1). */
+/** Notas Verdes para adubar: 1 a cada 4 horas que faltam para a planta ficar pronta (mínimo 1). */
 export function boostCost(obj: FarmObject, now: number): number {
   if (obj.kind !== "plot" || !obj.crop || obj.plantedAt === null) return BOOST_CASH_COST;
   const left = Math.max(0, obj.plantedAt + CROPS[obj.crop].growMs - now);
   return Math.max(BOOST_CASH_COST, Math.ceil(left / (CASH_HOURS_PER_NOTE * 3_600_000)));
 }
 
-/** Notas Verdes para reviver: 1 a cada 8 horas do tempo de crescer da planta (mínimo 1). */
+/** Notas Verdes para reviver: 1 a cada 4 horas do tempo de crescer da planta (mínimo 1). */
 export function reviveCost(obj: FarmObject): number {
   if (obj.kind !== "plot" || !obj.crop) return BOOST_CASH_COST;
   return Math.max(

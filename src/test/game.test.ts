@@ -35,11 +35,11 @@ describe("regras da fazenda", () => {
 
   const H = 3_600_000;
   const table: [CropId, number, number, number, number][] = [
-    ["trigo", 8 * H, 10, 40, 5],
-    ["morango", 2 * H, 25, 45, 12],
-    ["milho", 24 * H, 50, 160, 25],
-    ["tomate", 16 * H, 100, 250, 50],
-    ["abobora", 12 * H, 200, 400, 100],
+    ["trigo", H / 3, 10, 35, 8],
+    ["morango", H / 2, 20, 55, 14],
+    ["milho", 1 * H, 35, 95, 25],
+    ["tomate", 4 * H, 80, 240, 70],
+    ["abobora", 8 * H, 120, 380, 110],
   ];
   it.each(table)("%s: tempo, custo e rendimento", (crop, ms, cost, coins, xp) => {
     expect(CROPS[crop].growMs).toBe(ms);
@@ -65,11 +65,11 @@ describe("regras da fazenda", () => {
     if (!plot) throw new Error("sem canteiro");
     const planted = objectAt(must(plant(plowed, plot.id, "trigo", 0)), 0, 0);
     if (!planted) throw new Error("sem canteiro");
-    const h = 3_600_000;
-    expect(stageOf(cropProgress(planted, 0.5 * h))).toBe(1);
-    expect(stageOf(cropProgress(planted, 3 * h))).toBe(2);
-    expect(stageOf(cropProgress(planted, 6 * h))).toBe(3);
-    expect(stageOf(cropProgress(planted, 8 * h))).toBe(4);
+    const min = 60_000;
+    expect(stageOf(cropProgress(planted, 1 * min))).toBe(1);
+    expect(stageOf(cropProgress(planted, 8 * min))).toBe(2);
+    expect(stageOf(cropProgress(planted, 15 * min))).toBe(3);
+    expect(stageOf(cropProgress(planted, 20 * min))).toBe(4);
   });
 
   it("semente bloqueada por nível não pode ser plantada", () => {
@@ -112,7 +112,7 @@ describe("regras da fazenda", () => {
     if (!plot) throw new Error("sem canteiro");
     const planted = must(plant(plowed, plot.id, "trigo", 0));
     expect(tutorialStep(planted)).toBe("colher");
-    expect(tutorialStep(must(harvest(planted, plot.id, 8 * 3_600_000)))).toBeNull();
+    expect(tutorialStep(must(harvest(planted, plot.id, CROPS.trigo.growMs)))).toBeNull();
     expect(tutorialStep({ ...start, tutorialDone: true })).toBeNull();
   });
 

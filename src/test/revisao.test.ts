@@ -77,11 +77,12 @@ describe("revisão do Sítio", () => {
     expect(CROPS.espinafre.xp).toBe(1);
   });
 
-  it("adubar custa 1 Nota Verde a cada 8 horas que faltam", () => {
+  it("adubar custa 1 Nota Verde a cada 4 horas que faltam", () => {
     const plot = (crop: keyof typeof CROPS) => obj("plot", 1, 1, { crop, plantedAt: NOW });
     expect(boostCost(plot("espinafre"), NOW)).toBe(1);
     expect(boostCost(plot("trigo"), NOW)).toBe(1);
-    expect(boostCost(plot("milho"), NOW)).toBe(3);
+    expect(boostCost(plot("milho"), NOW)).toBe(1);
+    expect(boostCost(plot("girassol"), NOW)).toBe(3);
     expect(boostCost(plot("melancia"), NOW)).toBe(6);
     const m = plot("melancia");
     const s = farm([m]);
@@ -96,9 +97,10 @@ describe("revisão do Sítio", () => {
     const dead = (crop: keyof typeof CROPS) =>
       obj("plot", 1, 1, { crop, plantedAt: NOW - CROPS[crop].growMs * 3 });
     expect(reviveCost(dead("espinafre"))).toBe(1);
-    expect(reviveCost(dead("tomate"))).toBe(2);
+    expect(reviveCost(dead("tomate"))).toBe(1);
+    expect(reviveCost(dead("abobora"))).toBe(2);
     expect(reviveCost(dead("melancia"))).toBe(6);
-    const t = dead("tomate");
+    const t = dead("abobora");
     const s = farm([t], { witherSince: 0 });
     const res = revive(s, t.id, NOW);
     expect(res.ok && res.state.cash).toBe(s.cash - 2);
