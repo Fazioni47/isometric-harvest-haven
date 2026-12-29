@@ -812,7 +812,7 @@ function buildSteps(pr){
   case 'padaria':add('pao',ri(1,2));if(Math.random()<.4)shelves.push('laticinios');if(Math.random()<.3)shelves.push('leite');if(Math.random()<.2)shelves.push('biscoitos');if(Math.random()<.25)add(pick(['bolo','cuca']));break;
   case 'frango':{add(unl('frango_r')&&Math.random()<.3?'frango_r':'frango',Math.random()<.25?2:1);const sd=['maionese','farofa'].filter(unl);if(Math.random()<.6&&sd.length)add(pick(sd));break;}
   case 'agua':shelves.push('agua');if(Math.random()<.4)add('pao');break;
-  case 'almoco':{const main=pick(['frango','frango','carne','costela','costela','pernil','maminha','linguica_a'].filter(unl));add(main||'frango',Math.random()<.2?2:1);
+  case 'almoco':{const main=pick(['frango','frango','carne','costela','costela','pernil','maminha','linguica_a',...(LIVE&&lsFest()?['leitao','leitao']:[])].filter(unl));add(main||'frango',Math.random()<.2?2:1);
    const sides=['maionese','arroz','farofa','salpicao'].filter(unl);for(let k=0,n=ri(1,2);k<n&&sides.length;k++)add(sides.splice(ri(0,sides.length-1),1)[0]);if(Math.random()<.4)shelves.push('refri');break;}
   case 'marmita':add('marmita',Math.random()<.3?2:1);if(Math.random()<.45)shelves.push('refri');break;
   case 'casa':shelves.push(pick(['limpeza','higiene','mercearia']));if(Math.random()<.6)shelves.push(pick(['limpeza','higiene','racao','leite','mercearia']));break;
@@ -1332,7 +1332,7 @@ function drawLivePerson(c,p){
  if(L.glasses){c.strokeStyle=L.glasses===2?'#3a2214':'#333';c.lineWidth=L.glasses===2?1.4:1;c.beginPath();c.arc(f*2.5-2.2,hy+.5,2.6,0,7);c.moveTo(f*2.5+5.2,hy+.5);c.arc(f*2.5+2.6,hy+.5,2.6,0,7);c.moveTo(f*2.5+.4,hy+.5);c.lineTo(f*2.5,hy+.5);c.stroke();}
  if(!L.beard&&!L.stache){c.strokeStyle='rgba(90,40,20,.7)';c.lineWidth=1;c.beginPath();c.arc(f*1.5,hy+3.5,2.2,.15*Math.PI,.85*Math.PI);c.stroke();}
  c.restore();}
-const LIVE_DATA={"p":[{"s":"assados","w":{"2":[[360,600],[660,945]],"3":[[360,600],[660,945]],"4":[[360,600],[660,945]],"5":[[360,600],[660,945]],"6":[[360,480],[540,840]]},"ap":[],"v":[["2027-05-11","2027-06-09",-1],["2028-05-09","2028-06-07",-1]],"aj":{}},{"s":"admin","w":{"1":[[480,720],[780,1044]],"2":[[480,720],[780,1044]],"3":[[480,720],[780,1044]],"4":[[480,720],[780,1044]],"5":[[480,720],[780,1044]]},"ap":[],"v":[],"aj":{}},{"s":"padaria","w":{"1":[[636,840],[900,1200]],"2":[[636,840],[900,1200]],"3":[[636,840],[900,1200]],"4":[[636,840],[900,1200]],"5":[[636,840],[900,1200]]},"ap":[],"v":[["2027-10-18","2027-11-16",-1]],"aj":{"2026-12-24":[[636,840],[900,1080]],"2026-12-31":[[636,840],[900,1080]]}},{"s":"entrega","w":{"1":[[456,720],[840,1080]],"2":[[456,720],[840,1080]],"3":[[456,720],[840,1080]],"4":[[456,720],[840,1080]],"5":[[456,720],[840,1080]]},"ap":[],"v":[["2027-01-25","2027-02-23",-1]],"aj":{}},{"s":"acougue","w":{"1":[[396,720],[780,960]],"2":[[396,720],[780,960]],"4":[[396,720],[780,960]],"5":[[396,720],[780,960]],"6":[[396,720],[780,960]]},"ap":[],"v":[["2027-06-07","2027-07-06",-1]],"aj":{}},{"s":"caixa","w":{"1":[[360,660],[720,924]],"2":[[360,660],[720,924]],"3":[[360,660],[720,924]],"4":[[360,660],[720,924]],"5":[[360,660],[720,924]]},"ap":[],"v":[["2027-07-05","2027-08-03",-1]],"aj":{}},{"s":"acougue","w":{"1":[[360,660],[720,920]],"3":[[400,700],[760,960]],"4":[[660,900],[960,1260]],"5":[[480,780],[840,1040]],"6":[[360,600],[660,900]]},"ap":[[1,360,660,"padaria"]],"v":[["2027-01-18","2027-02-16",2],["2028-01-10","2028-02-08",-1]],"aj":{"2026-12-24":[[660,900],[960,1110]],"2026-12-31":[[660,900],[960,1110]]}},{"s":"reposicao","w":{"1":[[456,720],[840,1080]],"2":[[456,720],[840,1080]],"3":[[456,720],[840,1080]],"4":[[456,720],[840,1080]],"5":[[456,720],[840,1080]]},"ap":[],"v":[["2027-08-16","2027-09-14",-1]],"aj":{}},{"s":"acougue","w":{"1":[[696,900],[960,1260]],"2":[[696,900],[960,1260]],"3":[[696,900],[960,1260]],"5":[[696,900],[960,1260]],"6":[[696,900],[960,1260]]},"ap":[],"v":[],"aj":{}},{"s":"caixa","w":{"1":[[630,780],[870,1224]],"2":[[630,780],[870,1224]],"3":[[630,780],[870,1224]],"4":[[630,780],[870,1224]],"5":[[630,780],[870,1224]]},"ap":[],"v":[["2027-03-01","2027-03-30",-1],["2027-09-13","2027-10-12",-1]],"aj":{"2026-12-24":[[630,780],[870,1080]],"2026-12-31":[[630,780],[870,1080]]}},{"s":"limpeza","w":{"1":[[456,720],[840,1080]],"2":[[456,720],[840,1080]],"3":[[456,720],[840,1080]],"4":[[456,720],[840,1080]],"5":[[456,720],[840,1080]]},"ap":[],"v":[["2027-02-22","2027-03-23",-1]],"aj":{}},{"s":"padaria","w":{"2":[[360,660],[720,945]],"3":[[360,660],[720,945]],"4":[[360,660],[720,945]],"5":[[360,660],[720,945]],"6":[[360,660],[720,840]]},"ap":[],"v":[["2027-08-03","2027-09-01",-1]],"aj":{}},{"s":"limpeza","w":{"1":[[420,720],[780,1005]],"3":[[420,720],[780,1005]],"4":[[420,720],[780,1005]],"5":[[420,720],[780,1005]],"6":[[360,660],[720,840]]},"ap":[],"v":[["2027-04-05","2027-05-04",-1],["2028-04-03","2028-05-02",-1]],"aj":{}}],"hor":{"0":[360,840],"1":[360,1230],"2":[360,1230],"3":[360,1230],"4":[360,1230],"5":[360,1230],"6":[360,1230]},"esp":{"2026-12-24":[360,1080],"2026-12-25":null,"2026-12-31":[360,1080],"2027-01-01":null},"fre":[["caixa",[0],null],["padaria",[0],null],["assados",[0],[660,840]],["caixa",[6],[840,1200]],["padaria",[6],[780,1200]],["assados",[6],[660,840]],["entrega",[6],[480,1065]]],"ger":[[[1,2,3,4,5],[[840,900],[1200,1230]]],[[6],[[660,720]]]]};
+const LIVE_DATA={"p":[{"s":"assados","w":{"2":[[360,600],[660,945]],"3":[[360,600],[660,945]],"4":[[360,600],[660,945]],"5":[[360,600],[660,945]],"6":[[360,480],[540,840]]},"ap":[],"v":[["2027-05-11","2027-06-09",-1],["2028-05-09","2028-06-07",-1]],"aj":{}},{"s":"admin","w":{"1":[[480,720],[780,1044]],"2":[[480,720],[780,1044]],"3":[[480,720],[780,1044]],"4":[[480,720],[780,1044]],"5":[[480,720],[780,1044]]},"ap":[],"v":[],"aj":{}},{"s":"padaria","w":{"1":[[636,840],[900,1200]],"2":[[636,840],[900,1200]],"3":[[636,840],[900,1200]],"4":[[636,840],[900,1200]],"5":[[636,840],[900,1200]]},"ap":[],"v":[["2027-10-18","2027-11-16",-1]],"aj":{"2026-12-24":[[636,840],[900,1080]],"2026-12-31":[[636,840],[900,1080]]}},{"s":"entrega","w":{"1":[[456,720],[840,1080]],"2":[[456,720],[840,1080]],"3":[[456,720],[840,1080]],"4":[[456,720],[840,1080]],"5":[[456,720],[840,1080]]},"ap":[],"v":[["2027-01-25","2027-02-23",-1]],"aj":{}},{"s":"acougue","w":{"1":[[396,720],[780,960]],"2":[[396,720],[780,960]],"4":[[396,720],[780,960]],"5":[[396,720],[780,960]],"6":[[396,720],[780,960]]},"ap":[],"v":[["2027-06-07","2027-07-06",-1]],"aj":{}},{"s":"caixa","w":{"1":[[360,660],[720,924]],"2":[[360,660],[720,924]],"3":[[360,660],[720,924]],"4":[[360,660],[720,924]],"5":[[360,660],[720,924]]},"ap":[],"v":[["2027-07-05","2027-08-03",-1]],"aj":{}},{"s":"acougue","w":{"1":[[360,660],[720,920]],"3":[[400,700],[760,960]],"4":[[660,900],[960,1260]],"5":[[480,780],[840,1040]],"6":[[360,600],[660,900]]},"ap":[[1,360,660,"padaria"]],"v":[["2027-01-18","2027-02-16",2],["2028-01-10","2028-02-08",-1]],"aj":{"2026-12-24":[[660,900],[960,1110]],"2026-12-31":[[660,900],[960,1110]]}},{"s":"reposicao","w":{"1":[[456,720],[840,1080]],"2":[[456,720],[840,1080]],"3":[[456,720],[840,1080]],"4":[[456,720],[840,1080]],"5":[[456,720],[840,1080]]},"ap":[],"v":[["2027-08-16","2027-09-14",-1]],"aj":{}},{"s":"acougue","w":{"1":[[696,900],[960,1260]],"2":[[696,900],[960,1260]],"3":[[696,900],[960,1260]],"5":[[696,900],[960,1260]],"6":[[696,900],[960,1260]]},"ap":[],"v":[],"aj":{}},{"s":"caixa","w":{"1":[[630,780],[870,1224]],"2":[[630,780],[870,1224]],"3":[[630,780],[870,1224]],"4":[[630,780],[870,1224]],"5":[[630,780],[870,1224]]},"ap":[],"v":[["2027-03-01","2027-03-30",-1],["2027-09-13","2027-10-12",-1]],"aj":{"2026-12-24":[[630,780],[870,1080]],"2026-12-31":[[630,780],[870,1080]]}},{"s":"limpeza","w":{"1":[[456,720],[840,1080]],"2":[[456,720],[840,1080]],"3":[[456,720],[840,1080]],"4":[[456,720],[840,1080]],"5":[[456,720],[840,1080]]},"ap":[],"v":[["2027-02-22","2027-03-23",-1]],"aj":{}},{"s":"padaria","w":{"2":[[360,660],[720,945]],"3":[[360,660],[720,945]],"4":[[360,660],[720,945]],"5":[[360,660],[720,945]],"6":[[360,660],[720,840]]},"ap":[],"v":[["2027-08-03","2027-09-01",-1]],"aj":{}},{"s":"limpeza","w":{"1":[[420,720],[780,1005]],"3":[[420,720],[780,1005]],"4":[[420,720],[780,1005]],"5":[[420,720],[780,1005]],"6":[[360,660],[720,840]]},"ap":[],"v":[["2027-04-05","2027-05-04",-1],["2028-04-03","2028-05-02",-1]],"aj":{}}],"hor":{"0":[360,840],"1":[360,1230],"2":[360,1230],"3":[360,1230],"4":[360,1230],"5":[360,1230],"6":[360,1200]},"esp":{"2026-12-24":[360,1080],"2026-12-25":null,"2026-12-31":[360,1080],"2027-01-01":null},"fre":[["caixa",[0],null],["padaria",[0],null],["assados",[0],[660,840]],["caixa",[6],[840,1200]],["padaria",[6],[780,1200]],["assados",[6],[660,840]],["entrega",[6],[480,1065]]],"ger":[[[1,2,3,4,5],[[840,900],[1200,1230]]],[[6],[[660,720]]]]};
 const LSEC={padaria:'padaria',assados:'assados',acougue:'açougue',caixa:'caixa',reposicao:'reposição',entrega:'entrega',limpeza:'limpeza',admin:'escritório',gerente:'gerente'};
 const LPOS={gerente:[[16,33]],padaria:[[2,34],[2,37],[10,31]],assados:[[4,35],[5,39],[5,34]],acougue:[[8,29],[12,28],[12,27]],admin:[[9,22]],reposicao:[[19,2]],entrega:[[21,3]],limpeza:[[18,3],[20,3]]};
 const LBREAK=[[8,20],[8,21],[8,22],[9,20],[10,20],[11,20],[11,21],[11,22],[10,22]];
@@ -1373,9 +1373,10 @@ function rosterNow(n){
  // no fim de semana o frango assado fica com o Geraldo, como extra
  LIVE_DATA.fre.forEach(([sec,days,h],k)=>{if(!days.includes(n.wd))return;const r=h||[hrs[0]-(sec==='padaria'?60:0),hrs[1]];if(n.m>=r[0]&&n.m<Math.min(r[1],hrs[1]))out.push(sec==='assados'?{id:'p3',sec,mode:'work',b:[r],extra:1}:{id:'f'+k,sec,mode:'work',b:[r],free:1});});
  // Guilherme cobre o caixa nestes horários e fecha a loja
- {const cov=LIVE_DATA.ger.find(([d])=>d.includes(n.wd)),bs=cov?cov[1]:[];const fech=[hrs[1]-30,hrs[1]+10];
-  if(inB(n.m,bs))out.push({id:'g',sec:'caixa',mode:'work',b:bs.concat([fech]),ger:1});
-  else if(n.m>=fech[0]&&n.m<fech[1])out.push({id:'g',sec:'gerente',mode:'work',b:bs.concat([fech]),ger:1});}
+ {const cov=LIVE_DATA.ger.find(([d])=>d.includes(n.wd)),bs=cov?cov[1]:[];
+  // fica para fechar os caixas: até 21h de segunda a sexta, 20h30 no sábado e 15h no domingo
+  const fech=[hrs[1]-30,Math.max(hrs[1],n.wd===0?900:n.wd===6?1230:1260)];
+  if(inB(n.m,bs)||(n.m>=fech[0]&&n.m<fech[1]))out.push({id:'g',sec:'caixa',mode:'work',b:bs.concat([fech]),ger:1});}
  // José abre a loja às 5h e vai direto para a padaria
  if(n.m>=hrs[0]-60&&n.m<hrs[0]+30)out.push({id:'jose',sec:n.m<hrs[0]?'padaria':'admin',mode:'work',b:[[hrs[0]-60,hrs[0]+30]],opener:1});
  return out;
@@ -1415,9 +1416,11 @@ function liveRoster(){
  LV.cx=staff.filter(p=>p.sec==='caixa'&&atPost(p)&&p.post.cx!=null).map(p=>p.post.cx);
  if(LV.secs.assados)LV.cx.push(3);
  LV.lit=!hrs?'none':n.m>=hrs[0]&&n.m<hrs[1]?'all':n.m>=hrs[0]-60&&n.m<hrs[0]?'padaria':'none';
- LV.acouLit=LV.lit==='none'&&!!staff.find(p=>p.live&&p.sec==='acougue'&&!p.leaving);
+ if(LV.lit==='none'&&hrs&&n.m>=hrs[1]&&staff.some(p=>p.lid==='g'&&!p.leaving))LV.lit='caixa'; // só a luz em cima do caixa
+ LV.acouLit=(LV.lit==='none'||LV.lit==='caixa')&&!!staff.find(p=>p.live&&p.sec==='acougue'&&!p.leaving);
  LV.n=n;LV.list=list;
 }
+function lsFest(){const d=(LV.n||spNow()).date.slice(5);return ['12-23','12-24','12-30','12-31'].includes(d);}
 function lsRun(p,steps){p.errand={steps,i:0};lsGo(p,steps[0].t);}
 function lsErrands(p,dt){ // reposição, limpeza, entrega e açougue andam pela loja
  if(p.leaving||p.mode!=='work')return;
@@ -1434,6 +1437,8 @@ function lsErrands(p,dt){ // reposição, limpeza, entrega e açougue andam pela
  // a câmara fria é abastecida por trás: congelados pela porta frigorífica, bebidas e fatiados pela outra porta
  const cold=k=>{p.carry=1;if(k==='congelados')lsRun(p,[{t:[17,9],wait:0},{t:[16,11],...fill(k)}]);else lsRun(p,[{t:[12,20],wait:0},{t:[16,k==='cerveja'?15:18],...fill(k)}]);};
  if(p.sec==='reposicao'){p.et=4;const k=Object.keys(SHELF).find(k=>low(k)&&!(geraldoOn&&COLD.includes(k)));if(!k)return;if(COLD.includes(k)){cold(k);return;}p.carry=1;lsRun(p,[{t:pick(SPOTS[k]),...fill(k)}]);}
+ else if(p.sec==='assados'&&lsFest()&&LV.n.m>=630&&LV.n.m<810&&Math.random()<.5){ // leitão só nas datas de fim de ano
+  p.et=25+Math.random()*20;p.note='cortando o leitão';lsRun(p,[{t:[4,33],wait:12,fn:()=>{p.note=null;S.stock.leitao=(S.stock.leitao||0)+4;addFx(p.x,p.y,'Leitão na hora!',null,'#c4470f');}}]);}
  else if(p.sec==='limpeza'&&p.lid==='p12'&&LV.n&&LV.n.wd===1&&Math.random()<.6){ // segunda-feira: Vera limpa as máquinas e as assadeiras de frango
   p.et=4;const sp=pick([[5,39],[6,39],[7,39],[8,39],[4,38]]);p.note='limpando as máquinas de frango';
   lsRun(p,[{t:sp,wait:18,fn:()=>{p.note=null;addFx(p.x,p.y,'Brilhando!',null,'#3c7fd2');}}]);}
@@ -1454,7 +1459,8 @@ function liveStep(dtR){
  lsT-=dtR;if(lsT<=0){lsT=1;liveRoster();}
  // clientes só com a loja aberta
  if(LV.open){const h=Math.floor(S.t/60);const base=[0,0,0,0,0,0,4,6,5,4,5,9,10,6,4,4,5,7,7,5,3,0,0,0][h]||0;
-  const rate=base*(S.wd===0?1.35:S.wd===6?1.15:1)*10;S.spawn=(S.spawn||0)+rate/60*dg;while(S.spawn>=1){S.spawn--;spawnCust();}}
+  const wk=(S.wd===0||S.wd===6)&&S.t>=630&&S.t<810; // fim de semana, 10h30 às 13h30: fila no assadão
+  const rate=base*(S.wd===0?1.35:S.wd===6?1.15:1)*10*(wk?1.8:1);S.spawn=(S.spawn||0)+rate/60*dg;while(S.spawn>=1){S.spawn--;spawnCust();}}
  else if(S.t>LV.close+40||!LV.close){for(const c of custs)if(c.state==='ctr'||c.state==='walk'||c.state==='shelf'){c.steps=c.steps.filter(s=>s.t==='pay'||s.t==='exit');c.state='idle';}}
  // cozinha e balcões trabalham sozinhos quando o setor tem gente
  lsCook-=dtR;if(lsCook<=0){lsCook=2;S.money=1e9;
@@ -1483,7 +1489,7 @@ function lsHull(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=
 const lsBox=(x0,y0,x1,y1,h=90)=>lsHull([[x0,y0],[x1,y0],[x1,y1],[x0,y1]].flatMap(([x,y])=>[P(x,y,0),P(x,y,h)]));
 let LSTORE=null;
 function lsStore(){if(LSTORE)return LSTORE;const pts=[];for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(inStore(x,y)&&(!inStore(x-1,y)||!inStore(x+1,y)||!inStore(x,y-1)||!inStore(x,y+1)))for(const [u,v] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]])pts.push(P(u,v,0),P(u,v,80));return LSTORE=lsHull(pts);}
-const LREG={padaria:[lsBox(0,31,3,41),lsBox(8,30,13,34)],acougue:[lsBox(3,24,15,31)]};
+const LREG={padaria:[lsBox(0,31,3,41),lsBox(8,30,13,34)],acougue:[lsBox(3,24,15,31)],caixa:[lsBox(21,30,31,33)]};
 function liveLight(c,vw,vh){
  const h=S.t/60;let ao=h<5.5?.6:h<6.6?.6*(6.6-h)/1.1:h>=19.6?.6:h>=18.3?.6*(h-18.3)/1.3:0;
  const lit=LV.lit;const ai=lit==='all'?0:Math.max(0,(.62-ao)/(1-ao));
@@ -1495,7 +1501,7 @@ function liveLight(c,vw,vh){
  const fillP=(pts,st)=>{l.fillStyle=st;l.beginPath();pts.forEach((p,i)=>i?l.lineTo(p[0],p[1]):l.moveTo(p[0],p[1]));l.closePath();l.fill();};
  if(ai>0)fillP(lsStore(),`rgba(8,14,40,${ai})`);
  l.globalCompositeOperation='destination-out';
- const holes=lit==='all'?[lsStore()]:lit==='padaria'?LREG.padaria:LV.acouLit?LREG.acougue:[];
+ const holes=lit==='all'?[lsStore()]:(lit==='padaria'?LREG.padaria:lit==='caixa'?LREG.caixa:[]).concat(LV.acouLit?LREG.acougue:[]);
  for(const pts of holes)fillP(pts,'rgba(0,0,0,1)');
  l.globalCompositeOperation='source-over';
  c.setTransform(1,0,0,1,0,0);c.drawImage(LC,0,0);c.setTransform(dpr,0,0,dpr,0,0);
@@ -1509,14 +1515,16 @@ function liveTags(c){c.setTransform(dpr*cam.z,0,0,dpr*cam.z,dpr*cam.x,dpr*cam.y)
   const ty=p.lk?-88:-76;c.fillStyle=p.mode==='break'?'rgba(120,120,120,.85)':p.free?'rgba(140,70,160,.9)':p.ger?'rgba(30,60,140,.9)':'rgba(29,138,58,.9)';c.beginPath();c.roundRect(sx-w/2,sy+ty,w,17,8);c.fill();
   c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,sx,sy+ty+9);c.globalAlpha=1;}
  c.setTransform(dpr,0,0,dpr,0,0);}
+// frangos assados no fim de semana (números do Guilherme, 29/12)
+const LFRANGO={6:[['sem recheio',20],['aipim com linguiça',12],['aipim com costela',8],['moela com farinha de rosca e legumes',8]],0:[['sem recheio',48],['aipim com linguiça',20],['aipim com costela',20],['moela com farinha de rosca e legumes',12]]};
 function liveHud(){const n=LV.n||spNow();$('clock').textContent=hhmm(n.m);
  const hrs=storeHours(n),esp=n.date in LIVE_DATA.esp;
- let st;if(!hrs)st='Fechada hoje';else if(n.m<hrs[0]-60)st=`Fechada · padaria acende às ${hhmm(hrs[0]-60)}`;else if(n.m<hrs[0])st=`Padaria abrindo · loja abre às ${hhmm(hrs[0])}`;else if(n.m<hrs[1])st=`Aberta até ${hhmm(hrs[1])}`;else st='Fechada · abre amanhã';
+ let st;if(!hrs)st='Fechada hoje';else if(n.m<hrs[0]-60)st=`Fechada · padaria acende às ${hhmm(hrs[0]-60)}`;else if(n.m<hrs[0])st=`Padaria abrindo · loja abre às ${hhmm(hrs[0])}`;else if(n.m<hrs[1])st=`Aberta até ${hhmm(hrs[1])}`;else if(LV.lit==='caixa')st='Fechada · fechando o caixa';else st='Fechada · abre amanhã';
  $('day').textContent=`${WD[n.wd]} · ao vivo`;
  const order=['padaria','assados','acougue','caixa','reposicao','entrega','limpeza','admin','gerente'];
  const cnt={},brk={};for(const p of staff){if(!p.live||p.leaving)continue;if(p.mode==='work')cnt[p.sec]=(cnt[p.sec]||0)+1;else brk[p.sec]=(brk[p.sec]||0)+1;}
  const cap=t=>t[0].toUpperCase()+t.slice(1);const parts=order.filter(k=>cnt[k]).map(k=>`<span><b>${cnt[k]}</b> ${cap(LSEC[k])}</span>`);const nb=Object.values(brk).reduce((a,b)=>a+b,0);
- const html=`<div class="lvst">${esc(st)}${esp?' · horário especial':''}</div><div class="lvppl">${parts.length?parts.join(''):'<span>Ninguém da equipe na loja agora</span>'}${nb?`<span class="brk"><b>${nb}</b> no almoço</span>`:''}</div><div class="lvc">${custs.length} ${custs.length===1?'cliente':'clientes'} na loja</div>`;
+ const html=`<div class="lvst">${esc(st)}${esp?' · horário especial':''}</div><div class="lvppl">${parts.length?parts.join(''):'<span>Ninguém da equipe na loja agora</span>'}${nb?`<span class="brk"><b>${nb}</b> no almoço</span>`:''}</div><div class="lvc">${custs.length} ${custs.length===1?'cliente':'clientes'} na loja</div>${LFRANGO[n.wd]&&hrs?`<div class="lvc">Frangos de hoje: <b>${LFRANGO[n.wd].reduce((a,b)=>a+b[1],0)}</b> (${LFRANGO[n.wd].map(([k,q])=>q+' '+k).join(', ')})</div>`:''}`;
  const el=$('liveInfo');if(el.innerHTML!==html)el.innerHTML=html;}
 function liveTap(sx,sy){const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;
  for(const p of staff){if(!p.live)continue;const [px,py]=P(p.x,p.y);if(Math.abs(wx-px)<16&&wy<py+6&&wy>py-80){
