@@ -287,13 +287,13 @@ obj({id:'wc',k:'wc',x:17,y:8,w:2,h:1,ht:34,lab:'Sanitários'});
 // começa no fundo, perto do depósito dos congelados, e segue congelados, cervejas, refrigerantes, sucos e fatiados
 // porta frigorífica (vermelha na planta) no começo da câmara, perto do lavabo: abastece os congelados;
 // porta do outro lado (verde na planta): abastece fatiados, sucos, refrigerantes e cervejas
-obj({id:'g_cong',k:'gfridge',x:17,y:10,w:1,h:3,ht:58,sh:'congelados'});
+obj({id:'g_cong',k:'gfridge',x:17,y:10,w:1,h:3,ht:70,sh:'congelados',wi:1});
 obj({id:'cf1',k:'crates',x:14,y:10,w:1,h:3,ht:46,lab:'Câmara fria: estoque dos congelados'});
 obj({id:'cf2',k:'crates',x:14,y:14,w:1,h:3,ht:46,lab:'Câmara fria: estoque de cervejas, refrigerantes e sucos'});
 obj({id:'cf3',k:'crates',x:13,y:17,w:1,h:1,ht:46,lab:'Câmara fria: estoque dos fatiados'});
-obj({id:'g_cerv',k:'gfridge',x:17,y:13,w:1,h:4,ht:58,sh:'cerveja'});
-obj({id:'g_ref',k:'gfridge',x:17,y:17,w:1,h:4,ht:58,sh:'refri'});
-obj({id:'g_suc',k:'gfridge',x:16,y:20,w:1,h:1,ht:58,sh:'refri'});
+obj({id:'g_cerv',k:'gfridge',x:17,y:13,w:1,h:4,ht:70,sh:'cerveja',wi:1});
+obj({id:'g_ref',k:'gfridge',x:17,y:17,w:1,h:4,ht:70,sh:'refri',wi:1});
+obj({id:'g_suc',k:'gfridge',x:16,y:20,w:1,h:1,ht:70,sh:'refri',wi:1});
 // cesta básica numa prateleira comprida, de ponta a ponta; atrás dela a limpeza, e de frente para a limpeza,
 // no outro corredor, a gôndola de higiene pessoal junto da parede
 obj({id:'g_ces0',k:'shelf',x:19,y:9,w:1,h:14,ht:46,sh:'mercearia',sp:'w'});
@@ -329,7 +329,7 @@ obj({id:'inox',k:'inox',x:11,y:30,w:1,h:1,ht:28,lab:'Mesa de inox do açougue'})
 obj({id:'balanca',k:'balanca',x:13,y:30,w:1,h:1,ht:34,lab:'Balança do açougue'});
 obj({id:'vacou',k:'counter',x:13,y:27,w:1,h:3,ht:26,ctr:'acougue'});
 // frios, iogurtes, biscoitos, leite e café, chocolates, adega
-obj({id:'vfrios',k:'counter',x:13,y:20,w:3,h:1,ht:58,ctr:'frios'}); // fatiados no fim da câmara fria
+obj({id:'vfrios',k:'gfridge',x:13,y:20,w:3,h:1,ht:70,ctr:'frios',wi:1}); // fatiados no fim da câmara fria
 obj({id:'slicer',k:'slicer',x:12,y:30,w:1,h:1,ht:26,st:'slicer'}); // fatiador no açougue
 obj({id:'lat',k:'fridge',x:15,y:25,w:3,h:1,ht:52,sh:'laticinios'});
 obj({id:'g_bis',k:'shelf',x:15,y:28,w:3,h:1,ht:46,sh:'biscoitos'});
@@ -656,7 +656,18 @@ function drawSeg(c,s,t){
   const f=S.sh[o.sh]/SHELF[o.sh].max,cols=SHELF[o.sh].col;const per=6,fill=clamp(Math.round(f*o.w*per)-s.i*per,0,per);
   for(let k=0;k<per;k++){if(k>=fill)break;const r=k%2,cI=Math.floor(k/2);faceRect(c,x,y,.12+cI*.28,.32+cI*.28,12+r*16,24+r*16,cols[(k+x)%3],'y');}
   faceRect(c,x,y,.06,.94,8,ht-6,'rgba(255,255,255,.22)','y');break;}
- case 'gfridge':{const sh=SHELF[o.sh],cong=o.sh==='congelados',ax=o.h>o.w?'x':'y',span=Math.max(o.w,o.h);box3(c,x,y,1,1,0,ht,'#2a2d31');faceRect(c,x,y,.05,.95,5,ht-5,cong?'#d8eefb':'#cfe6f2',ax);
+ case 'gfridge':if(o.wi){ // câmara fria embutida: portas de vidro de moldura preta, prateleiras iluminadas, sem emenda
+  const ax=o.h>o.w?'x':'y',fr=o.ctr==='frios',cols=fr?['#f7d36b','#f2a7b0','#fff1c2']:SHELF[o.sh].col,cong=o.sh==='congelados';
+  const f=fr?clamp(((S.stock.presunto||0)+(S.stock.queijo||0))/20,0,1):S.sh[o.sh]/SHELF[o.sh].max;
+  box3(c,x,y,1,1,0,ht,'#1d2023');faceRect(c,x,y,.02,.98,3,ht-13,cong?'#e4f3ff':'#f2f8fb',ax);
+  const rows=5,gap=(ht-18)/rows;
+  for(let r=0;r<rows;r++){const z=5+r*gap;faceRect(c,x,y,.03,.97,z,z+1.4,'#b8c3ca',ax);
+   for(let k=0;k<6;k++){if((r*6+k)/(rows*6)>=f)continue;const u=.07+k*.15;faceRect(c,x,y,u,u+.11,z+1.4,z+1.4+gap*.62,cols[(k+r+x+y)%cols.length],ax);}}
+  faceRect(c,x,y,.06,.44,5,ht-15,'rgba(255,255,255,.14)',ax);
+  for(const u of [0,.48,.96])faceRect(c,x,y,u,u+.04,0,ht-12,'#111315',ax);
+  faceRect(c,x,y,0,1,0,3,'#111315',ax);faceRect(c,x,y,.40,.43,ht*.32,ht*.55,'#c9ced2',ax);faceRect(c,x,y,.57,.60,ht*.32,ht*.55,'#c9ced2',ax);
+  faceRect(c,x,y,0,1,ht-13,ht,'#24272b',ax);faceRect(c,x,y,0,1,ht-13,ht-11.5,cong?'#7fd0ff':'#d7f0ff',ax);break;}
+  else{const sh=SHELF[o.sh],cong=o.sh==='congelados',ax=o.h>o.w?'x':'y',span=Math.max(o.w,o.h);box3(c,x,y,1,1,0,ht,'#2a2d31');faceRect(c,x,y,.05,.95,5,ht-5,cong?'#d8eefb':'#cfe6f2',ax);
   const f=S.sh[o.sh]/sh.max,per=8,fill=clamp(Math.round(f*span*per)-s.i*per,0,per);
   for(let k=0;k<fill;k++){const r=k%4,cI=Math.floor(k/4);faceRect(c,x,y,.12+cI*.4,.48+cI*.4,8+r*11,16+r*11,sh.col[(k+x+y+r)%sh.col.length],ax);}
   for(let r=1;r<4;r++)faceRect(c,x,y,.05,.95,6+r*11,7+r*11,'rgba(255,255,255,.9)',ax);
@@ -755,6 +766,7 @@ function sprSeg(c,s,t){if(!sprReady)return false;const o=s.o,x=s.x,y=s.y;
  const SHK={mercearia:'g_merc',leite:'g_merc',racao:'g_merc',limpeza:'g_limp',higiene:'g_hig',biscoitos:'g_bisc',doces:'g_bisc'};
  const fillEmpty=per=>{const sh=SHELF[o.sh],span=Math.max(o.w,o.h),f=S.sh[o.sh]/sh.max;return Math.round(f*span*per)-s.i*per<=0;};
  if(o.k==='shelf'&&SHK[o.sh])return !!sprite(c,SHK[o.sh],x,y,54,o.h>o.w,fillEmpty(12));
+ if(o.k==='gfridge'&&o.wi)return false;
  if(o.k==='gfridge'){const k=o.sh==='congelados'?'freezer':o.sh==='cerveja'?'gel_cerv':'gel_refri';return !!sprite(c,k,x,y,k==='freezer'?60:44,o.h>o.w,fillEmpty(8));}
  if(o.k==='fridge')return !!sprite(c,'gel_refri',x,y,44,o.h>o.w,fillEmpty(6));
  if(o.k==='banca')return !!sprite(c,'banca',x,y,56,false,fillEmpty(10));
