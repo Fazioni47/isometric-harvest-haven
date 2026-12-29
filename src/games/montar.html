@@ -31,6 +31,8 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .it.on{border-color:var(--o);box-shadow:0 0 0 2px var(--o)}
 .it small{display:block;color:var(--soft)}
 .note{color:var(--soft);font-size:13px;margin:6px 2px 0}
+.note.lb{font-weight:800;color:var(--ink);min-width:52px}
+#ang{flex:1 1 140px;accent-color:#7c4dd8;min-height:32px}
 .sw{width:30px;height:30px;border-radius:9px;border:2px solid #fff;box-shadow:0 0 0 1px #ccc;display:inline-block;vertical-align:middle;margin-right:4px}
 #toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top));transform:translateX(-50%);background:rgba(43,29,14,.85);color:#fff;padding:8px 14px;border-radius:12px;font-weight:600;z-index:8;max-width:calc(100% - 24px);text-align:center;transition:opacity .3s}
 #toast.off{opacity:0;pointer-events:none}
@@ -295,13 +297,24 @@ let topo=false;$('bTopo').onclick=()=>{topo=!topo;$('bTopo').classList.toggle('o
 function resize(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}addEventListener('resize',resize);
 
 // ---------- modos e painel
+const r3=v=>Math.round(v*1000)/1000;const ctr=it=>{const [fw,fd]=dims(it);return [it.x+fw/2,it.y+fd/2];};const setCtr=(it,c)=>{const [fw,fd]=dims(it);it.x=r3(c[0]-fw/2);it.y=r3(c[1]-fd/2);};
+// girar 90° mantendo o centro no lugar (antes o canto ficava parado e o item pulava)
+function turn(it,q){const c=ctr(it);it.r=((it.r||0)+q)%4;setCtr(it,c);delete it.g;delete it.cells;delete it.sl;}
+let STEP=(()=>{try{const v=localStorage.getItem('montar-grade');return v==null?1:+v;}catch(e){return 1;}})();const SN=v=>STEP?Math.round(v/STEP)*STEP:Math.round(v*100)/100;
 let WSTART=null;let MODE='mexer',SEL=-1,PICK=null,PSH=SHKEYS[0],FMAT='madeira',WTYPE='ext',ERASE=false;
 const selBox=new THREE.Box3Helper(new THREE.Box3(),'#7c4dd8');helpG.add(selBox);selBox.visible=false;
 function drawSel(){if(SEL<0||!L.items[SEL]){selBox.visible=false;return;}const it=L.items[SEL],[fw,fd]=dims(it);selBox.box.set(new THREE.Vector3(it.x,0,it.y),new THREE.Vector3(it.x+fw,HM(it.ht)+.1,it.y+fd));selBox.visible=true;}
 const nm=it=>it.n||KN[it.k]||it.k;
 function panel(){const p=$('panel');const tabs=[['mexer','Mexer'],['comprar','Comprar'],['paredes','Paredes'],['piso','Piso'],['terreno','Terreno']];
  let h=`<div class="tabs">${tabs.map(([k,n])=>`<button class="tab ${MODE===k?'on':''}" data-a="mode:${k}">${n}</button>`).join('')}</div>`;
- if(MODE==='mexer'){if(SEL>=0){const it=L.items[SEL];h+=`<div><b>${esc(nm(it))}</b> <span class="note">${dims(it).join(' × ')} m</span></div><div class="row"><button class="btn s" data-a="rot">Girar</button><button class="btn s" data-a="dup">Duplicar</button><button class="btn s" data-a="hup">Mais alto</button><button class="btn s" data-a="hdn">Mais baixo</button><button class="btn r" data-a="del">Apagar</button><button class="btn s" data-a="unsel">Pronto</button></div><p class="note">Arraste o item para mover. Gire a câmera com um dedo fora do item e aproxime com dois.</p>`;}
+ if(MODE==='mexer'){if(SEL>=0){const it=L.items[SEL];const ang=((((it.r||0)*90+(it.a||0))%360)+360)%360;
+  h+=`<div><b>${esc(nm(it))}</b> <span class="note">${dims(it).map(v=>Math.round(v*100)/100).join(' × ')} m · virado ${Math.round(ang)}°</span></div>
+  <div class="row"><span class="note lb">Girar</span><button class="btn s" data-a="rl" title="Shift+R">⟲ 90°</button><button class="btn s" data-a="rr" title="R">⟳ 90°</button><button class="btn s" data-a="r180">180°</button><button class="btn s" data-a="ra:-15">−15°</button><button class="btn s" data-a="ra:15">+15°</button>
+   <input id="ang" type="range" min="-180" max="180" step="1" value="${Math.round(it.a||0)}" aria-label="Giro livre"><span class="note">${Math.round(it.a||0)}° livre</span></div>
+  <div class="row"><span class="note lb">Mover</span><button class="btn s" data-a="mv:-1,0">←</button><button class="btn s" data-a="mv:0,-1">↑</button><button class="btn s" data-a="mv:0,1">↓</button><button class="btn s" data-a="mv:1,0">→</button>
+   <span class="note">Grade</span>${[['1','1 m'],['0.1','10 cm'],['0','Livre']].map(([k,n])=>`<button class="btn ${String(STEP)===k?'on':'s'}" data-a="step:${k}">${n}</button>`).join('')}</div>
+  <div class="row"><button class="btn s" data-a="dup">Duplicar ao lado</button><button class="btn s" data-a="hup">Mais alto</button><button class="btn s" data-a="hdn">Mais baixo</button><button class="btn r" data-a="del">Apagar</button><button class="btn s" data-a="undo">Desfazer</button><button class="btn" data-a="unsel">Pronto</button></div>
+  <p class="note">Arraste o item para mover. ${matchMedia('(pointer:fine)').matches?'Teclado: R gira, Shift+R gira ao contrário, setas movem, Ctrl+D duplica, Delete apaga, Ctrl+Z desfaz, Esc solta.':'Gire a câmera com um dedo fora do item e aproxime com dois.'}</p>`;}
   else h+=`<p class="note">Toque em qualquer coisa da loja, inclusive o que veio na planta, para mover, girar, duplicar ou apagar.</p>`;}
  else if(MODE==='comprar'){h+=`<div class="grid">${CAT.map(([k,w,d],i)=>`<button class="it ${PICK===i?'on':''}" data-a="pick:${i}"><b>${KN[k]}</b><small>${w} × ${d} m</small></button>`).join('')}</div>`;
   if(PICK!=null&&CAT[PICK][0]==='shelf'||PICK!=null&&CAT[PICK][0]==='gfridge')h+=`<p class="note">Setor:</p><div class="row">${SHKEYS.map(k=>`<button class="btn ${PSH===k?'on':'s'}" data-a="psh:${k}">${k}</button>`).join('')}</div>`;
@@ -322,12 +335,26 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
  if(a==='mode'){MODE=v;SEL=-1;PICK=null;ERASE=false;wEnd();drawSel();grid.visible=MODE!=='mexer';}
  else if(a==='pick')PICK=+v;else if(a==='psh')PSH=v;else if(a==='wt'){WTYPE=v;ERASE=false;}else if(a==='erase'){ERASE=!ERASE;wEnd();}else if(a==='wend')wEnd();else if(a==='fm')FMAT=v;
  else if(a==='unsel'){SEL=-1;drawSel();}
- else if(SEL>=0&&['rot','dup','del','hup','hdn'].includes(a)){snap();const it=L.items[SEL];
-  if(a==='rot'){it.r=(it.r+1)%4;}else if(a==='del'){L.items.splice(SEL,1);SEL=-1;}else if(a==='dup'){const n={...clone(it),id:'n'+Date.now()};delete n.gid;n.x=Math.min(L.W-1,it.x+1);n.y=Math.min(L.H-1,it.y+1);L.items.push(n);SEL=L.items.length-1;}
+ else if(a==='step'){STEP=+v;try{localStorage.setItem('montar-grade',v);}catch(e){}}
+ else if(a==='undo'){$('bUndo').click();return;}
+ else if(SEL>=0&&['rot','rl','rr','r180','ra','mv','dup','del','hup','hdn'].includes(a)){snap();const it=L.items[SEL];
+  if(a==='rot'||a==='rr')turn(it,1);else if(a==='rl')turn(it,3);else if(a==='r180')turn(it,2);else if(a==='ra'){it.a=Math.max(-180,Math.min(180,(it.a||0)+(+v)));}
+  else if(a==='mv'){const [dx,dy]=v.split(',').map(Number),st=STEP||.05;const c=ctr(it);setCtr(it,[c[0]+dx*st,c[1]+dy*st]);}
+  else if(a==='del'){L.items.splice(SEL,1);SEL=-1;}else if(a==='dup'){const n={...clone(it),id:'n'+Date.now()};delete n.gid;delete n.g;delete n.cells;delete n.sl;delete n.spt;delete n.cs;const [fw,fd]=dims(it);if(fw>=fd)n.x=r3(it.x+fw);else n.y=r3(it.y+fd);L.items.push(n);SEL=L.items.length-1;}
   else if(a==='hup')it.ht=Math.min(110,it.ht+5);else if(a==='hdn')it.ht=Math.max(8,it.ht-5);save();buildItems();}
  else if(a==='t'){const m={'w+':[1,0,0,0],'w-':[-1,0,0,0],'h+':[0,1,0,0],'h-':[0,-1,0,0],'l+':[1,0,1,0],'u+':[0,1,0,1]}[v];resizeT(...m);}
  else if(a==='reset'){if(confirm('Voltar a loja para a planta original? O que você mudou aqui se perde.')){snap();L=clone(BASE);L.items.forEach((it,i)=>{it.r=0;it.id='i'+i;});SEL=-1;save();rebuild();fit(topo);}}
  panel();});
+$('panel').addEventListener('input',e=>{if(e.target.id!=='ang'||SEL<0)return;const it=L.items[SEL];if(!e.target.dataset.snap){snap();e.target.dataset.snap=1;}it.a=+e.target.value;const g=itemG.children[SEL];if(g)g.rotation.y=-((it.r||0)*90+it.a)*Math.PI/180;});
+$('panel').addEventListener('change',e=>{if(e.target.id!=='ang'||SEL<0)return;save();buildItems();panel();});
+addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=='range')return;const k=e.key;
+ if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();$('bUndo').click();return;}
+ if(MODE!=='mexer'||SEL<0)return;const fire=a=>{const b=document.createElement('button');b.dataset.a=a;$('panel').appendChild(b);b.click();b.remove();};
+ if(k==='r'||k==='R'){e.preventDefault();fire(e.shiftKey?'rl':'rr');}
+ else if(k==='Delete'||k==='Backspace'){e.preventDefault();fire('del');}
+ else if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='d'){e.preventDefault();fire('dup');}
+ else if(k==='Escape'){fire('unsel');}
+ else if(k.startsWith('Arrow')){e.preventDefault();fire('mv:'+({ArrowLeft:'-1,0',ArrowRight:'1,0',ArrowUp:'0,-1',ArrowDown:'0,1'}[k]));}});
 $('bUndo').onclick=()=>{const s=undo.pop();if(!s){toast('Nada para desfazer.');return;}L=JSON.parse(s);SEL=-1;if(WSTART){const w=L.walls[L.walls.length-1];if(w){WSTART=[w[2],w[3]];wMark(WSTART);}else wEnd();}save();rebuild();panel();};
 const grid=new THREE.GridHelper(200,200,'#8a7a5a','#b8a888');grid.position.set(0,.015,0);grid.material.transparent=true;grid.material.opacity=.35;helpG.add(grid);grid.visible=false;
 
@@ -352,8 +379,8 @@ cv.addEventListener('pointerdown',e=>{pts++;if(pts>1){drag=null;ctl.enabled=true
 },{capture:true});
 function paint(e){const p=groundPt(e);if(!p)return;const x=Math.floor(p.x),y=Math.floor(p.z);if(x<0||y<0||x>=L.W||y>=L.H)return;if(L.floor[y*L.W+x]===FMAT)return;L.floor[y*L.W+x]=FMAT;buildFloor();}
 cv.addEventListener('pointermove',e=>{if(MODE==='paredes'&&WSTART&&!drag&&e.pointerType==='mouse'){const p=groundPt(e);if(p)wPrev([Math.round(p.x),Math.round(p.z)]);}if(!drag)return;
- if(drag.k==='move'){const p=groundPt(e);if(!p)return;const it=L.items[SEL],[fw,fd]=dims(it);const nx=Math.round(p.x-drag.ox),ny=Math.round(p.z-drag.oy);
-  if((nx!==it.x||ny!==it.y)&&free(nx,ny,fw,fd)){it.x=nx;it.y=ny;drag.moved=true;const g=itemG.children[SEL];g.position.set(nx+fw/2,0,ny+fd/2);drawSel();}}
+ if(drag.k==='move'){const p=groundPt(e);if(!p)return;const it=L.items[SEL],[fw,fd]=dims(it);const nx=r3(SN(p.x-drag.ox)),ny=r3(SN(p.z-drag.oy));
+  if((nx!==it.x||ny!==it.y)&&free(nx,ny,fw,fd)){it.x=nx;it.y=ny;delete it.g;delete it.cells;delete it.sl;drag.moved=true;const g=itemG.children[SEL];g.position.set(nx+fw/2,0,ny+fd/2);drawSel();}}
  else if(drag.k==='wall'){const p=groundPt(e);if(!p)return;drag.b=[Math.round(p.x),Math.round(p.z)];wallPrev.geometry.setFromPoints([new THREE.Vector3(drag.a[0],.05,drag.a[1]),new THREE.Vector3(drag.b[0],.05,drag.b[1])]);wallPrev.visible=true;}
  else if(drag.k==='paint')paint(e);});
 function up(e){pts=Math.max(0,pts-1);const d=drag;drag=null;ctl.enabled=true;if(!WSTART)wallPrev.visible=false;if(!d)return;
