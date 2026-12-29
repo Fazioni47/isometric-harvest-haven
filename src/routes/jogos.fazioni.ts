@@ -9,12 +9,7 @@ import { cloudScript, prepareFazioniHtml } from "@/lib/fazioni";
 import { currentHost } from "@/lib/host";
 import { pathAllowed, siteForHost } from "@/lib/site";
 
-// A ponte do multijogador (salas para jogar junto) e do construtor 3D por cima do jogo fica em
-// public/multi/sala-jogo.js; ela lê as variáveis do jogo, então vai como script clássico.
-const page = prepareFazioniHtml(
-  fazioniHtml,
-  cloudScript() + '<script src="/multi/sala-jogo.js?v=1"></script>',
-);
+const page = prepareFazioniHtml(fazioniHtml, cloudScript());
 
 export const Route = createFileRoute("/jogos/fazioni")({
   staticData: { sitemap: false },

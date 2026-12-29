@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { CloudGate } from "@/components/account/CloudGate";
-import { Sala } from "@/components/sala/Sala";
-import { normalizeCode } from "@/lib/sala";
 import { isAdmin } from "@/lib/admin";
 import { cloudConfigured, useSession } from "@/lib/cloud";
 
@@ -12,17 +10,8 @@ const DESCRIPTION =
 
 export const Route = createFileRoute("/fazioni")({
   staticData: { sitemap: true },
-  // ?sala=K7PM: convite para jogar junto; ?construir=1: abre direto o construtor 3D da loja
-  validateSearch: (
-    search: Record<string, unknown>,
-  ): { teste?: 1; sala?: string; construir?: 1 } => {
-    const out: { teste?: 1; sala?: string; construir?: 1 } = {};
-    if (search["teste"] === 1 || search["teste"] === "1") out.teste = 1;
-    const sala = normalizeCode(search["sala"] == null ? null : String(search["sala"]));
-    if (sala) out.sala = sala;
-    if (search["construir"] === 1 || search["construir"] === "1") out.construir = 1;
-    return out;
-  },
+  validateSearch: (search: Record<string, unknown>): { teste?: 1 } =>
+    search["teste"] === 1 || search["teste"] === "1" ? { teste: 1 } : {},
   head: () => ({
     meta: [
       { title: TITLE },
@@ -47,8 +36,7 @@ const frame = "block h-full w-full border-0";
 // With ?teste=1 the master account (checked in the database) plays a separate test save,
 // with every level one tap away; that save stays on the device and never reaches the account.
 function Fazioni() {
-  const { teste, sala, construir } = Route.useSearch();
-  const gameFrame = useRef<HTMLIFrameElement>(null);
+  const { teste } = Route.useSearch();
   const { ready, session } = useSession();
   const [master, setMaster] = useState<boolean | null>(teste ? null : false);
   const userId = session?.user.id;
@@ -91,15 +79,8 @@ function Fazioni() {
   return (
     <CloudGate game="fazioni">
       <div className={box}>
-        <iframe
-          ref={gameFrame}
-          src={construir ? "/jogos/fazioni?construir=1" : "/jogos/fazioni"}
-          title={TITLE}
-          allow="autoplay; fullscreen; clipboard-write; web-share"
-          className={frame}
-        />
+        <iframe src="/jogos/fazioni" title={TITLE} allow="autoplay; fullscreen" className={frame} />
       </div>
-      <Sala frame={gameFrame} convite={sala ?? null} />
     </CloudGate>
   );
 }
