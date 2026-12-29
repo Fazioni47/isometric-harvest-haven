@@ -55,6 +55,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 </div>
 <div id="toast" class="off"></div>
 <div id="panel"></div>
+<script>
+// se algo quebrar ao montar a loja, mostra o motivo em vez de ficar parado em "Montando a loja…"
+addEventListener('error',e=>{const l=document.getElementById('load');if(l&&!l.hidden)l.textContent='Não deu para abrir a loja 3D ('+(e.message||'erro')+').';});
+addEventListener('unhandledrejection',e=>{const l=document.getElementById('load');if(l&&!l.hidden)l.textContent='Não deu para abrir a loja 3D ('+((e.reason&&e.reason.message)||'erro')+').';});
+</script>
 <script type="importmap">{"imports":{"three":"/maquetes/three/three.module.min.js","three/addons/":"/maquetes/three/addons/"}}</script>
 <script type="module">
 import * as THREE from 'three';
