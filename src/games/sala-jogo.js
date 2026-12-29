@@ -740,6 +740,21 @@
       }
       return r;
     };
+    // numa sala, o modo construir do dono não para a loja dos outros (pedido do Guilherme, 29/12)
+    if (typeof toggleBuild === "function") {
+      orig.toggleBuild = toggleBuild;
+      toggleBuild = function (on) {
+        var era = paused;
+        var r = orig.toggleBuild.apply(this, arguments);
+        if (papel === "host" && on) {
+          paused = era;
+          try {
+            hudSig = "";
+          } catch (e) {}
+        }
+        return r;
+      };
+    }
     if (typeof enterLive === "function") {
       orig.enterLive = enterLive;
       enterLive = function () {
