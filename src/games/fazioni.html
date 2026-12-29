@@ -88,10 +88,18 @@ h3{font-size:15px;margin:12px 0 6px;color:var(--soft);font-weight:600}
 .how{margin:8px 0;padding-left:20px}.how li{margin:5px 0}
 .title{display:flex;align-items:center;gap:10px}.title img{width:56px;height:56px}
 .ok{color:var(--g)}.bad{color:#c4361f}
-@media (max-width:560px){#fab{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#fab .spacer{display:none}
- #fab .fbtn:not(.s){flex-direction:column;justify-content:center;gap:1px;height:58px!important;padding:2px 0!important;font-size:12px!important;border-radius:16px;min-width:0;white-space:nowrap}
+@media (max-width:560px){
+ #hud{flex-wrap:nowrap;gap:5px;padding-right:52px}#hud .pill{height:32px;border-width:2px;padding:2px 8px 2px 3px;box-shadow:0 2px 0 rgba(60,35,10,.3);font-size:13px;white-space:nowrap;flex:none}
+ #hud .coin{width:24px!important;height:24px!important;font-size:9px}#money{font-size:14px!important}#hud .lvbadge{width:26px;height:26px;font-size:14px}#hud .xp{width:34px!important;height:9px}
+ #hud .clock{flex-direction:row;align-items:baseline;gap:4px;padding:2px 9px}#hud .clock b{font-size:15px}#hud .clock small{font-size:11px}
+ #stars span:not(:first-child){display:none}#bIn,#bOut{display:none!important}#hud .xp{width:28px!important}#stars{font-size:13px;white-space:nowrap}
+ #hud .ibtn{position:fixed;right:calc(8px + env(safe-area-inset-right));width:36px;height:36px;font-size:13px;border-width:2px}
+ #bPause{top:calc(6px + min(env(safe-area-inset-top),44px))}#bSpeed{top:calc(48px + min(env(safe-area-inset-top),44px))}#bSound{top:calc(90px + min(env(safe-area-inset-top),44px))}#bDev{top:calc(132px + min(env(safe-area-inset-top),44px))}
+ #toasts{top:calc(50px + min(env(safe-area-inset-top),44px))}
+ #fab{display:grid;grid-template-columns:repeat(4,64px);justify-content:end;gap:6px}#fab .spacer{display:none}
+ #fab .fbtn:not(.s){flex-direction:column;justify-content:center;gap:0;width:64px;height:60px!important;padding:2px 0!important;font-size:10px!important;border-radius:14px;min-width:0;white-space:nowrap;letter-spacing:-.2px}
  #fab .fbtn:not(.s) img,#fab .fbtn:not(.s) svg{width:26px!important;height:26px!important}#fab .fbtn.r .ldot{width:12px;height:12px;margin:7px 0}
- #fab .zoom{position:fixed;right:calc(8px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));gap:6px}#fab .zoom .fbtn.s{width:40px;height:40px;font-size:18px;border-radius:14px}
+ #fab .zoom{position:fixed;left:calc(8px + env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom));gap:6px}#fab .zoom .fbtn.s{width:40px;height:40px;font-size:18px;border-radius:14px}
  body.build #fab,body.live #fab .zoom{display:none}}
 @media (max-width:560px){.xp{width:46px}#money{font-size:16px}.pill{height:38px}.fbtn{height:48px;font-size:15px;padding:0 12px 0 6px}.fbtn img{width:30px;height:30px}}
 #juca{position:fixed;left:calc(6px + env(safe-area-inset-left));bottom:calc(70px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:2px;z-index:6;pointer-events:none;right:calc(70px + env(safe-area-inset-right))}
@@ -1209,7 +1217,7 @@ function stars(){const f=famaEff();let h='';for(let i=1;i<=5;i++)h+=`<span class
 let hudSig='';
 function hud(){if(LIVE){liveHud();return;}const sig=[Math.round(S.money),S.lvl,Math.round(S.xp),Math.floor(S.t),Math.round(famaEff()*4),S.day,paused,S.speed,S.sound].join('|');if(sig===hudSig)return;hudSig=sig;
  $('money').textContent=brl(S.money);$('lvl').textContent=S.lvl;$('xpbar').style.width=(100*S.xp/xpNeed(S.lvl)).toFixed(1)+'%';
- const cl=closeAt(S.wd);$('clock').textContent=hhmm(Math.min(S.t,cl));$('day').textContent=`${WD[S.wd]} · dia ${S.day}${S.t>=cl?' · fechando':''}`;
+ const cl=closeAt(S.wd);$('clock').textContent=hhmm(Math.min(S.t,cl));$('day').textContent=innerWidth<560?`${WD[S.wd].slice(0,3)} · ${S.t>=cl?'fechando':'dia '+S.day}`:`${WD[S.wd]} · dia ${S.day}${S.t>=cl?' · fechando':''}`;
  $('stars').innerHTML=stars()+` <b style="font-size:.85em">${popul()}</b>`;$('bPause').textContent=paused?'▶':'II';$('bSpeed').hidden=false;$('bSpeed').textContent=(S.speed===3?3:S.speed===2?2:1)+'x';$('bSound').style.opacity=S.sound?1:.45;
  const pend=S.enc.filter(e=>e.st==='wait').length;const b=$('encBadge');b.hidden=!pend;b.textContent=pend;}
 function hint(){if(LIVE)return;
@@ -1353,7 +1361,8 @@ function fitCam(){const vw=cv.clientWidth,bb=$('buildBar'),pb=BUILD&&bb&&!bb.hid
  // no celular, sem encolher demais: fica de perto no setor que abriu por último (dá para arrastar e afastar)
  if(LIVE&&zf<.62&&vw<700){zf=.62;[cx,cy]=P(14,30,30);}
  else if(zf<.66&&vw<700){zf=.66;const os=OBJS.filter(o=>o.sec===Math.min(S.lvl,9));if(os.length){let ax=0,ay=0;for(const o of os){ax+=o.x+o.w/2;ay+=o.y+o.h/2;}[cx,cy]=P(ax/os.length,ay/os.length,30);}}
- cam.z=zf;cam.x=vw/2-cx*zf;cam.y=(vh+20)/2-cy*zf;}
+ const ph=S&&isCar()&&vw<700&&!LIVE;if(ph)zf=clamp(zf*1.15,.45,1.6);
+ cam.z=zf;cam.x=vw/2-cx*zf;cam.y=(ph?vh*.42:(vh+20)/2)-cy*zf;}
 function zoomAt(sx,sy,nz){nz=clamp(nz,.3,1.8);const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;cam.z=nz;cam.x=sx-wx*nz;cam.y=sy-wy*nz;}
 const ptr=new Map();let drag=null,pinch=null;
 cv.addEventListener('pointerdown',e=>{if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(_){}}cv.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
