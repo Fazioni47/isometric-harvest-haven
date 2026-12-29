@@ -684,10 +684,12 @@ function drawSeg(c,s,t){
   const um=P(x+.5,y+.5,ht+34);c.strokeStyle='#5b4a3a';c.lineWidth=2;c.beginPath();c.moveTo(q[0],q[1]);c.lineTo(um[0],um[1]);c.stroke();c.beginPath();c.moveTo(um[0]-24,um[1]+10);c.quadraticCurveTo(um[0],um[1]-8,um[0]+24,um[1]+10);c.closePath();c.fillStyle=o.id[1]==='f'?'#f28a1a':'#1d8a3a';c.fill();break;}
  case 'frutas':{box3(c,x+.08,y+.08,.84,.84,ht-5,ht,'#9a6a3c');for(const u of [.12,.88])for(const v of [.12,.88]){const a=P(x+u,y+v,0),b=P(x+u,y+v,ht-5);c.strokeStyle='#6e4826';c.lineWidth=3;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
   for(const [u,v,col,r] of [[.32,.35,'#f6a623',6],[.5,.3,'#f6a623',6],[.42,.48,'#f7c948',6],[.62,.62,'#2f7d32',12],[.3,.66,'#3f9a2a',11]]){const q=P(x+u,y+v,ht+r*.6);c.beginPath();c.ellipse(q[0],q[1],r*1.25,r,0,0,7);c.fillStyle=col;c.fill();c.strokeStyle='rgba(0,0,0,.2)';c.stroke();if(r>8){c.strokeStyle='#a8d672';c.lineWidth=1.5;c.beginPath();c.ellipse(q[0],q[1],r*.8,r*.6,0,0,7);c.stroke();}}break;}
- case 'shelf':{const ax=o.h>o.w?'x':'y',span=Math.max(o.w,o.h);box3(c,x,y,1,1,0,ht,o.mint?'#9fd8c6':'#2c2f33');poly(c,[P(x,y,ht),P(x+1,y,ht),P(x+1,y+1,ht),P(x,y+1,ht)],o.mint?'#bfe8da':'#3a3e43');
-  const sh=SHELF[o.sh],f=S.sh[o.sh]/sh.max;const per=12,fill=clamp(Math.round(f*span*per)-s.i*per,0,per);
-  for(let r=0;r<3;r++)faceRect(c,x,y,0,1,4+r*14,6+r*14,o.mint?'#6fbfa7':'#55595e',ax);
-  for(let k=0;k<fill;k++){const r=k%3,cI=Math.floor(k/3);faceRect(c,x,y,.06+cI*.235,.24+cI*.235,6+r*14,16+r*14,sh.col[(k+cI)%3],ax);}
+ case 'shelf':{ // gôndola reta e contínua: preta com bordas verde-menta, 6 prateleiras (foto da loja, 29/12)
+  const ax=o.h>o.w?'x':'y',span=Math.max(o.w,o.h);box3(c,x,y,1,1,0,ht,'#1f2124');poly(c,[P(x,y,ht),P(x+1,y,ht),P(x+1,y+1,ht),P(x,y+1,ht)],'#2a2d31');
+  const sh=SHELF[o.sh],f=S.sh[o.sh]/sh.max,lv=6,gap=(ht-6)/lv;
+  for(let r=0;r<lv;r++){const z=3+r*gap;faceRect(c,x,y,0,1,z,z+1.6,'#7fd6b8',ax);
+   for(let q=0;q<5;q++){if(((r*5+q)/(lv*5))>=f)continue;const u=.05+q*.19;faceRect(c,x,y,u,u+.15,z+1.6,z+1.6+gap*.7,sh.col[(q+r+x+y)%sh.col.length],ax);}}
+  faceRect(c,x,y,0,1,ht-3,ht,'#7fd6b8',ax);
   if(s.i===0){if(ax==='y'){const p=P(x+.05,y+1,ht+2),q=P(x+o.w-.05,y+1,ht+2),q2=P(x+o.w-.05,y+1,ht+14),p2=P(x+.05,y+1,ht+14);poly(c,[p,q,q2,p2],'#f28a1a');}
    else{const p=P(x+1,y+.05,ht+2),q=P(x+1,y+o.h-.05,ht+2),q2=P(x+1,y+o.h-.05,ht+14),p2=P(x+1,y+.05,ht+14);poly(c,[p,q,q2,p2],'#f28a1a');}}
   break;}
@@ -765,6 +767,7 @@ function sprSeg(c,s,t){if(!sprReady)return false;const o=s.o,x=s.x,y=s.y;
  if(o.k==='rack')return !!sprite(c,'prat_carne',x,y,46,o.h>o.w,false);
  const SHK={mercearia:'g_merc',leite:'g_merc',racao:'g_merc',limpeza:'g_limp',higiene:'g_hig',biscoitos:'g_bisc',doces:'g_bisc'};
  const fillEmpty=per=>{const sh=SHELF[o.sh],span=Math.max(o.w,o.h),f=S.sh[o.sh]/sh.max;return Math.round(f*span*per)-s.i*per<=0;};
+ if(o.k==='shelf')return false; // gôndolas desenhadas como uma peça só
  if(o.k==='shelf'&&SHK[o.sh])return !!sprite(c,SHK[o.sh],x,y,54,o.h>o.w,fillEmpty(12));
  if(o.k==='gfridge'&&o.wi)return false;
  if(o.k==='gfridge'){const k=o.sh==='congelados'?'freezer':o.sh==='cerveja'?'gel_cerv':'gel_refri';return !!sprite(c,k,x,y,k==='freezer'?60:44,o.h>o.w,fillEmpty(8));}
