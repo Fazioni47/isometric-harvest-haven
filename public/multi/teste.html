@@ -6,16 +6,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Teste: dois jogadores</title>
 <!-- Página de teste das salas (29/12/2026): dono à esquerda, convidado à direita, no mesmo
-     navegador. ?sala=CODIGO faz o lado direito entrar na sala que o lado esquerdo criou. -->
+     navegador. Crie a sala no lado esquerdo e troque o endereço para #CODIGO: o lado direito entra. -->
 <style>html,body{margin:0;height:100%;font-family:system-ui,sans-serif}body{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#333}
 iframe{width:100%;height:100%;border:0;background:#79b84a}</style>
 </head>
 <body>
 <iframe id="a" title="Dono"></iframe><iframe id="b" title="Convidado"></iframe>
 <script>
-const sala=new URLSearchParams(location.search).get('sala');
 document.getElementById('a').src='/fazioni';
-if(sala)document.getElementById('b').src='/fazioni?sala='+encodeURIComponent(sala);
+const entra=()=>{const c=location.hash.slice(1);if(c)document.getElementById('b').src='/fazioni?sala='+encodeURIComponent(c);};
+addEventListener('hashchange',entra);entra();
 </script>
 </body>
 </html>
