@@ -17,7 +17,7 @@ export function siteForHost(host: string | null | undefined): Site {
 
 /** Endereços de cada jogo: no endereço de um jogo, os do outro voltam para a tela de entrada. */
 const SITIO_PATHS = ["/sitio", "/sitio-beta", "/beta"];
-const FAZIONI_PATHS = ["/fazioni", "/jogos/fazioni", "/assados", "/kart", "/maquetes"];
+const FAZIONI_PATHS = ["/fazioni", "/jogos/fazioni", "/assados", "/kart", "/maquetes", "/montar"];
 
 /** Maquetes 3D prontas (páginas em public/maquetes), em jogo.fazioni.app/maquetes. */
 export const MAQUETES_HOME = "/maquetes/index.html";

@@ -15,6 +15,7 @@ import { Route as BetaRouteImport } from './routes/beta'
 import { Route as FazioniRouteImport } from './routes/fazioni'
 import { Route as KartRouteImport } from './routes/kart'
 import { Route as ManifestDotwebmanifestRouteImport } from './routes/manifest[.]webmanifest'
+import { Route as MontarRouteImport } from './routes/montar'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SitioRouteImport } from './routes/sitio'
@@ -50,6 +51,11 @@ const KartRoute = KartRouteImport.update({
 const ManifestDotwebmanifestRoute = ManifestDotwebmanifestRouteImport.update({
   id: '/manifest.webmanifest',
   path: '/manifest.webmanifest',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MontarRoute = MontarRouteImport.update({
+  id: '/montar',
+  path: '/montar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PainelRoute = PainelRouteImport.update({
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/fazioni': typeof FazioniRoute
   '/kart': typeof KartRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/montar': typeof MontarRoute
   '/painel': typeof PainelRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sitio': typeof SitioRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/fazioni': typeof FazioniRoute
   '/kart': typeof KartRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/montar': typeof MontarRoute
   '/painel': typeof PainelRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sitio': typeof SitioRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/fazioni': typeof FazioniRoute
   '/kart': typeof KartRoute
   '/manifest.webmanifest': typeof ManifestDotwebmanifestRoute
+  '/montar': typeof MontarRoute
   '/painel': typeof PainelRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/sitio': typeof SitioRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/fazioni'
     | '/kart'
     | '/manifest.webmanifest'
+    | '/montar'
     | '/painel'
     | '/sitemap.xml'
     | '/sitio'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/fazioni'
     | '/kart'
     | '/manifest.webmanifest'
+    | '/montar'
     | '/painel'
     | '/sitemap.xml'
     | '/sitio'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/fazioni'
     | '/kart'
     | '/manifest.webmanifest'
+    | '/montar'
     | '/painel'
     | '/sitemap.xml'
     | '/sitio'
@@ -178,6 +190,7 @@ export interface RootRouteChildren {
   FazioniRoute: typeof FazioniRoute
   KartRoute: typeof KartRoute
   ManifestDotwebmanifestRoute: typeof ManifestDotwebmanifestRoute
+  MontarRoute: typeof MontarRoute
   PainelRoute: typeof PainelRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SitioRoute: typeof SitioRoute
@@ -228,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/manifest.webmanifest'
       fullPath: '/manifest.webmanifest'
       preLoaderRoute: typeof ManifestDotwebmanifestRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/montar': {
+      id: '/montar'
+      path: '/montar'
+      fullPath: '/montar'
+      preLoaderRoute: typeof MontarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/painel': {
@@ -282,6 +302,7 @@ const rootRouteChildren: RootRouteChildren = {
   FazioniRoute: FazioniRoute,
   KartRoute: KartRoute,
   ManifestDotwebmanifestRoute: ManifestDotwebmanifestRoute,
+  MontarRoute: MontarRoute,
   PainelRoute: PainelRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SitioRoute: SitioRoute,

@@ -5,11 +5,11 @@ import { createFileRoute } from "@tanstack/react-router";
 // like the standalone file, inside the /fazioni page (which handles the account save).
 // To update it, replace src/games/fazioni.html.
 import fazioniHtml from "../games/fazioni.html?raw";
-import { prepareFazioniHtml } from "@/lib/fazioni";
+import { cloudScript, prepareFazioniHtml } from "@/lib/fazioni";
 import { currentHost } from "@/lib/host";
 import { pathAllowed, siteForHost } from "@/lib/site";
 
-const page = prepareFazioniHtml(fazioniHtml);
+const page = prepareFazioniHtml(fazioniHtml, cloudScript());
 
 export const Route = createFileRoute("/jogos/fazioni")({
   staticData: { sitemap: false },
