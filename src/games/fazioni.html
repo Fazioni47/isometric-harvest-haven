@@ -216,12 +216,12 @@ const ITEMS={
  presunto:{n:'Presunto fatiado',p:12,c:'frios'},queijo:{n:'Queijo fatiado',p:15,c:'frios'}
 };
 // ================= economia (29/12, guia estilo Café Mania que o Guilherme mandou)
-// Tempo em minutos de verdade. Lucro por lote segue 14·t^0,65: quem joga ativo ganha mais por hora com
+// Tempo em minutos do relógio do jogo (1 segundo = 1 minuto na velocidade normal). Lucro por lote segue 14·t^0,65: quem joga ativo ganha mais por hora com
 // receitas curtas; receitas longas rendem lotes grandes com menos cliques. O lote custa 40% do que vende
 // (lucro de 150% sobre o custo). Se não tirar a tempo, estraga no mesmo tempo do preparo (frios e cortes não).
-const RT={linguica_a:5,pao:5,coxinha:10,coxinha_c:15,presunto:15,queijo:15,arroz:30,bolo:30,cuca:30,linguica:30,
- frango:60,marmita:60,alcatra:60,frango_r:120,maminha:120,carne:120,picanha:120,costela:240,pernil:240,
- farofa:480,maionese:480,salpicao:480,leitao:480};
+const RT={linguica_a:20,pao:30,coxinha:15,coxinha_c:20,presunto:10,queijo:10,arroz:30,bolo:60,cuca:50,linguica:20,
+ frango:90,marmita:45,alcatra:25,frango_r:100,maminha:90,carne:150,picanha:30,costela:240,pernil:180,
+ farofa:60,maionese:120,salpicao:120,leitao:360};
 const RNOB={linguica:1,alcatra:1,picanha:1,presunto:1,queijo:1};
 const fmtT=m=>m<60?m+' min':m%60?Math.floor(m/60)+' h '+(m%60)+' min':(m/60)+' h';
 const STN={
@@ -995,7 +995,7 @@ function updCaixas(dt){
 }
 function payUp(c,k){
  const total=c.cart.reduce((a,b)=>a+b,0),tip=c.miss===0?Math.round(total*.05*famaEff()/3):0;
- S.money+=total+tip;S.today.sales+=total+tip;gainXp(total/5);
+ S.money+=total+tip;S.today.sales+=total+tip;gainXp(total/15);
  const p=k.pay;addFx(p[0]+.5,p[1]+.5,'+'+brl(total+tip),null,'#1d8a3a');sfx('coin');
  c.goal=null;c.cx=null;c.state='idle';
 }
@@ -1026,7 +1026,7 @@ function cook(st,ri_){const r=STN[st].rec[ri_],sl=S.st[st],n=slotsOf(st);if(S.lv
 function collect(st){const sl=S.st[st];let got=0,lost=0;for(let k=0;k<sl.length;k++){const s=sl[k];if(!s)continue;const r=STN[st].rec[s.r];
   if(s.burned){sl[k]=null;lost++;continue;}if(s.el>=r.t){const y=LIVE?r.y:mYield(r);
    if(!LIVE&&S.stock[r.i]+y>capOf(r)){toast(`O balcão já está cheio de ${ITEMS[r.i].n.toLowerCase()}. Venda antes de tirar mais, e fique de olho para não estragar.`,'bad',r.i);continue;}
-   S.stock[r.i]+=y;gainXp(Math.max(2,Math.round(r.t*.3)));got++;toast(`+${y} ${ITEMS[r.i].n} ${CTR[ITEMS[r.i].c].no}`,'good',r.i);sl[k]=null;
+   S.stock[r.i]+=y;gainXp(Math.max(2,Math.round(r.t*.1)));got++;toast(`+${y} ${ITEMS[r.i].n} ${CTR[ITEMS[r.i].c].no}`,'good',r.i);sl[k]=null;
    if(!LIVE){S.mast=S.mast||{};const b4=mStars(r.i);S.mast[r.i]=(S.mast[r.i]||0)+1;if(mStars(r.i)>b4)toast(`${ITEMS[r.i].n}: ${'★'.repeat(mStars(r.i))} maestria! O lote rende mais.`,'good',r.i);}}}
  if(got)sfx('ding');if(lost)toast('Você jogou fora o que queimou.','bad');return got+lost;}
 const slotState=(st,s)=>{if(!s)return 'empty';if(s.burned)return 'burn';const r=STN[st].rec[s.r];if(s.el<r.t)return 'cook';if(r.b&&s.el>=r.t+r.b*.6)return 'warn';return 'ready';};
@@ -1065,7 +1065,7 @@ function jucaNext(){if(!JQ.length){jucaOn=false;jucaEl.hidden=true;return;}const
 function jucaClose(){JQ=[];jucaOn=false;jucaEl.hidden=true;}
 function jucaStart(isNew){if(S.flags.juca!=null)return;S.flags.juca=S.lvl;
  if(S.lvl<=1&&isCar()){S.flags.jt=1;jucaSay(JUCA_OI,'Vamos começar com uma lojinha. Toque em Construir e coloque um caixa, uma gôndola e uma geladeira.','Conforme a loja cresce, você compra mais espaço: o assadão, o salão, o açougue e por aí vai.');}
- else if(S.lvl<=1){S.flags.jt=1;jucaSay(JUCA_OI,'A gente começa pelo assadão. Linguiça na churrasqueira fica pronta em 5 minutos; o frango leva 1 hora nas máquinas e continua assando mesmo com o jogo fechado.','Só não demore para tirar: passou do tempo de novo, estraga. E o dinheiro só entra quando o cliente compra.');}
+ else if(S.lvl<=1){S.flags.jt=1;jucaSay(JUCA_OI,'A gente começa pelo assadão. Linguiça na churrasqueira fica pronta em 20 minutos do relógio do jogo; o frango leva 1 hora e meia nas máquinas.','Só não demore para tirar: passou do tempo de novo, estraga. E o dinheiro só entra quando o cliente compra.');}
  else jucaSay(JUCA_OI,'Daqui pra frente, toda vez que abrir um setor novo eu venho te mostrar.');}
 function jucaLevel(){for(let l=(S.flags.juca||1)+1;l<=S.lvl;l++)if(JUCA_SEC[l])jucaSay(JUCA_SEC[l]);S.flags.juca=S.lvl;}
 function jucaTick(dt){if(LIVE)return;
@@ -1087,19 +1087,13 @@ function endDay(){
  S.ended=1;paused=true;S.money-=wages+bills;
  openModal('dia',{left,wages,bills,today:{...S.today}});
 }
-// clientes por minuto de verdade: sobe com a popularidade e o nível; menos de madrugada, mais no almoço
-function spawnRate(){const h=Math.floor(S.t/60);const hf=[.25,.2,.2,.2,.25,.35,.6,.9,.9,.8,.9,1.4,1.6,1.1,.8,.8,.9,1.2,1.2,1,.8,.6,.45,.3][h]||.5;
- return (2+popul()/25)*hf*(S.wd===0?1.2:S.wd===6?1.1:1)*(1+.05*(S.lvl-1));}
-// virou o dia de verdade: contas do dia anterior e um resumo, sem fechar a loja nem jogar estoque fora
-function newRealDay(){const wages=UPG.reduce((a,u)=>a+(S.upg[u.id]&&u.wage?u.wage:0),0),bills=60+S.lvl*10;S.money-=wages+bills;
- const today={...S.today};S.day++;S.today=newToday();S.senhaN=0;SENHA_AT=0;genEnc();
- if(today.custs||today.sales)openModal('dia',{left:[],wages,bills,today});}
-// enquanto o jogo esteve fechado, parte da clientela comprou o que estava exposto
-function offlineSales(min){min=Math.min(min,12*60);if(min<5)return;let n=Math.round(min*(2+popul()/25)*.25),sold=0,val=0;
- const keys=Object.keys(ITEMS).filter(k=>S.stock[k]>0&&ctrOpen(ITEMS[k].c));
- while(n-->0&&keys.length){const i=Math.floor(Math.random()*keys.length),k=keys[i];S.stock[k]--;sold++;val+=ITEMS[k].p;if(S.stock[k]<=0)keys.splice(i,1);}
- if(sold){S.money+=val;S.today.sales+=val;gainXp(val/8);setTimeout(()=>toast(`Enquanto você esteve fora: ${sold} vendas, ${brl(val)}.`,'good'),1200);}}
-function startNextDay(){S.ended=0;paused=false;save();}
+// clientes por hora do jogo: picos no almoço e no fim da tarde; sobe com a popularidade e o nível
+function spawnRate(){const h=Math.floor(S.t/60);const base=[0,0,0,0,0,0,4,6,5,4,5,9,10,6,4,4,5,7,7,5,3,0,0,0][h]||0;
+ return base*(S.wd===0?1.35:S.wd===6?1.15:1)*(.6+.2*famaEff())*(1+.05*(S.lvl-1));}
+// rotina pelo relógio: mercadoria chega às 7h e às 14h (reposição mais barata por 1 hora)
+function clockEvents(){const h=Math.floor(S.t/60);S.ev=S.ev||{};for(const eh of [7,14]){const k=S.day+':'+eh;if(h===eh&&!S.ev[k]){S.ev={[k]:1};S.chegou=S.t+60;toast('Chegou mercadoria! Repor as gôndolas sai 30% mais barato na próxima hora.','good');sfx('ding');}}}
+function startNextDay(){S.day++;S.wd=(S.wd+1)%7;S.t=360;S.ended=0;S.today=newToday();S.senhaN=0;SENHA_AT=0;S.chegou=0;custs=[];FILA=[];for(const k of CAIXAS)k.c=null;for(const ck in SERV)SERV[ck]=[];genEnc();staff=fixedStaff();paused=false;save();
+ toast(`${WD[S.wd]}: a loja abriu às 06:00.`,'good');}
 
 // ================= efeitos
 function addFx(x,y,text,ic,col){fx.push({x,y,text,ic,col:col||'#1d8a3a',t:0});}
@@ -1197,14 +1191,14 @@ function stars(){const f=famaEff();let h='';for(let i=1;i<=5;i++)h+=`<span class
 let hudSig='';
 function hud(){if(LIVE){liveHud();return;}const sig=[Math.round(S.money),S.lvl,Math.round(S.xp),Math.floor(S.t),Math.round(famaEff()*4),S.day,paused,S.speed,S.sound].join('|');if(sig===hudSig)return;hudSig=sig;
  $('money').textContent=brl(S.money);$('lvl').textContent=S.lvl;$('xpbar').style.width=(100*S.xp/xpNeed(S.lvl)).toFixed(1)+'%';
- $('clock').textContent=hhmm(S.t);$('day').textContent=`${WD[S.wd]} · dia ${S.day}`;
- $('stars').innerHTML=stars()+` <b style="font-size:.85em">${popul()}</b>`;$('bPause').textContent=paused?'▶':'II';$('bSpeed').hidden=true;$('bSound').style.opacity=S.sound?1:.45;
+ const cl=closeAt(S.wd);$('clock').textContent=hhmm(Math.min(S.t,cl));$('day').textContent=`${WD[S.wd]} · dia ${S.day}${S.t>=cl?' · fechando':''}`;
+ $('stars').innerHTML=stars()+` <b style="font-size:.85em">${popul()}</b>`;$('bPause').textContent=paused?'▶':'II';$('bSpeed').hidden=false;$('bSpeed').textContent=(S.speed===3?3:S.speed===2?2:1)+'x';$('bSound').style.opacity=S.sound?1:.45;
  const pend=S.enc.filter(e=>e.st==='wait').length;const b=$('encBadge');b.hidden=!pend;b.textContent=pend;}
 function hint(){if(LIVE)return;
  let m='';const gr=S.st.grill;
  if(isCar()&&!cxOpen(0))m='Toque em Construir e coloque um caixa, uma gôndola e uma geladeira.';
  else if(isCar()&&S.lvl<2)m='Venda na lojinha para subir de nível e comprar o espaço do assadão.';
- else if(!S.flags.cooked)m='Comece pela churrasqueira: linguiça assada fica pronta em 5 minutos. O frango leva 1 hora nas máquinas.';
+ else if(!S.flags.cooked)m='Comece pela churrasqueira: linguiça assada fica pronta em 20 minutos do relógio. O frango leva 1h30 nas máquinas.';
  else{for(const st in STN){if(!stOpen(st))continue;const r=S.st[st].map(s=>slotState(st,s));if(r.includes('warn')){m=`Corra! Tem coisa passando do ponto ${STN[st].em}.`;break;}if(r.includes('ready')&&!m)m=`Pronto ${STN[st].em}: toque para levar ao balcão.`;}
   if(!m){const sh=Object.keys(SHELF).find(k=>shOpen(k)&&S.sh[k]/SHELF[k].max<.3&&!pendingR[k]);if(sh)m=`${SHELF[sh].n} está acabando. Toque no sinal para repor.`;}
   if(!m&&S.wc>=1&&!S.wcCl)m='Os sanitários precisam de limpeza. Toque no aviso vermelho, perto do depósito.';
@@ -1252,7 +1246,7 @@ shBody.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b
  else if(a==='gost'){openSheet('st',b.dataset.st);return;}else if(a==='openshop'){closeSheet();openModal('loja');return;}
  shSig='';renderSheet();});
 $('shClose').onclick=closeSheet;
-function restock(id,quiet){if(pendingR[id])return;const s=SHELF[id],cost=Math.round((s.max-S.sh[id])*s.p*.5);if(cost<=0)return;if(S.money<cost){if(!quiet)toast('Dinheiro insuficiente para repor.','bad');return;}
+function restock(id,quiet){if(pendingR[id])return;const s=SHELF[id],cost=Math.round((s.max-S.sh[id])*s.p*.5*(!LIVE&&S.chegou&&S.t<S.chegou?.7:1));if(cost<=0)return;if(S.money<cost){if(!quiet)toast('Dinheiro insuficiente para repor.','bad');return;}
  S.money-=cost;pendingR[id]=1;restockQ.push(id);sfx('pop');}
 
 // ----- janelas
@@ -1283,9 +1277,9 @@ function renderModal(){if(!MD)return;const {kind,data}=MD;let h='';
   <button class="btn big" data-act="close">Jogar</button><button class="btn big o" data-act="reset" style="margin-top:8px">Começar do zero</button>`;}
  else if(kind==='lvl'){h=`<div class="title"><img src="${ICON.star}" alt=""><h2>Nível ${S.lvl}!</h2></div>`+(data.news.length?`<p>Liberou agora:</p><ul class="how">${data.news.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`:'<p>A loja está crescendo.</p>')+`<button class="btn big" data-act="close">Continuar</button>`;}
  else if(kind==='dia'){const d=data.today;const lucro=d.sales-data.wages-data.bills;
-  h=`<h2>Resumo de ontem</h2><p>Virou o dia. Veja como foi.</p><div class="sum"><span>Vendas</span><b>${brl(d.sales)}</b><span>Clientes</span><b>${d.custs}</b><span>Saíram satisfeitos</span><b class="ok">${d.happy}</b><span>Saíram sem algo</span><b class="bad">${d.sad}</b><span>Encomendas entregues</span><b>${d.enc}</b><span>Salários extras</span><b>−${brl(data.wages)}</b><span>Luz, gás e contas</span><b>−${brl(data.bills)}</b><span class="tot">Resultado do dia</span><b class="tot ${lucro>=0?'ok':'bad'}">${brl(lucro)}</b></div>`;
-  if(data.left.length)h+=`<p class="note">Sobrou e foi para doação: ${data.left.map(x=>x.q+' '+ITEMS[x.i].n.toLowerCase()).join(', ')}.</p>`;
-  h+=`<p class="note">O estoque e o que está no forno continuam. Fique de olho no que pode estragar.</p><button class="btn big" data-act="next">Continuar</button>`;}
+  h=`<h2>Fim do dia ${S.day}</h2><p>${WD[S.wd]}, a loja fechou.</p><div class="sum"><span>Vendas</span><b>${brl(d.sales)}</b><span>Clientes</span><b>${d.custs}</b><span>Saíram satisfeitos</span><b class="ok">${d.happy}</b><span>Saíram sem algo</span><b class="bad">${d.sad}</b><span>Encomendas entregues</span><b>${d.enc}</b><span>Salários extras</span><b>−${brl(data.wages)}</b><span>Luz, gás e contas</span><b>−${brl(data.bills)}</b><span class="tot">Resultado do dia</span><b class="tot ${lucro>=0?'ok':'bad'}">${brl(lucro)}</b></div>`;
+  if(false)h+=`<p class="note">Sobrou e foi para doação: ${data.left.map(x=>x.q+' '+ITEMS[x.i].n.toLowerCase()).join(', ')}.</p>`;
+  h+=`<p class="note">O estoque e o que está no forno continuam para amanhã.</p><button class="btn big" data-act="next">Abrir ${WD[(S.wd+1)%7].toLowerCase()}</button>`;}
  else if(kind==='dev'){h=`<h2>Modo teste</h2><p class="note">Este jogo de teste fica separado: nada aqui mexe no seu progresso de verdade nem aparece no painel dos jogadores.</p>
   <h3>Ir para o nível</h3><div class="devgrid">${[1,2,3,4,5,6,7,8,9].map(l=>`<button class="btn ${l===S.lvl?'o':''}" data-act="devlv" data-l="${l}">${l}</button>`).join('')}</div>
   <button class="btn big o" data-act="devall">Liberar tudo: nível 9, melhorias e decoração</button>
@@ -1515,7 +1509,7 @@ let LOTARM=null,LOTT=0;
 function buyLot(id){const l=LOTS.find(q=>q.id===id);if(!l||!isCar()||S.car.lots[id])return;if(S.lvl<l.l){toast(`${l.n} libera no nível ${l.l}.`,'');return;}
  if(LOTARM!==id||performance.now()-LOTT>4000){LOTARM=id;LOTT=performance.now();toast(`${l.n} por ${brl(l.p)}. Toque de novo para comprar.`,'');return;}
  if(S.money<l.p){toast('Dinheiro insuficiente.','bad');return;}LOTARM=null;S.money-=l.p;S.car.lots[id]=1;applyBuild();staff=fixedStaff();sfx('lvl');toast(`${l.n}: o espaço agora é seu!`,'good');hudSig='';save();renderBuild();}
-function toggleBuild(on){BUILD=on;BSEL=null;BPICK=null;BMOVE=false;document.body.classList.toggle('build',on);closeSheet();renderBuild();hudSig='';}
+function toggleBuild(on){if(on&&!BUILD){S.bPrev=paused;paused=true;}else if(!on&&BUILD){paused=!!S.bPrev;}BUILD=on;BSEL=null;BPICK=null;BMOVE=false;document.body.classList.toggle('build',on);closeSheet();renderBuild();hudSig='';}
 $('bBuild').onclick=()=>{sfx('pop');toggleBuild(true);};
 addEventListener('storage',e=>{if(e.key===LAYKEY){applyBuild();staff=LIVE?staff:fixedStaff();}});
 
@@ -1525,12 +1519,13 @@ window.addEventListener('resize',resize);
 let last=performance.now(),saveT=0,uiT=0,encSig='';
 function step(dtReal){
  if(LIVE){if(!paused)liveStep(dtReal);return;}
- // relógio de verdade (São Paulo): a produção anda mesmo com o jogo pausado ou fechado
- const nowMs=Date.now(),dm=clamp((nowMs-(S.lastReal||nowMs))/60000,0,60*24*3);S.lastReal=nowMs;if(dm>0)stationTick(dm);
- const n=spNow();S.t=n.m;S.wd=n.wd;if(S.dkey!==n.date){const old=S.dkey;S.dkey=n.date;if(old)newRealDay();}
- if(paused||S.ended)return;const dt=Math.min(dtReal,.1),dg=dt*2;
- {const rate=spawnRate();S.spawn=(S.spawn||0)+rate*dt/60;while(S.spawn>=1){S.spawn--;spawnCust();}}
- wcTick(dm*8);updServe(dt);for(const c of custs)updCust(c,dt,dg);updCaixas(dt);updStaff(dt);encTick();
+ // relógio do jogo, como no The Sims: 1 segundo = 1 minuto (1x), 3 minutos (2x) ou 10 minutos (3x); pausado, nada anda
+ if(paused||S.ended)return;const sp=S.speed===3?3:S.speed===2?2:1,dt=Math.min(dtReal,.1)*sp,dg=Math.min(dtReal,.1)*[0,1,3,10][sp];
+ S.t+=dg;stationTick(dg);const close=closeAt(S.wd);
+ if(S.t<close){const rate=spawnRate();S.spawn=(S.spawn||0)+rate*dg/60;while(S.spawn>=1){S.spawn--;spawnCust();}clockEvents();}
+ else if(!custs.length||S.t>close+60){if(S.t>close+60)custs=[];endDay();return;}
+ else if(S.t>close+40){for(const c of custs)if(c.state==='ctr'||c.state==='walk'){c.steps=c.steps.filter(s=>s.t==='pay'||s.t==='exit');c.state='idle';}}
+ wcTick(dg);updServe(dt);for(const c of custs)updCust(c,dt,dg);updCaixas(dt);updStaff(dt);encTick();
  custs=custs.filter(c=>!c.dead);for(const s of staff)if(s.role!=='repo')s.ph+=dt;
  for(const f of fx)f.t+=dtReal;fx=fx.filter(f=>f.t<1.6);
 }
@@ -1547,9 +1542,8 @@ function load(d){
 function start(d){
  makeIcons();$('icLoja').src=ICON.cart;$('icEnc').src=ICON.enc;loadSprites(()=>{applySpriteIcons();buildStatic();});
  const s=load(d);const isNew=!s;S=s||fresh();if(!S.today)S.today=newToday();if(S.ended){S.ended=0;startNextDay();}
- if(!S.evo){S.evo=1;S.lastReal=Date.now();S.mast={};for(const st in STN)S.st[st]=S.st[st]||[];} // jogo antigo passa para o relógio de verdade
- {const n=spNow();S.t=n.m;S.wd=n.wd;if(!S.dkey)S.dkey=n.date;}
- if(S.lastReal){const off=(Date.now()-S.lastReal)/60000;if(off>0){stationTick(Math.min(off,60*24*3));S.lastReal=Date.now();offlineSales(off);}}
+ if(!S.mast)S.mast={};for(const st in STN)S.st[st]=S.st[st]||[];
+ if(S.evo!==2){S.evo=2;if(!(S.t>=360&&S.t<closeAt(S.wd)))S.t=360;for(const st in STN)S.st[st]=[];} // volta para o relógio do jogo
  if(isNew)genEnc();
  buildStatic();buildWalls();applyBuild();staff=fixedStaff();resize();fitCam();
  window.claude?.hot?.snapshot?.(()=>snap());
