@@ -1,5 +1,7 @@
 import { Settings } from "lucide-react";
-import { fuelMax, titleForLevel, xpForLevel } from "@/game/data";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { FUEL_EVERY_MS, fuelMax, titleForLevel, xpForLevel } from "@/game/data";
+import { itemFxOn } from "@/game/fx";
 import type { GameState } from "@/game/logic";
 import { CashIcon, CoinIcon } from "./icons";
 import { HUD_ART } from "./hudArt";
@@ -18,13 +20,89 @@ interface Props {
   /** Visual da época (barra de XP dourada, dinheiro numa faixa escura no centro, botões azuis). */
   classic?: boolean;
   /** O que vem logo abaixo de "Minha Fazenda" (o botão de Missões), no mesmo fluxo, sem sobrepor. */
-  children?: React.ReactNode;
+  children?: ReactNode;
 }
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 /** No celular, valores grandes ficam curtos (123 mil) para caber. */
 const short = (n: number) =>
   n >= 100_000 ? `${(n / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 0 })} mil` : fmt(n);
+
+/**
+ * Contador de combustível que explica a si mesmo: mostra "+1 em Ns" enquanto enche e, ao tocar,
+ * abre um balão com de onde vem e para que serve (antes só havia o title, que o celular não mostra).
+ */
+function FuelCounter({
+  fuel,
+  max,
+  nextMs,
+  className,
+  icon,
+}: {
+  fuel: number;
+  max: number;
+  nextMs: number;
+  className: string;
+  icon: ReactNode;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  const full = fuel >= max;
+  const secs = Math.max(1, Math.ceil(nextMs / 1000));
+  const every = Math.round(FUEL_EVERY_MS / 1000);
+  return (
+    <div ref={ref} className="pointer-events-auto relative">
+      <button
+        type="button"
+        id="hud-fuel"
+        className={className}
+        aria-label={`Combustível: ${fuel} de ${max}`}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {icon}
+        <span data-testid="hud-combustivel">{fuel}</span>
+        {!full && (
+          <span className="whitespace-nowrap text-[9px] font-bold opacity-90 sm:text-[11px]">
+            +1 em {secs}s
+          </span>
+        )}
+      </button>
+      {open && (
+        <div
+          role="dialog"
+          aria-label="Combustível das máquinas"
+          className="animate-pop absolute left-1/2 top-full z-50 mt-2 w-60 -translate-x-1/2 rounded-2xl border-2 border-wood-dark bg-card px-3 py-2 text-left text-xs font-bold leading-snug text-foreground shadow-lg sm:w-64 sm:text-sm"
+        >
+          <p className="font-display text-sm font-extrabold sm:text-base">
+            Combustível das máquinas: {fuel} de {max}
+          </p>
+          <p className="mt-1">
+            {full ? "Tanque cheio." : `Enche sozinho: +1 a cada ${every}s. Próximo em ${secs}s.`}
+          </p>
+          <p className="mt-1">Subir de nível enche o tanque e aumenta ele em 2.</p>
+          {itemFxOn() && (
+            <p className="mt-1">
+              Também ganha: presente da Cerejeira em Flor e o veículo Trator, que às vezes acha
+              combustível ao arar.
+            </p>
+          )}
+          <p className="mt-1 text-muted-foreground">
+            Gasta 1 por uso do Trator, da Semeadeira e da Colheitadeira.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Estrela dourada com o número do nível, no fim da barra de XP. */
 function LevelStar({ level }: { level: number }) {
@@ -145,21 +223,17 @@ export function TopBar({
               <CashIcon className="h-5 w-7 sm:h-6 sm:w-8" />
               <span data-testid="hud-notas">{fmt(state.cash)}</span>
             </div>
-            <div
-              id="hud-fuel"
+            <FuelCounter
+              fuel={fuel}
+              max={max}
+              nextMs={fuelNextMs}
               className={counter}
-              aria-label={`Combustível: ${fuel} de ${max}`}
-              title={
-                fuel >= max
-                  ? `Combustível das máquinas: tanque cheio (${max})`
-                  : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${max})`
+              icon={
+                <span aria-hidden="true" className="text-base sm:text-xl">
+                  ⛽
+                </span>
               }
-            >
-              <span aria-hidden="true" className="text-base sm:text-xl">
-                ⛽
-              </span>
-              <span data-testid="hud-combustivel">{fuel}</span>
-            </div>
+            />
           </div>
         </div>
         <h1 className="hud-text font-display text-base font-black leading-tight text-white sm:text-xl">
@@ -336,19 +410,15 @@ function ClassicTop({
             <img src={HUD_ART.notas} alt="" className="h-5 w-6 object-contain sm:h-7 sm:w-8" />
             <span data-testid="hud-notas">{fmt(state.cash)}</span>
           </div>
-          <div
-            id="hud-fuel"
+          <FuelCounter
+            fuel={fuel}
+            max={max}
+            nextMs={fuelNextMs}
             className={money}
-            aria-label={`Combustível: ${fuel} de ${max}`}
-            title={
-              fuel >= max
-                ? `Combustível das máquinas: tanque cheio (${max})`
-                : `Combustível das máquinas: +1 em ${Math.ceil(fuelNextMs / 1000)}s (máx. ${max})`
+            icon={
+              <img src={HUD_ART.combustivel} alt="" className="size-4 object-contain sm:size-6" />
             }
-          >
-            <img src={HUD_ART.combustivel} alt="" className="size-4 object-contain sm:size-6" />
-            <span data-testid="hud-combustivel">{fuel}</span>
-          </div>
+          />
         </div>
       </div>
 

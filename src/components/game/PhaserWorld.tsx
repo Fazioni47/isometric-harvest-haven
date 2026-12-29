@@ -472,7 +472,7 @@ function makeScene(Phaser: typeof PhaserNS) {
         g.strokePoints(pts, true, true);
         g.lineStyle(2.5, 0x9fd04d, 0.9);
         g.strokePoints(pts, true, true);
-        if (isReady(o, s.now, s.state.witherSince)) {
+        if (isReady(o, s.now, s.state.witherSince, s.state)) {
           g.lineStyle(3, 0xf5c542, 1);
           g.strokePoints(diamond(o.col, o.row, 2), true, true);
         }
@@ -502,7 +502,7 @@ function makeScene(Phaser: typeof PhaserNS) {
     drawObjects(s: WorldSnapshot) {
       const seen = new Set<string>();
       for (const o of s.state.objects) {
-        const base = assetFor(o, s.now, s.state.witherSince);
+        const base = assetFor(o, s.now, s.state.witherSince, s.state);
         if (!base) continue;
         const look = s.looks.kinds[o.kind];
         const key = (look?.art ?? base) as AssetKey;
@@ -596,7 +596,7 @@ function makeScene(Phaser: typeof PhaserNS) {
       v.anim =
         o.id === s.selectedId
           ? "selected"
-          : isReady(o, s.now, s.state.witherSince)
+          : isReady(o, s.now, s.state.witherSince, s.state)
             ? "ready"
             : life
               ? "idle"
@@ -800,12 +800,16 @@ function makeScene(Phaser: typeof PhaserNS) {
           continue;
         }
         const crate =
-          o.kind !== "plot" && showsCrate(o.kind) && isReady(o, s.now, s.state.witherSince);
+          o.kind !== "plot" &&
+          showsCrate(o.kind) &&
+          isReady(o, s.now, s.state.witherSince, s.state);
         const eggs =
-          o.kind === "galinheiro" && !!o.housed?.length && isReady(o, s.now, s.state.witherSince);
+          o.kind === "galinheiro" &&
+          !!o.housed?.length &&
+          isReady(o, s.now, s.state.witherSince, s.state);
         // Bicho de produção pronto: o ícone do produto fica parado acima dele.
         const product =
-          o.kind !== "plot" && isReady(o, s.now, s.state.witherSince)
+          o.kind !== "plot" && isReady(o, s.now, s.state.witherSince, s.state)
             ? ANIMAL_PRODUCTION[o.kind]?.icon
             : undefined;
         const url = eggs ? urlOf("ovo_ouro") : crate ? urlOf("i_caixa") : (product ?? null);

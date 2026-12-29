@@ -23,6 +23,8 @@ export const PLOW_XP = 1;
 export const START_COINS = 200;
 export const START_CASH = 5;
 export const BOOST_CASH_COST = 1;
+/** Adubar e reviver custam 1 Nota Verde a cada tantas horas de planta (mínimo BOOST_CASH_COST). */
+export const CASH_HOURS_PER_NOTE = 8;
 export const BARN_BONUS = 0.1;
 
 /** Abrigos: o Galinheiro guarda aves e o Estábulo guarda cavalos. */
@@ -269,7 +271,8 @@ export const CROPS: Record<CropId, CropDef> = {
     growMs: 5 * 60_000,
     cost: 5,
     coins: 14,
-    xp: 2,
+    // Era 2: com 5 minutos, ela virava o jeito mais rápido de subir de nível o jogo todo.
+    xp: 1,
     level: 1,
   },
   trigo: { id: "trigo", name: "Trigo", growMs: 8 * HOUR, cost: 10, coins: 40, xp: 5, level: 1 },

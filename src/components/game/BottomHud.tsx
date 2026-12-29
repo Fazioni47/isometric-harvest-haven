@@ -23,6 +23,8 @@ interface Props {
   level: number;
   fuel: number;
   fuelMax: number;
+  /** Milissegundos até o próximo litro (0 com o tanque cheio). */
+  fuelNextMs?: number;
   friends: Friend[];
   missionsOpen: boolean;
   missionsBadge: number;
@@ -76,6 +78,7 @@ const fmt = (n: number) => n.toLocaleString("pt-BR");
  */
 export function BottomHud(props: Props) {
   const { tool, visiting, level, fuel, fuelMax, friends, attention, classic = false } = props;
+  const fuelNextMs = props.fuelNextMs ?? 0;
   const greenCls = classic ? GREEN_CLASSIC : GREEN;
   const [toolsOpen, setToolsOpen] = useState(false);
   const moreActive = tool === "move" || tool === "water" || tool in MACHINES;
@@ -352,6 +355,11 @@ export function BottomHud(props: Props) {
                 >
                   <span aria-hidden="true">⛽</span>
                   {fuel}/{fuelMax}
+                  {fuel < fuelMax && fuelNextMs > 0 && (
+                    <span className="whitespace-nowrap text-[9px] font-bold leading-none">
+                      +1 em {Math.ceil(fuelNextMs / 1000)}s
+                    </span>
+                  )}
                 </div>
                 {green(
                   "mover",

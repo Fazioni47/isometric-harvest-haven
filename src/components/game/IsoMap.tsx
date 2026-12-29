@@ -41,6 +41,7 @@ import {
   worldToTile,
 } from "@/game/iso";
 import {
+  canCollect,
   canOccupy,
   cropProgress,
   isWithered,
@@ -198,7 +199,12 @@ export function liftOf(kind: ObjKind): number {
   return 50;
 }
 
-export function assetFor(obj: FarmObject, now: number, witherSince = 0): AssetKey | null {
+export function assetFor(
+  obj: FarmObject,
+  now: number,
+  witherSince = 0,
+  state?: GameState,
+): AssetKey | null {
   if (obj.kind === "plot") {
     // A terra é desenhada pelo jogo (PlotGround); aqui só entra a planta. Semente ainda não
     // aparece (as covinhas ficam na terra) e a planta murcha é o trigo crescido, apagado.
@@ -210,7 +216,10 @@ export function assetFor(obj: FarmObject, now: number, witherSince = 0): AssetKe
   }
   const def = STRUCTURES[obj.kind];
   const produce = produceOf(obj.kind);
-  if (produce && produceProgress(obj, now) >= 1) return produce.readyAsset;
+  // Com o estado em mãos, só mostra pronto o que dá para coletar (Casa sem ingredientes, Poço sem
+  // canteiro seco por perto continuam com o desenho normal).
+  const ready = state ? canCollect(state, obj, now) : produceProgress(obj, now) >= 1;
+  if (produce && ready) return produce.readyAsset;
   return def.asset;
 }
 
@@ -369,9 +378,15 @@ export function alive(obj: FarmObject, now: number) {
   };
 }
 
-export function isReady(obj: FarmObject, now: number, witherSince: number): boolean {
+export function isReady(
+  obj: FarmObject,
+  now: number,
+  witherSince: number,
+  state?: GameState,
+): boolean {
   if (obj.kind === "plot")
     return !!obj.crop && cropProgress(obj, now) >= 1 && !isWithered(obj, now, witherSince);
+  if (state) return canCollect(state, obj, now);
   return !!produceOf(obj.kind) && produceProgress(obj, now) >= 1;
 }
 
@@ -942,7 +957,7 @@ export function IsoMap({
       .filter((o) => o.kind !== "plot")
       .sort((a, b) => depthOf(b) - depthOf(a))
       .flatMap((o) => {
-        const base = assetFor(o, now, state.witherSince);
+        const base = assetFor(o, now, state.witherSince, state);
         if (!base) return [];
         const key = (looks.kinds[o.kind]?.art ?? base) as AssetKey;
         const asset = ASSETS[key];
@@ -1251,7 +1266,7 @@ export function IsoMap({
                   <PlotGround
                     key={o.id}
                     obj={o}
-                    ready={isReady(o, now, state.witherSince)}
+                    ready={isReady(o, now, state.witherSince, state)}
                     soil={soilOf(o, now, state.witherSince)}
                   />
                 ))}
@@ -1285,7 +1300,7 @@ export function IsoMap({
             {/* Sombras projetadas, no chão, por baixo de todos os objetos */}
             {sorted.map((o) => {
               if (o.kind === "plot") return null;
-              const base = assetFor(o, now, state.witherSince);
+              const base = assetFor(o, now, state.witherSince, state);
               if (!base) return null;
               const key = looks.kinds[o.kind]?.art ?? base;
               const { w, h } = sizeOf(o.kind);
@@ -1304,7 +1319,7 @@ export function IsoMap({
 
             {/* Objetos, do fundo para a frente */}
             {sorted.map((o) => {
-              const base = assetFor(o, now, state.witherSince);
+              const base = assetFor(o, now, state.witherSince, state);
               if (!base) return null;
               const look = looks.kinds[o.kind];
               const key = look?.art ?? base;
@@ -1313,7 +1328,7 @@ export function IsoMap({
               const anim =
                 o.id === selectedId
                   ? "animate-selected"
-                  : isReady(o, now, state.witherSince)
+                  : isReady(o, now, state.witherSince, state)
                     ? "animate-ready"
                     : "";
               const life = alive(o, now);
@@ -1417,9 +1432,13 @@ export function IsoMap({
               }
               const thirsty = needsWater(o, now);
               const crate =
-                o.kind !== "plot" && showsCrate(o.kind) && isReady(o, now, state.witherSince);
+                o.kind !== "plot" &&
+                showsCrate(o.kind) &&
+                isReady(o, now, state.witherSince, state);
               const eggs =
-                o.kind === "galinheiro" && !!o.housed?.length && isReady(o, now, state.witherSince);
+                o.kind === "galinheiro" &&
+                !!o.housed?.length &&
+                isReady(o, now, state.witherSince, state);
               if (thirsty) {
                 // Gotinha pequena no canto de cima do canteiro: avisa sem cobrir a plantação.
                 const t = tileTop(o.col, o.row);
@@ -1444,7 +1463,7 @@ export function IsoMap({
                 );
               }
               const product =
-                o.kind !== "plot" && isReady(o, now, state.witherSince)
+                o.kind !== "plot" && isReady(o, now, state.witherSince, state)
                   ? ANIMAL_PRODUCTION[o.kind]?.icon
                   : undefined;
               const url = eggs

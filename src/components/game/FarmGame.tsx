@@ -2,7 +2,6 @@ import { RotateCw, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import {
-  BOOST_CASH_COST,
   COMBO_WINDOW_MS,
   CROPS,
   MISSIONS,
@@ -24,7 +23,11 @@ import { platform } from "@/game/platform";
 import {
   SAFETY_GIFT,
   STAGE_LABELS,
+  CAKE_NEEDS,
   boost,
+  boostCost,
+  canCollect,
+  reviveCost,
   canClaimDaily,
   buyExpansion,
   claimDaily,
@@ -79,7 +82,15 @@ import { HOUSES, capacity, headcount, isHouse, slotsOf, upgradeCost } from "@/ga
 import { clearGame, deliverBackup, loadGame, parseSave, saveGame } from "@/game/storage";
 import { paintScreenEdges } from "@/game/screenEdge";
 import { chooseEngine, saveEngine, type Engine } from "@/game/enginePref";
-import { describeItem, itemFxOn, produceOf, setItemFx, GOODS, type GoodId } from "@/game/fx";
+import {
+  describeItem,
+  extrasOf,
+  itemFxOn,
+  produceOf,
+  setItemFx,
+  GOODS,
+  type GoodId,
+} from "@/game/fx";
 import { fxStatus, tickExtras } from "@/game/itemFx";
 import { trophiesReady } from "@/game/trophies";
 import { TrophyWall } from "./TrophyWall";
@@ -448,7 +459,7 @@ export function FarmGame({
       const t = Date.now();
       if (tool === "water") return needsWater(obj, t);
       if (tool !== "select") return false;
-      if (obj.kind !== "plot") return produceProgress(obj, t) >= 1;
+      if (obj.kind !== "plot") return !!stateRef.current && canCollect(stateRef.current, obj, t);
       if (obj.crop)
         return cropProgress(obj, t) >= 1 && !isWithered(obj, t, stateRef.current?.witherSince ?? 0);
       return !!activeSeed && (stateRef.current?.coins ?? 0) >= CROPS[activeSeed].cost;
@@ -594,7 +605,7 @@ export function FarmGame({
           setShelterId(obj.id);
         }
         return;
-      } else if (produceProgress(obj, t) >= 1) {
+      } else if (stateRef.current && canCollect(stateRef.current, obj, t)) {
         gather(obj, clientX, clientY);
         return;
       } else if (itemFxOn() && obj.kind === "carrinho_mao") {
@@ -1022,7 +1033,7 @@ export function FarmGame({
                 </button>
                 <button
                   type="button"
-                  disabled={state.cash < BOOST_CASH_COST}
+                  disabled={state.cash < reviveCost(obj)}
                   className={`${smallBtn} inline-flex items-center gap-1 bg-accent text-accent-foreground disabled:opacity-50`}
                   onClick={() => {
                     if (apply((s) => revive(s, obj.id, Date.now())).ok) {
@@ -1032,7 +1043,7 @@ export function FarmGame({
                     }
                   }}
                 >
-                  Reviver · {BOOST_CASH_COST} <CashIcon className="h-3 w-4" />
+                  Reviver · {reviveCost(obj)} <CashIcon className="h-3 w-4" />
                 </button>
               </div>
             )}
@@ -1078,7 +1089,7 @@ export function FarmGame({
           {pinned && (
             <button
               type="button"
-              disabled={state.cash < BOOST_CASH_COST}
+              disabled={state.cash < boostCost(obj, now)}
               className={`${smallBtn} mt-2 inline-flex items-center gap-1 bg-accent text-accent-foreground disabled:opacity-50`}
               onClick={() => {
                 if (apply((s) => boost(s, obj.id, Date.now())).ok) {
@@ -1091,7 +1102,7 @@ export function FarmGame({
               {ASSETS.i_raio.imageUrl && (
                 <img src={ASSETS.i_raio.imageUrl} alt="" className="size-4 object-contain" />
               )}
-              Adubar agora · {BOOST_CASH_COST} <CashIcon className="h-3 w-4" />
+              Adubar agora · {boostCost(obj, now)} <CashIcon className="h-3 w-4" />
             </button>
           )}
         </Bubble>
@@ -1107,15 +1118,26 @@ export function FarmGame({
       const inside = shelter
         ? `${obj.housed?.length ?? 0}/${shelter.slots} guardados · toque para abrir · `
         : "";
+      // Tempo completo, mas a coleta não funcionaria agora: diz o que falta em vez de "pronto".
+      const blocked = p >= 1 && !canCollect(state, obj, now);
+      const pantry = extrasOf(state).pantry;
+      const waiting =
+        obj.kind === "casa"
+          ? `Precisa de ${CAKE_NEEDS.farinha} farinha e ${CAKE_NEEDS.ovo} ovos na despensa (tem ${pantry.farinha} farinha e ${pantry.ovo} ovos). A farinha vem do Moinho.`
+          : obj.kind === "poco"
+            ? "Pronto, mas nenhum canteiro perto precisa de água agora."
+            : `${produce.label}: esperando.`;
       return (
         <Bubble
           title={def.name}
           sub={
             inside +
-            (p >= 1
-              ? `${produce.label}: pronto! Toque para coletar`
-              : `${produce.label} · Faltam ${formatTime(left)}`) +
-            (status ? ` · ${status}` : "")
+            (blocked
+              ? waiting
+              : p >= 1
+                ? `${produce.label}: pronto! Toque para coletar`
+                : `${produce.label} · Faltam ${formatTime(left)}`) +
+            (status && !(blocked && obj.kind === "casa") ? ` · ${status}` : "")
           }
           progress={p}
         >
@@ -1345,6 +1367,7 @@ export function FarmGame({
           level={state.level}
           fuel={fuelNow(state, now).fuel}
           fuelMax={fuelMax(state.level)}
+          fuelNextMs={fuelNextIn(state, now)}
           friends={[
             { id: "voce", name: "Você", level: state.level, points: state.xp, art: "casa" },
             ...FRIENDS,

@@ -10,6 +10,7 @@ import {
 import {
   BARN_BONUS,
   BOOST_CASH_COST,
+  CASH_HOURS_PER_NOTE,
   COMBO_MAX_BONUS,
   COMBO_STEP,
   COMBO_WINDOW_MS,
@@ -920,6 +921,52 @@ function addGood(state: GameState, good: GoodId, n: number): GameState {
 
 const FLOWER_SET = new Set<ObjKind>(["flores", "rosas", "margaridas"]);
 
+/** Canteiros plantados, sem água e ainda crescendo no raio do poço. */
+function dryNearWell(state: GameState, well: FarmObject, now: number): FarmObject[] {
+  return state.objects.filter(
+    (o) =>
+      o.kind === "plot" &&
+      !!o.crop &&
+      !o.watered &&
+      cropProgress(o, now) < 1 &&
+      gap(rectOf(o), rectOf(well)) <= WELL_RADIUS,
+  );
+}
+
+/** O que a vovó precisa na despensa para assar um bolo. */
+export const CAKE_NEEDS = { farinha: 1, ovo: 3 } as const;
+
+/**
+ * A coleta funcionaria agora? Além do tempo completo, a Casa do Sítio precisa dos ingredientes e
+ * o Poço precisa de um canteiro seco por perto; sem isso eles não aparecem como prontos.
+ */
+export function canCollect(state: GameState, obj: FarmObject, now: number): boolean {
+  if (obj.kind === "plot" || !produceOf(obj.kind) || produceProgress(obj, now) < 1) return false;
+  if (!itemFxOn()) return true;
+  if (obj.kind === "casa") {
+    const pantry = extrasOf(state).pantry;
+    return pantry.farinha >= CAKE_NEEDS.farinha && pantry.ovo >= CAKE_NEEDS.ovo;
+  }
+  if (obj.kind === "poco") return dryNearWell(state, obj, now).length > 0;
+  return true;
+}
+
+/** Notas Verdes para adubar: 1 a cada 8 horas que faltam para a planta ficar pronta (mínimo 1). */
+export function boostCost(obj: FarmObject, now: number): number {
+  if (obj.kind !== "plot" || !obj.crop || obj.plantedAt === null) return BOOST_CASH_COST;
+  const left = Math.max(0, obj.plantedAt + CROPS[obj.crop].growMs - now);
+  return Math.max(BOOST_CASH_COST, Math.ceil(left / (CASH_HOURS_PER_NOTE * 3_600_000)));
+}
+
+/** Notas Verdes para reviver: 1 a cada 8 horas do tempo de crescer da planta (mínimo 1). */
+export function reviveCost(obj: FarmObject): number {
+  if (obj.kind !== "plot" || !obj.crop) return BOOST_CASH_COST;
+  return Math.max(
+    BOOST_CASH_COST,
+    Math.ceil(CROPS[obj.crop].growMs / (CASH_HOURS_PER_NOTE * 3_600_000)),
+  );
+}
+
 /** Itens que fazem algo diferente de dar moedas quando ficam prontos (funções novas). */
 function collectFx(state: GameState, obj: FarmObject, now: number, roll: number): Result | null {
   if (obj.kind === "plot") return null;
@@ -940,14 +987,7 @@ function collectFx(state: GameState, obj: FarmObject, now: number, roll: number)
   const ex = extrasOf(state);
   switch (obj.kind) {
     case "poco": {
-      const dry = state.objects.filter(
-        (o) =>
-          o.kind === "plot" &&
-          !!o.crop &&
-          !o.watered &&
-          cropProgress(o, now) < 1 &&
-          gap(rectOf(o), rectOf(obj)) <= WELL_RADIUS,
-      );
+      const dry = dryNearWell(state, obj, now);
       if (dry.length === 0) return fail("Nenhum canteiro perto do poço precisa de água agora.");
       let cur = state;
       let gained = 0;
@@ -993,9 +1033,13 @@ function collectFx(state: GameState, obj: FarmObject, now: number, roll: number)
         : res;
     }
     case "casa": {
-      if (ex.pantry.farinha < 1 || ex.pantry.ovo < 3)
+      if (ex.pantry.farinha < CAKE_NEEDS.farinha || ex.pantry.ovo < CAKE_NEEDS.ovo)
         return fail("A vovó precisa de 1 farinha e 3 ovos na despensa para assar o bolo.");
-      const pantry = { ...ex.pantry, farinha: ex.pantry.farinha - 1, ovo: ex.pantry.ovo - 3 };
+      const pantry = {
+        ...ex.pantry,
+        farinha: ex.pantry.farinha - CAKE_NEEDS.farinha,
+        ovo: ex.pantry.ovo - CAKE_NEEDS.ovo,
+      };
       return done(
         bump({ ...state, extras: { ...ex, pantry: { ...pantry, bolo: pantry.bolo + 1 } } }, "bolo"),
         0,
@@ -1170,11 +1214,12 @@ export function revive(state: GameState, plotId: string, now: number): Result {
   const plot = find(state, plotId);
   if (!plot || plot.kind !== "plot" || !plot.crop || !isWithered(plot, now, state.witherSince))
     return fail("Não há planta murcha aqui.");
-  if (state.cash < BOOST_CASH_COST) return fail("Notas Verdes insuficientes.");
+  const price = reviveCost(plot);
+  if (state.cash < price) return fail(`Faltam ${price - state.cash} Notas Verdes.`);
   return reward(
     {
       ...state,
-      cash: state.cash - BOOST_CASH_COST,
+      cash: state.cash - price,
       objects: replace(state, plotId, { plantedAt: now - CROPS[plot.crop].growMs }),
     },
     0,
@@ -1186,11 +1231,12 @@ export function boost(state: GameState, plotId: string, now: number): Result {
   const plot = find(state, plotId);
   if (!plot || plot.kind !== "plot" || !plot.crop) return fail("Nada para acelerar aqui.");
   if (cropProgress(plot, now) >= 1) return fail("Já está pronto para colher.");
-  if (state.cash < BOOST_CASH_COST) return fail("Notas Verdes insuficientes.");
+  const price = boostCost(plot, now);
+  if (state.cash < price) return fail(`Faltam ${price - state.cash} Notas Verdes.`);
   return reward(
     {
       ...state,
-      cash: state.cash - BOOST_CASH_COST,
+      cash: state.cash - price,
       objects: replace(state, plotId, { plantedAt: now - CROPS[plot.crop].growMs }),
     },
     0,
@@ -1365,7 +1411,8 @@ export function runMachine(
   const def = MACHINES[machine];
   if (state.level < def.level) return fail(`${def.name} libera no nível ${def.level}.`);
   const tank = fuelNow(state, now);
-  if (tank.fuel < 1) return fail("Sem combustível. Espere encher um pouco.");
+  if (tank.fuel < 1)
+    return fail(`Sem combustível. Ele enche sozinho: +1 a cada ${FUEL_EVERY_MS / 1000} segundos.`);
   const crop = options.crop ?? null;
   if (machine === "semeadeira") {
     if (!crop) return fail("Escolha a semente da Semeadeira.");
@@ -1613,7 +1660,7 @@ export function countReady(state: GameState, now: number): number {
   return state.objects.filter((o) =>
     o.kind === "plot"
       ? !!o.crop && cropProgress(o, now) >= 1 && !isWithered(o, now, state.witherSince)
-      : produceProgress(o, now) >= 1,
+      : canCollect(state, o, now),
   ).length;
 }
 
