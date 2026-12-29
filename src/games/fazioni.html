@@ -205,7 +205,7 @@ const ek=(a,b,c,d)=>(a<c||(a===c&&b<d))?a+','+b+'|'+c+','+d:c+','+d+'|'+a+','+b;
 const FRONTDOORS=[8,17,18,31].map(x=>[x,front(x)-1]);
 const DOORS=new Set([[10,22,10,23],[12,23,13,23],[1,30,1,31],[3,22,3,23],[5,24,5,23],[5,28,6,28],[5,26,6,26],[17,9,16,9],[12,19,12,20],[9,26,9,27],[10,30,10,31],[5,31,6,31],[16,20,16,21],
  [4,38,4,39],[1,39,1,40],[19,3,19,4],[21,2,22,2],...FRONTDOORS.map(([x,y])=>[x,y,x,y+1])].map(d=>ek(...d)));
-const canPass=(x1,y1,x2,y2)=>{const g1=GRP[zoneAt(x1,y1)],g2=GRP[zoneAt(x2,y2)];if(g1==='void'||g2==='void')return false;return g1===g2||DOORS.has(ek(x1,y1,x2,y2));};
+const BLK=new Set();const canPass=(x1,y1,x2,y2)=>{const g1=GRP[zoneAt(x1,y1)],g2=GRP[zoneAt(x2,y2)];if(g1==='void'||g2==='void')return false;if(BLK.size&&BLK.has(ek(x1,y1,x2,y2)))return false;return g1===g2||DOORS.has(ek(x1,y1,x2,y2));};
 
 // ================= dados do jogo
 const ITEMS={
@@ -513,6 +513,7 @@ function buildStatic(){
  c.setTransform(SSC,0,0,SSC,-SB.x*SSC,-SB.y*SSC);
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=zoneAt(x,y);if(z==='void')continue;const f=FLOOR[z]||FLOOR.loja;
   poly(c,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],f[(x+y)&1],z==='rua'?null:'rgba(90,60,30,.08)');
+  if(FOVR&&FOVR[y*W+x]){const pc=FOVR[y*W+x];poly(c,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],pc[(x+y)&1],'rgba(60,40,20,.08)');continue;}
   if(z==='loja'&&!LIVE&&S.piso&&PISOS[S.piso]){const pc=PISOS[S.piso];poly(c,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],pc[(x+y)&1],'rgba(60,40,20,.08)');continue;}
   const pis=z==='loja'?SPR.piso_bege:z==='calc'?SPR.piso_cinza:null;if(pis){c.drawImage(pis,P(x,y+1)[0]-.3,P(x,y)[1]-.3,64.6,32.6);continue;}
   if(z==='coz'||z==='loja')for(const u of [.33,.66]){const a=P(x+u,y),b=P(x+u,y+1);c.strokeStyle='rgba(110,70,30,.18)';c.lineWidth=1;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
@@ -559,7 +560,8 @@ function buildWalls(){WALLS.length=0;
  if(DROWS.length){
   for(const [y] of DROWS)WALLS.push({x1:WLX(y,y),y1:y,x2:WLX(y,y+1),y2:y+1,key:(WLX(y,y)+WLX(y,y+1))/2+y+.5,type:'solid'});
   const seg=(x1,y1,x2,y2)=>{const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let k=0;k<n;k++){const a=k/n,b=(k+1)/n,ax=x1+(x2-x1)*a,ay=y1+(y2-y1)*a,bx=x1+(x2-x1)*b,by=y1+(y2-y1)*b;WALLS.push({x1:ax,y1:ay,x2:bx,y2:by,key:(ax+bx)/2+(ay+by)/2,type:'solid'});}};
-  seg(DGL(HY0),HY0,HX,HY0);seg(HX,HY0,HX,HY1);seg(HX,HY1,DGL(HY1),HY1);}}
+  seg(DGL(HY0),HY0,HX,HY0);seg(HX,HY0,HX,HY1);seg(HX,HY1,DGL(HY1),HY1);}
+ if(LAY&&LAY.walls)layWalls();}
 function drawWall(c,w,t){
  const a=P(w.x1,w.y1),b=P(w.x2,w.y2);
  // Ao vivo com a loja fechada: portas de aço baixadas na fachada
@@ -923,7 +925,7 @@ function nextStep(c){
  const st=c.steps.shift();c.step=st;if(!st){c.dead=1;return;}
  if(st.t==='shelf'){const sp=pick(SPOTS[st.id]);c.goal=sp;if(goTo(c,sp[0],sp[1]))c.state='walk';else{c.miss++;c.state='idle';}}
  else if(st.t==='ctr'){if(!ctrOpen(st.c)){c.state='idle';return;}const sps=CTR[st.c].spots.slice().sort((a,b)=>spotLoad(a)-spotLoad(b));const sp=sps[0];c.goal=sp;if(goTo(c,sp[0],sp[1]))c.state='walk';else{c.miss+=st.needs.length;c.state='idle';}}
- else if(st.t==='senha'){if(!ctrOpen('assadao')){c.state='idle';return;}c.goal=[10,37];if(goTo(c,10,37))c.state='walk';else c.state='idle';}
+ else if(st.t==='senha'){if(!ctrOpen('assadao')){c.state='idle';return;}c.goal=SENHA_PT.slice();if(goTo(c,SENHA_PT[0],SENHA_PT[1]))c.state='walk';else c.state='idle';}
  else if(st.t==='pay'){const nx=c.steps[0];if(nx&&nx.ficha&&!nx.pago){nx.pago=1;for(const n of nx.needs)for(let k=0;k<n.q;k++)c.cart.push(ITEMS[n.i].p);}if(!c.cart.length){c.state='idle';return;}FILA.push(c);c.qi=-1;c.state='queue';}
  else if(st.t==='exit'){
   const total=c.miss;if(total===0){S.fama=clamp(S.fama+.01,1,5);S.today.happy++;c.emo='happy';}else{S.fama=clamp(S.fama-Math.min(.05,.02*total),1,5);S.today.sad++;c.emo='sad';}
@@ -1112,7 +1114,7 @@ function overlay(c){
   shown.forEach((k,i)=>{const cx=bx-wTot/2+3*u+i*cw;icon(c,k,cx+12*u,by,22*u);c.fillStyle='#3b2a18';c.font=`700 ${13*u}px Fredoka,system-ui`;c.textAlign='left';c.textBaseline='middle';c.fillText(String(S.stock[k]),cx+24*u,by+1*u);});
  }
  // gôndolas baixas
- for(const o of OBJS){if(!o.sh||o.sub||!shOpen(o.sh))continue;const f=S.sh[o.sh]/SHELF[o.sh].max;const [bx,by]=P(o.x+o.w/2,o.y+o.h/2,o.ht+30);
+ for(const o of OBJS){if(!o.sh||o.sub||o.gone||!shOpen(o.sh))continue;const f=S.sh[o.sh]/SHELF[o.sh].max;const [bx,by]=P(o.x+o.w/2,o.y+o.h/2,o.ht+30);
   if(pendingR[o.sh]){c.globalAlpha=.9;icon(c,'box',bx,by,26*u);c.globalAlpha=1;HITS.push({x:bx-16*u,y:by-16*u,w:32*u,h:32*u,a:['sh',o.sh]});}
   else if(f<.3){const r=13*u+Math.abs(Math.sin(t*4))*2*u;c.fillStyle=f===0?'#d9452f':'#f28a1a';c.beginPath();c.arc(bx,by,r,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2.5*u;c.stroke();c.fillStyle='#fff';c.font=`700 ${17*u}px Fredoka,system-ui`;c.textAlign='center';c.textBaseline='middle';c.fillText('!',bx,by+1*u);HITS.push({x:bx-20*u,y:by-20*u,w:40*u,h:40*u,a:['sh',o.sh]});}
   else if(z>.55&&S.flags.labels!==0&&OBJS.find(q=>q.sh===o.sh)===o){tag(c,bx,by-4*u,SHELF[o.sh].n,u,'rgba(60,40,20,.55)');}
@@ -1326,7 +1328,7 @@ function act(a){const [k,id]=a;if(k==='wc'){cleanWc();return;}
  else openSheet(k,id);}
 function tap(sx,sy){if(LIVE){liveTap(sx,sy);return;}const wx=(sx-cam.x)/cam.z,wy=(sy-cam.y)/cam.z;if(BUILD){buildTap(wx,wy);return;}
  for(let i=HITS.length-1;i>=0;i--){const h=HITS[i];if(wx>=h.x&&wx<=h.x+h.w&&wy>=h.y&&wy<=h.y+h.h){act(h.a);return;}}
- const cand=OBJS.filter(o=>o.k!=='none'&&(!o.decor||S.decor[o.decor])).sort((a,b)=>(b.x+b.w+b.y+b.h)-(a.x+a.w+a.y+a.h));
+ const cand=OBJS.filter(o=>o.k!=='none'&&!o.gone&&(!o.decor||S.decor[o.decor])).sort((a,b)=>(b.x+b.w+b.y+b.h)-(a.x+a.w+a.y+a.h));
  for(const o of cand){if(!hitObj(o,wx,wy))continue;
   if(secLocked(o)){const sc=SECTORS.find(q=>q.lv===o.sec);toast(`${sc.n} abre no nível ${sc.lv}.`,'');return;}
   if(o.st)return act(['st',o.st]);if(o.ctr)return act(['ctr',o.ctr]);if(o.sh)return act(['sh',o.sh]);if(o.k==='caixa')return act(['cx',o.ci]);if(o.tap==='dep')return act(['dep','dep']);
@@ -1347,19 +1349,68 @@ const BCAT=[{id:'gond',n:'Gôndola',d:'3 módulos, escolha o setor',p:400,k:'she
  {id:'banca',n:'Banca de frutas',d:'hortifrúti',p:350,k:'banca',w:3,h:1,ht:20,shf:'horti',f:.03},
  {id:'mesa',n:'Mesa',d:'para o cliente sentar',p:150,k:'table',w:1,h:1,ht:24,f:.03},
  {id:'vaso',n:'Vaso de planta',d:'decoração',p:80,k:'vaso',w:1,h:1,ht:34,f:.05}];
-let BUILD=false,BSEL=null,BPICK=null,BTAB='itens',BSH=null,BMOVE=false,Z0=null;
+let SENHA_PT=[10,37];let BUILD=false,BSEL=null,BPICK=null,BTAB='itens',BSH=null,BMOVE=false,Z0=null;
 const buildF=()=>Math.min(.6,((S&&S.build&&S.build.items)||[]).reduce((a,it)=>a+((BCAT.find(c=>c.id===it.c)||{}).f||0),0));
 const bItemObj=(it,i)=>{const c=BCAT.find(q=>q.id===it.c);if(!c)return null;const rot=it.r?1:0,w=rot?c.h:c.w,h=rot?c.w:c.h;
  const o={id:'cust'+i,cust:1,bi:i,k:c.k,x:it.x,y:it.y,w,h,ht:c.ht,lab:c.n+' (você colocou)'};if(c.sh&&it.sh){o.sh=it.sh;o.sp=h>w?'w':undefined;}if(c.shf)o.sh=c.shf;if(c.k==='shelf'&&(it.sh==='limpeza'||it.sh==='higiene'))o.mint=1;return o;};
 function rebuildWorld(){
- OCC.fill(null);for(const o of OBJS)for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)OCC[y*W+x]=o;
- SEGS.length=0;for(const o of OBJS){if(o.k==='none')continue;let i=0;for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)SEGS.push({o,x,y,i:i++,key:x+y+1});}
+ OCC.fill(null);for(const o of OBJS)if(!o.gone)for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)OCC[y*W+x]=o;
+ SEGS.length=0;for(const o of OBJS){if(o.k==='none'||o.gone)continue;let i=0;for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)SEGS.push({o,x,y,i:i++,key:x+y+1});}
  for(const k in SPOTS)delete SPOTS[k];
- for(const o of OBJS)if(o.sh){const sp=(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
+ for(const o of OBJS)if(o.sh&&!o.gone){const sp=(o.h>o.w||o.sp==='w'||o.sp==='e')?Array.from({length:o.h},(_,i)=>[o.x+(o.sp==='w'?-1:1),o.y+i]):Array.from({length:o.w},(_,i)=>[o.x+i,o.y+1]);SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(sp);}
  for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(([x,y])=>{const o=OCC[y*W+x];return (!o||o.decor)&&zoneAt(x,y)!=='void';});
  buildWalls();buildStatic();}
+// ---------- a loja montada em 3D (/montar/) vale para o jogo e para o Ao vivo
+const LAYKEY='fazioni-loja3d-v1';let LAY=null,O0=null,CTR0=null,CX0=null,QTM0=null;
+const LKIND={shelf:1,gfridge:1,fridge:1,table:1,banca:1,plant:1,tree:1,coluna:1,crates:1,chest:1,adega:1,galoes:1,ponta:1,vaso:1,stairs:1,kcab:1,sink:1,inox:1,rack:1,patio:1,balloons:1,sign:1,cafe:1,wc:1,trilho:1,tanque:1,balanca:1,elev:1,depgal:1,tambor:1,frutas:1,serra:1,senha:1};
+const LFL={madeira:['#c99b68','#bf8f5b'],cinza:['#d7d3cc','#cdc9c1'],cimento:['#c9c9c4','#bfbfba'],branco:['#f4f7f8','#e6ecee'],azulejo:['#e9f1f4','#dde8ec'],frio:['#d6e8f3','#c7deec'],cozinha:['#dcbd8f','#d2b182'],xadrez:['#f3f1ea','#3a3a3e'],deck:['#cdc5b6','#c4bbaa'],calcada:['#d5d0c6','#c8c2b6'],asfalto:['#585c62','#53575d'],verde:['#cfe8d5','#c2dfca']};
+const LZD={loja:'bege',dep:'cinza',wcz:'azulejo',cfri:'frio',hall:'cinza',esc:'cinza',refe:'cinza',atrf:'bege',circ:'cinza',acou:'branco',frigA:'frio',frigB:'frio',frigC:'frio',coz:'cozinha',atr:'bege',var:'deck',calc:'calcada',rua:'asfalto',elev:'cinza'};
+let FOVR=null;
+function loadLay(){try{const j=localStorage.getItem(LAYKEY);LAY=j?JSON.parse(j):null;}catch(e){LAY=null;}if(LAY&&(!LAY.items||!LAY.floor))LAY=null;}
+// gira um ponto junto com o objeto: centro antigo -> centro novo, r quartos de volta
+function relo(pt,o,b){const c0=[b.x+b.w/2,b.y+b.h/2],c1=[o.x+o.w/2,o.y+o.h/2];let vx=pt[0]+.5-c0[0],vy=pt[1]+.5-c0[1];for(let k=0;k<(o.lr||0);k++){const t=vx;vx=-vy;vy=t;}return [Math.floor(c1[0]+vx),Math.floor(c1[1]+vy)];}
+function applyLay(){
+ if(!O0){O0={};for(const o of OBJS)if(!o.cust)O0[o.id]={x:o.x,y:o.y,w:o.w,h:o.h,sp:o.sp,diag:o.diag,sub:o.sub};CTR0={};for(const k in CTR)CTR0[k]=CTR[k].spots.map(p=>p.slice());CX0=CAIXAS.map(k=>({op:k.op.slice(),pay:k.pay.slice()}));QTM0=QTM.map(p=>p.slice());}
+ for(const o of OBJS){const b=O0[o.id];if(!b)continue;Object.assign(o,{x:b.x,y:b.y,w:b.w,h:b.h,sp:b.sp,diag:b.diag,sub:b.sub});o.gone=0;o.lr=0;}
+ for(const k in CTR)CTR[k].spots=CTR0[k].map(p=>p.slice());CAIXAS.forEach((k,i)=>{k.op=CX0[i].op.slice();k.pay=CX0[i].pay.slice();});QTM0.forEach((p,i)=>{QTM[i][0]=p[0];QTM[i][1]=p[1];});
+ SENHA_PT=[10,37];BLK.clear();FOVR=null;
+ loadLay();if(!LAY)return;
+ const ox=LAY.ox||0,oy=LAY.oy||0,LW=LAY.W;FOVR=new Array(W*H).fill(null);
+ // chão: sem piso vira grama; piso novo vira loja
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x+ox,Y=y+oy;const f=X>=0&&Y>=0&&X<LW&&Y<LAY.H?LAY.floor[Y*LW+X]:'';const i=y*W+x,z0=Z0[i];
+  if(!f){if(z0!=='rua')Z[i]='void';continue;}if(z0==='void')Z[i]='loja';if(LFL[f]&&LZD[Z[i]]!==f)FOVR[i]=LFL[f];}
+ const byId={};for(const it of LAY.items)if(it.gid)byId[it.gid]=it;
+ const ESS=o=>o.st||o.ctr||o.k==='caixa'||o.k==='senha'||o.k==='none'||o.k==='wc';
+ for(const o of OBJS){if(o.cust||!O0[o.id])continue;const it=byId[o.id];
+  if(!it){if(!ESS(o))o.gone=1;continue;}
+  const r=it.r||0,[w,h]=r%2?[it.h,it.w]:[it.w,it.h];const nx=it.x-ox,ny=it.y-oy;
+  if(nx<0||ny<0||nx+w>W||ny+h>H){if(!ESS(o))o.gone=1;continue;}
+  if(nx!==o.x||ny!==o.y||r){o.x=nx;o.y=ny;o.w=w;o.h=h;o.lr=r;if(o.diag){o.diag=0;o.sub=0;}if(o.sp&&r%2)o.sp=undefined;else if(o.sp&&r===2)o.sp=o.sp==='w'?'e':'w';}}
+ // o que depende do lugar dos objetos anda junto
+ for(const k in CTR){const a=OBJS.find(o=>o.ctr===k&&!o.cust)||OBJS.find(o=>o.st===CTR[k].st[0]);if(a&&O0[a.id])CTR[k].spots=CTR0[k].map(p=>relo(p,a,O0[a.id]));}
+ CAIXAS.forEach((k,i)=>{const b=O0[k.o.id];if(!b)return;k.op=relo(CX0[i].op,k.o,b);k.pay=relo(CX0[i].pay,k.o,b);const opO=OBJS.find(o=>o.id==='op'+i);if(opO){opO.x=k.op[0];opO.y=k.op[1];}});
+ {const c0=CAIXAS[0];if(c0&&O0[c0.o.id])QTM0.forEach((p,i)=>{const q=relo(p,c0.o,O0[c0.o.id]);QTM[i][0]=q[0];QTM[i][1]=q[1];});}
+ {const so=OBJS.find(o=>o.id==='senha');if(so&&O0.senha)SENHA_PT=relo([10,37],so,O0.senha);}
+ // itens novos que você colocou no 3D
+ LAY.items.forEach((it,i)=>{if(it.gid)return;const r=it.r||0,[w,h]=r%2?[it.h,it.w]:[it.w,it.h];const x=it.x-ox,y=it.y-oy;if(x<0||y<0||x+w>W||y+h>H)return;
+  const k=LKIND[it.k]?it.k:'kcab';const o={id:'lay'+i,cust:1,lay:1,k,x,y,w,h,ht:it.ht||30,lab:it.n||'Item da loja montada'};
+  if(it.sh&&SHELF[it.sh]&&(k==='shelf'||k==='gfridge'||k==='fridge')){o.sh=it.sh;if(k==='gfridge')o.wi=1;if(k==='shelf'&&h>w)o.sp='w';}
+  if(k==='banca')o.sh='horti';if(k==='chest')o.sh='gelo';if(k==='adega')o.sh='adega';if(k==='galoes'||k==='depgal')o.sh='agua';if(k==='fridge'&&!o.sh)o.sh='refri';if(k==='gfridge'&&!o.sh){o.sh='refri';o.wi=1;}
+  if(k==='shelf'&&!o.sh)o.sh='mercearia';if(it.mint)o.mint=1;OBJS.push(o);});
+ // paredes retas no chão bloqueiam a passagem
+ for(const w of LAY.walls){const [a,b,c,d]=[w[0]-ox,w[1]-oy,w[2]-ox,w[3]-oy];if([a,b,c,d].some(v=>Math.abs(v-Math.round(v))>.01))continue;
+  if(b===d)for(let x=Math.min(a,c);x<Math.max(a,c);x++)BLK.add(ek(x,b-1,x,b));else if(a===c)for(let y=Math.min(b,d);y<Math.max(b,d);y++)BLK.add(ek(a-1,y,a,y));}
+ // portas da planta continuam abertas
+ for(const d of DOORS)BLK.delete(d);
+}
+function layWalls(){const ox=LAY.ox||0,oy=LAY.oy||0;WALLS.length=0;
+ for(const w of LAY.walls){const x1=w[0]-ox,y1=w[1]-oy,x2=w[2]-ox,y2=w[3]-oy,ot=w[5]||'';const len=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(len));
+  const type=ot.startsWith('solid')?'solid':ot.startsWith('facade')?'facade':ot.startsWith('room')?'room':w[4]==='ext'?'solid':'room';const glass=ot==='roomg'||(!ot&&w[4]==='vidro');
+  for(let k=0;k<n;k++){const ax=x1+(x2-x1)*k/n,ay=y1+(y2-y1)*k/n,bx=x1+(x2-x1)*(k+1)/n,by=y1+(y2-y1)*(k+1)/n;WALLS.push({x1:ax,y1:ay,x2:bx,y2:by,key:(ax+bx)/2+(ay+by)/2,type,glass});}}
+ for(const d of FRONTDOORS){const [x,y]=d;if(zoneAt(x,y)!=='void')WALLS.push({x1:x,y1:y+1,x2:x+1,y2:y+1,key:x+y+1.5,type:'doorframe'});}}
 function applyBuild(){if(!Z0)Z0=Z.slice();for(let i=OBJS.length-1;i>=0;i--)if(OBJS[i].cust)OBJS.splice(i,1);
  for(let i=0;i<Z.length;i++)Z[i]=Z0[i];
+ applyLay();
  if(!LIVE&&S.build){if(S.build.anexo)for(let y=ANEXO.y0;y<=ANEXO.y1;y++)for(let x=ANEXO.x0;x<=ANEXO.x1;x++)if(Z[y*W+x]==='void')Z[y*W+x]='loja';
   (S.build.items||[]).forEach((it,i)=>{const o=bItemObj(it,i);if(o)OBJS.push(o);});}
  rebuildWorld();}
@@ -1412,6 +1463,7 @@ $('buildBar').addEventListener('click',e=>{const b=e.target.closest('[data-b]');
  hudSig='';save();renderBuild();});
 function toggleBuild(on){BUILD=on;BSEL=null;BPICK=null;BMOVE=false;document.body.classList.toggle('build',on);closeSheet();renderBuild();hudSig='';}
 $('bBuild').onclick=()=>{sfx('pop');toggleBuild(true);};
+addEventListener('storage',e=>{if(e.key===LAYKEY){applyBuild();staff=LIVE?staff:fixedStaff();}});
 
 // ================= laço principal
 function resize(){const hh=$('hud').offsetHeight;if(hh)document.documentElement.style.setProperty('--hudh',hh+'px');dpr=Math.min(window.devicePixelRatio||1,2);cv.width=Math.round(cv.clientWidth*dpr);cv.height=Math.round(cv.clientHeight*dpr);}
