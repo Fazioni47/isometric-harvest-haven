@@ -1,0 +1,31 @@
+{
+  "itens": [
+    {
+      "id": "gondola",
+      "nome": "Gôndola",
+      "largura": 2,
+      "profundidade": 1,
+      "alturaM": 1.6,
+      "cor": "#3f7fd9",
+      "exigeParede": false
+    },
+    {
+      "id": "balcao_refrigerado",
+      "nome": "Balcão refrigerado",
+      "largura": 3,
+      "profundidade": 1,
+      "alturaM": 1.2,
+      "cor": "#4fc3c8",
+      "exigeParede": true
+    },
+    {
+      "id": "caixa",
+      "nome": "Caixa",
+      "largura": 2,
+      "profundidade": 2,
+      "alturaM": 0.9,
+      "cor": "#f08a24",
+      "exigeParede": false
+    }
+  ]
+}
