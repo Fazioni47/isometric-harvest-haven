@@ -178,6 +178,9 @@ const frontP=x=>20-Math.round(x*(x<=12?10/27:.27));
 const front=x=>YO+frontP(x);
 const darcy=py=>py<-11?19.5+(py+22)*.41:py<-6?24:25+(py+6)*.5;
 const inStore=(x,y)=>{const py=y-YO;if(x<0||y<0||x>=W||y>=H||py>=frontP(x))return false;if(x<17)return py>=0;return py>=-20&&x<darcy(py);};
+// parede da Rua José Darcy reta na diagonal (sem escadinha) a partir da linha 14: DGL dá o x da parede em cada linha
+const DGL=y=>25.5+(y-14)*.5,DROWS=[];for(let y=14;y<H;y++){let xe=17;if(!inStore(17,y))break;while(inStore(xe,y))xe++;if(y>=front(xe))break;DROWS.push([y,xe]);}
+const DEND=DROWS.length?DROWS[DROWS.length-1][0]:13;
 const Z=new Array(W*H).fill('void');
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){const f=front(x);Z[y*W+x]=inStore(x,y)?'loja':y<f?'void':y<f+2?'var':y<f+3?'calc':y<f+6?'rua':'void';}
 const zoneAt=(x,y)=>(x<0||y<0||x>=W||y>=H)?'void':Z[y*W+x];
@@ -299,7 +302,8 @@ obj({id:'g_suc',k:'gfridge',x:16,y:20,w:1,h:1,ht:70,sh:'refri',wi:1});
 obj({id:'g_ces0',k:'shelf',x:19,y:9,w:1,h:14,ht:46,sh:'mercearia',sp:'w'});
 obj({id:'g_lim0',k:'shelf',x:20,y:9,w:1,h:14,ht:46,sh:'limpeza',sp:'e',mint:1});
 // higiene pessoal e perfumaria encostada na parede da Rua José Darcy, descendo em escadinha até perto da entrada
-[[23,9,5],[24,14,1],[25,15,2],[26,17,2],[27,19,2],[28,21,2],[29,23,2],[30,25,2]].forEach(([x,y,h],i)=>obj({id:i?'g_lim1_'+i:'g_lim1',k:'shelf',x,y,w:1,h,ht:46,sh:'higiene',sp:'w',mint:1,sub:i>0}));
+obj({id:'g_lim1',k:'shelf',x:23,y:9,w:1,h:5,ht:46,sh:'higiene',sp:'w',mint:1});
+DROWS.filter(([y])=>y<=26).forEach(([y,xe])=>obj({id:'g_lim1_'+y,k:'shelf',x:xe-1,y,w:1,h:1,ht:46,sh:'higiene',sp:'w',mint:1,sub:true,diag:1}));
 // ponta de gôndola de frente para a entrada, com a luminosa laranja (foto da loja, 29/12)
 obj({id:'ponta',k:'ponta',x:19,y:23,w:2,h:1,ht:50,lab:'Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária'});
 // cozinha, padaria, churrasqueira e assadão (frente à esquerda)
@@ -490,6 +494,7 @@ function buildStatic(){
   if(z==='coz'||z==='loja')for(const u of [.33,.66]){const a=P(x+u,y),b=P(x+u,y+1);c.strokeStyle='rgba(110,70,30,.18)';c.lineWidth=1;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
   if(z==='var'&&(x*5+y*3)%4===0)poly(c,[P(x+.15,y+.2),P(x+.8,y+.1),P(x+.88,y+.75),P(x+.2,y+.85)],'rgba(201,162,106,.75)');
   if(z==='calc'&&(x*7+y*3)%5===0)poly(c,[P(x+.3,y+.3),P(x+.7,y+.3),P(x+.7,y+.7),P(x+.3,y+.7)],'rgba(255,255,255,.18)');}
+ for(const [y,xe] of DROWS)poly(c,[P(xe-.02,y),P(DGL(y),y),P(DGL(y+1),y+1),P(xe-.02,y+1)],FLOOR.loja[(xe+y)&1]);
  // faixa de pedestres em frente à porta principal e linha da rua
  const rua0=x=>front(x)+3;
  for(let x=16;x<=19;x++)for(let k=0;k<3;k++){const y=rua0(x)+k;if(zoneAt(x,y)!=='rua')continue;for(let s=0;s<3;s++)poly(c,[P(x+s/3+.04,y+.08),P(x+s/3+.2,y+.08),P(x+s/3+.2,y+.92),P(x+s/3+.04,y+.92)],'rgba(255,255,255,.85)');}
@@ -522,7 +527,10 @@ function buildWalls(){WALLS.length=0;
    if(door){if(fac)WALLS.push({...seg,type:'doorframe'});continue;}
    if(!fac){const o1=OCC[y*W+x],o2=OCC[ny*W+nx];if((o1&&o1.k!=='none')||(o2&&o2.k!=='none'))continue;}
    WALLS.push(seg);}
-  if(z!=='var'&&zoneAt(x,y-1)==='void'&&!(y===0||(y===YO&&x<17)))WALLS.push({x1:x,y1:y,x2:x+1,y2:y,key:x+y+.5,type:'solid'});}}
+  if(z!=='var'&&zoneAt(x,y-1)==='void'&&!(y===0||(y===YO&&x<17)))WALLS.push({x1:x,y1:y,x2:x+1,y2:y,key:x+y+.5,type:'solid'});}
+ for(let i=WALLS.length-1;i>=0;i--){const w=WALLS[i];if(w.type==='solid'&&Math.min(w.x1,w.x2)>=24&&Math.min(w.y1,w.y2)>=14&&Math.max(w.y1,w.y2)<=DEND+1)WALLS.splice(i,1);}
+ if(DROWS.length){WALLS.push({x1:24,y1:14,x2:DGL(14),y2:14,key:24+14+.9,type:'solid'});
+  for(const [y] of DROWS)WALLS.push({x1:DGL(y),y1:y,x2:DGL(y+1),y2:y+1,key:DGL(y)+y+.75,type:'solid'});}}
 function drawWall(c,w,t){
  const a=P(w.x1,w.y1),b=P(w.x2,w.y2);
  // Ao vivo com a loja fechada: portas de aço baixadas na fachada
@@ -696,7 +704,15 @@ function drawSeg(c,s,t){
   if(s.i===0){const p=P(x+.02,y+1,ht+2),q=P(x+o.w-.02,y+1,ht+2),q2=P(x+o.w-.02,y+1,ht+20),p2=P(x+.02,y+1,ht+20);
    poly(c,[p,q,q2,p2],'#ff5a1a');c.strokeStyle='#d9dde0';c.lineWidth=1.5;c.beginPath();c.moveTo(...p);c.lineTo(...q);c.lineTo(...q2);c.lineTo(...p2);c.closePath();c.stroke();}
   break;}
- case 'shelf':{ // gôndola reta e contínua: preta com bordas verde-menta, 6 prateleiras (foto da loja, 29/12)
+ case 'shelf':if(o.diag){ // trecho encostado na parede reta da diagonal: uma peça só, sem degrau
+  const L0=DGL(y)-.06,L1=DGL(y+1)-.06,D=.8,sh=SHELF[o.sh],f=S.sh[o.sh]/sh.max,lv=6,gap=(ht-6)/lv;
+  const Q=(u,z)=>P(L0+(L1-L0)*u,y+u,z),Qw=(u,z)=>P(L0-D+(L1-L0)*u,y+u,z);
+  poly(c,[Q(0,0),Q(1,0),Q(1,ht),Q(0,ht)],'#1f2124');poly(c,[Qw(0,ht),Q(0,ht),Q(1,ht),Qw(1,ht)],'#2a2d31');
+  if(!DROWS.some(([yy])=>yy===y+1)||!OBJS.some(q=>q.diag&&q.y===y+1))poly(c,[Qw(1,0),Q(1,0),Q(1,ht),Qw(1,ht)],'#16181a');
+  for(let r=0;r<lv;r++){const z=3+r*gap;poly(c,[Q(0,z),Q(1,z),Q(1,z+1.6),Q(0,z+1.6)],'#7fd6b8');
+   for(let q=0;q<5;q++){if(((r*5+q)/(lv*5))>=f)continue;const u=.05+q*.19;poly(c,[Q(u,z+1.6),Q(u+.15,z+1.6),Q(u+.15,z+1.6+gap*.7),Q(u,z+1.6+gap*.7)],sh.col[(q+r+y)%sh.col.length]);}}
+  poly(c,[Q(0,ht-3),Q(1,ht-3),Q(1,ht),Q(0,ht)],'#7fd6b8');break;}
+  else{ // gôndola reta e contínua: preta com bordas verde-menta, 6 prateleiras (foto da loja, 29/12)
   const ax=(o.h>o.w||o.sp==='w'||o.sp==='e')?'x':'y',span=Math.max(o.w,o.h);box3(c,x,y,1,1,0,ht,'#1f2124');poly(c,[P(x,y,ht),P(x+1,y,ht),P(x+1,y+1,ht),P(x,y+1,ht)],'#2a2d31');
   const sh=SHELF[o.sh],f=S.sh[o.sh]/sh.max,lv=6,gap=(ht-6)/lv;
   for(let r=0;r<lv;r++){const z=3+r*gap;faceRect(c,x,y,0,1,z,z+1.6,'#7fd6b8',ax);
