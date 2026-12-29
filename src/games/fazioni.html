@@ -223,21 +223,23 @@ const Z=new Array(W*H).fill('void');
 for(let y=0;y<H;y++)for(let x=0;x<W;x++){const f=front(x);Z[y*W+x]=inStore(x,y)?'loja':y<f?'void':y<f+2?'var':y<f+3?'calc':y<f+6?'rua':'void';}
 const zoneAt=(x,y)=>(x<0||y<0||x>=W||y>=H)?'void':Z[y*W+x];
 const zr=(z,x0,y0,x1,y1,force)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(x>=0&&x<W&&y>=0&&y<H&&(force||inStore(x,y)))Z[y*W+x]=z;};
-zr('elev',0,20,1,22);zr('hall',2,20,4,22);zr('esc',5,20,7,22);zr('refe',8,20,11,22);
+zr('circ',0,20,7,22); // sem elevador e escada: a estrutura da loja é só o salão (imagem do Guilherme, 29/12)
+zr('refe',8,20,11,22);
 zr('circ',0,23,12,23);zr('circ',0,24,2,30);
 zr('acou',3,24,12,30);zr('frigA',3,25,5,27);zr('frigC',3,28,5,30);zr('frigB',8,24,12,26); // açougue: 3 câmaras frias (fotos de 29/12)
 zr('coz',0,31,2,39);zr('atr',3,31,5,39);zr('atrf',13,20,16,20);
 zr('dep',17,0,22,3);zr('cfri',14,9,16,19,1);zr('cfri',12,17,13,19,1); // depósito da câmara fria, atrás das portas de vidro (planta de 29/12)
 zr('wcz',17,4,18,5);zr('wcz2',17,6,18,7); // dois sanitários lado a lado logo depois do depósito (croqui do Guilherme, 29/12)
-zr('calc',22,1,25,4,1);
-const GRP={elev:'hall',hall:'hall',esc:'hall',refe:'refe',dep:'dep',wcz:'wcz',wcz2:'wcz2',circ:'circ',acou:'acou',frigA:'frigA',frigB:'frigB',frigC:'frigC',cfri:'cfri',coz:'coz',atr:'coz',atrf:'atrf',loja:'loja',var:'calc',calc:'calc',rua:'rua',void:'void'};
+// carga e descarga: sala fechada do lado de fora da parede da direita, na altura dos dois WC (imagem do Guilherme, 29/12)
+const CG0=4,CG1=8,CGX=28,CGD=6;for(let y=CG0;y<=CG1;y++){let x=17;while(inStore(x,y))x++;for(;x<CGX;x++)Z[y*W+x]='carga';}
+const GRP={elev:'hall',hall:'hall',esc:'hall',refe:'refe',dep:'dep',wcz:'wcz',wcz2:'wcz2',circ:'circ',acou:'acou',frigA:'frigA',frigB:'frigB',frigC:'frigC',cfri:'cfri',carga:'carga',coz:'coz',atr:'coz',atrf:'atrf',loja:'loja',var:'calc',calc:'calc',rua:'rua',void:'void'};
 const ek=(a,b,c,d)=>(a<c||(a===c&&b<d))?a+','+b+'|'+c+','+d:c+','+d+'|'+a+','+b;
 // portas da fachada: na loja de verdade (Ao vivo e loja completa) é uma entrada perto da ponta do assadão e a saída
 // perto da esquina (croqui do Guilherme, 29/12); na carreira a lojinha precisa da porta do meio
 const FD_GAME=[8,17,18,31],FD_REAL=[7,8,30,31];
 const FRONTDOORS=FD_GAME.map(x=>[x,front(x)-1]);
 const DOORS=new Set([[10,22,10,23],[12,23,13,23],[1,30,1,31],[3,22,3,23],[5,24,5,23],[5,28,6,28],[5,26,6,26],[12,19,12,20],[9,26,9,27],[10,30,10,31],[5,31,6,31],[16,20,16,21],
- [4,38,4,39],[1,39,1,40],[19,3,19,4],[21,2,22,2],[18,5,19,5],[18,7,19,7],...FRONTDOORS.map(([x,y])=>[x,y,x,y+1])].map(d=>ek(...d)));
+ [4,38,4,39],[1,39,1,40],[19,3,19,4],[22,CGD,23,CGD],[18,5,19,5],[18,7,19,7],...FRONTDOORS.map(([x,y])=>[x,y,x,y+1])].map(d=>ek(...d)));
 const BLK=new Set();let LAYWALL=false;const canPass=(x1,y1,x2,y2)=>{const g1=GRP[zoneAt(x1,y1)],g2=GRP[zoneAt(x2,y2)];if(g1==='void'||g2==='void')return false;if(BLK.size&&BLK.has(ek(x1,y1,x2,y2)))return false;if(LAYWALL)return true;return g1===g2||DOORS.has(ek(x1,y1,x2,y2));};
 
 // ================= dados do jogo
@@ -353,8 +355,6 @@ const NAMES=['Dona Lurdes','Seu Arno','Dona Ivone','Seu Valdir','Dona Neusa','Se
 // ================= objetos no mapa
 const OBJS=[],OCC=new Array(W*H).fill(null);
 const obj=o=>{o.w=o.w||1;o.h=o.h||1;OBJS.push(o);for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)OCC[y*W+x]=o;return o;};
-obj({id:'elev',k:'elev',x:0,y:20,w:2,h:3,ht:78,lab:'Elevador'});
-obj({id:'esc',k:'stairs',x:5,y:20,w:3,h:3,ht:40,lab:'Escada'});
 obj({id:'refm',k:'table',x:9,y:21,w:2,h:1,ht:24,lab:'Refeitório dos funcionários'});
 // depósito (ponta da ala), ração e sanitários
 obj({id:'dep1',k:'crates',x:17,y:0,w:3,h:1,ht:46,tap:'dep'});obj({id:'dep2',k:'crates',x:17,y:1,w:1,h:2,ht:46,tap:'dep'});
@@ -575,7 +575,7 @@ function makeIcons(){for(const id of [...Object.keys(ITEMS),...Object.keys(SHELF
 let dpr=1,cam={x:0,y:0,z:.7},STATIC=null;
 const ISO=(()=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(zoneAt(x,y)==='void')continue;for(const [u,v] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]]){const q=P(u,v);a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1]);}}return {x:a,y:b-90,w:c-a,h:d-b+90};})();
 const SB={x:ISO.x-40,y:ISO.y-40,w:ISO.w+80,h:ISO.h+80},SSC=1.3;
-const FLOOR={loja:['#ddc7a2','#d5bf98'],hall:['#e6e1d8','#dbd5ca'],elev:['#cfcac2','#cfcac2'],esc:['#e6e1d8','#dbd5ca'],dep:['#d9cab2','#cfbfa5'],circ:['#ded9d0','#d4cec3'],acou:['#f6f9fa','#e2ebee'],frigA:['#d6e8f3','#c7deec'],frigC:['#d6e8f3','#c7deec'],cfri:['#dbe9f2','#cddfeb'],frigB:['#d6e8f3','#c7deec'],coz:['#dcbd8f','#d2b182'],refe:['#e6e1d8','#dbd5ca'],wcz:['#e9f1f4','#dde8ec'],wcz2:['#e9f1f4','#dde8ec'],var:['#cdc5b6','#c4bbaa'],atr:['#ecdabf','#e1ccad'],atrf:['#ecdabf','#e1ccad'],calc:['#d5d0c6','#c8c2b6'],rua:['#585c62','#53575d']};
+const FLOOR={loja:['#ddc7a2','#d5bf98'],hall:['#e6e1d8','#dbd5ca'],elev:['#cfcac2','#cfcac2'],esc:['#e6e1d8','#dbd5ca'],dep:['#d9cab2','#cfbfa5'],carga:['#cfcac2','#c4bfb6'],circ:['#ded9d0','#d4cec3'],acou:['#f6f9fa','#e2ebee'],frigA:['#d6e8f3','#c7deec'],frigC:['#d6e8f3','#c7deec'],cfri:['#dbe9f2','#cddfeb'],frigB:['#d6e8f3','#c7deec'],coz:['#dcbd8f','#d2b182'],refe:['#e6e1d8','#dbd5ca'],wcz:['#e9f1f4','#dde8ec'],wcz2:['#e9f1f4','#dde8ec'],var:['#cdc5b6','#c4bbaa'],atr:['#ecdabf','#e1ccad'],atrf:['#ecdabf','#e1ccad'],calc:['#d5d0c6','#c8c2b6'],rua:['#585c62','#53575d']};
 function poly(c,pts,fill,stroke,lw){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.lineWidth=lw||1;c.strokeStyle=stroke;c.stroke();}}
 function boxW(c,x,y,w,h,z0,z1,top,left,right){const a=P(x,y,z1),b=P(x+w,y,z1),cc=P(x+w,y+h,z1),d=P(x,y+h,z1);
  poly(c,[d,cc,P(x+w,y+h,z0),P(x,y+h,z0)],left);poly(c,[b,cc,P(x+w,y+h,z0),P(x+w,y,z0)],right);poly(c,[a,b,cc,d],top);}
@@ -591,7 +591,7 @@ function buildStatic(){
   poly(c,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],f[(x+y)&1],z==='rua'?null:'rgba(90,60,30,.08)');
   if(FOVR&&FOVR[y*W+x]){const pc=FOVR[y*W+x];poly(c,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],pc[(x+y)&1],'rgba(60,40,20,.08)');return;}
   if(z==='loja'&&!LIVE&&S.piso&&PISOS[S.piso]){const pc=PISOS[S.piso];poly(c,[P(x,y),P(x+1,y),P(x+1,y+1),P(x,y+1)],pc[(x+y)&1],'rgba(60,40,20,.08)');return;}
-  const pis=z==='loja'?SPR.piso_bege:z==='calc'?SPR.piso_cinza:null;if(pis){c.drawImage(pis,P(x,y+1)[0]-.3,P(x,y)[1]-.3,64.6,32.6);return;}
+  const pis=z==='loja'?SPR.piso_bege:(z==='calc'||z==='carga')?SPR.piso_cinza:null;if(pis){c.drawImage(pis,P(x,y+1)[0]-.3,P(x,y)[1]-.3,64.6,32.6);return;}
   if(z==='coz'||z==='loja')for(const u of [.33,.66]){const a=P(x+u,y),b=P(x+u,y+1);c.strokeStyle='rgba(110,70,30,.18)';c.lineWidth=1;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
   if(z==='var'&&(x*5+y*3)%4===0)poly(c,[P(x+.15,y+.2),P(x+.8,y+.1),P(x+.88,y+.75),P(x+.2,y+.85)],'rgba(201,162,106,.75)');
   if(z==='calc'&&(x*7+y*3)%5===0)poly(c,[P(x+.3,y+.3),P(x+.7,y+.3),P(x+.7,y+.7),P(x+.3,y+.7)],'rgba(255,255,255,.18)');};
@@ -632,8 +632,8 @@ function buildStatic(){
 // paredes baixas e fachada
 const WALLS=[];
 function buildWalls(){WALLS.length=0;
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=zoneAt(x,y);if(z==='void'||z==='rua'||z==='calc')continue;
-  for(const [dx,dy] of [[0,1],[1,0]]){const nx=x+dx,ny=y+dy,g1=GRP[z],g2=GRP[zoneAt(nx,ny)];if(g1===g2)continue;
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=zoneAt(x,y);if(z==='void'||z==='rua'||z==='calc'||z==='carga')continue;
+  for(const [dx,dy] of [[0,1],[1,0]]){const nx=x+dx,ny=y+dy,g1=GRP[z],g2=GRP[zoneAt(nx,ny)];if(g1===g2||g2==='carga')continue;
    const door=DOORS.has(ek(x,y,nx,ny));const fac=g2==='calc'||g2==='rua'||(g2==='void'&&y+dy>=front(x+dx));const solid=g2==='void'&&!fac;
    const seg={x1:dx?x+1:x,y1:dx?y:y+1,x2:x+1,y2:y+1,key:x+y+1.5,type:fac?'facade':solid?'solid':'room',door,glass:(g1==='acou'||g2==='acou')&&(g1==='loja'||g2==='loja')};
    if(fac&&Math.max(seg.y1,seg.y2)>YO+5)continue; // a fachada da frente é feita reta logo abaixo
@@ -645,8 +645,9 @@ function buildWalls(){WALLS.length=0;
   for(let x=0;x<W;x++){if(!inn(zoneAt(x,front(x)-1)))continue;WALLS.push({x1:x,y1:FL(x),x2:x+1,y2:FL(x+1),key:x+.5+FL(x+.5),type:dx.has(x)?'doorframe':'facade',door:dx.has(x)});}}
  for(let i=WALLS.length-1;i>=0;i--){const w=WALLS[i],r=Math.min(w.y1,w.y2),lim=XE[r-1]!=null?XE[r-1]:XE[r];if(w.type==='solid'&&lim!=null&&r<=DEND+1&&Math.min(w.x1,w.x2)>=lim-.001)WALLS.splice(i,1);}
  if(DROWS.length){
-  for(const [y,xe] of DROWS)if(zoneAt(xe-1,y)!=='void')WALLS.push({x1:WLX(y,y),y1:y,x2:WLX(y,y+1),y2:y+1,key:(WLX(y,y)+WLX(y,y+1))/2+y+.5,type:'solid'});
+  for(const [y,xe] of DROWS)if(zoneAt(xe-1,y)!=='void'&&y!==CGD)WALLS.push({x1:WLX(y,y),y1:y,x2:WLX(y,y+1),y2:y+1,key:(WLX(y,y)+WLX(y,y+1))/2+y+.5,type:'solid'});
   const seg=(x1,y1,x2,y2)=>{const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let k=0;k<n;k++){const a=k/n,b=(k+1)/n,ax=x1+(x2-x1)*a,ay=y1+(y2-y1)*a,bx=x1+(x2-x1)*b,by=y1+(y2-y1)*b;WALLS.push({x1:ax,y1:ay,x2:bx,y2:by,key:(ax+bx)/2+(ay+by)/2,type:'solid'});}};
+  seg(DGL(CG0),CG0,CGX,CG0);seg(CGX,CG0,CGX,CG1+1);seg(CGX,CG1+1,DGL(CG1+1),CG1+1);
   if(HALL&&zoneAt(Math.floor(DGL(HY0+1))-1,HY0+1)!=='void'){seg(DGL(HY0),HY0,HX,HY0);seg(HX,HY0,HX,HY1);seg(HX,HY1,DGL(HY1),HY1);}}
  if(LAY&&LAY.walls)layWalls();}
 function drawWall(c,w,t){
@@ -1260,7 +1261,7 @@ function overlay(c){
   const txt=l.l>S.lvl?`Nível ${l.l}: ${l.n}`:`Comprar ${l.n} · ${brl(l.p)}`;lockTag(c,bx,by,txt,u,l.l<=S.lvl);if(l.l<=S.lvl){const w2=c.measureText(txt).width+34*u;HITS.push({x:bx-w2/2,y:by-16*u,w:w2,h:32*u,a:['lot',l.id]});}}
  if(BUILD&&BSEL){const o=BSEL;c.lineWidth=3;c.strokeStyle='#7c4dd8';c.setLineDash([6,4]);c.beginPath();const pts=[P(o.x,o.y),P(o.x+o.w,o.y),P(o.x+o.w,o.y+o.h),P(o.x,o.y+o.h)];c.moveTo(...pts[0]);for(const q of pts.slice(1))c.lineTo(...q);c.closePath();c.stroke();c.setLineDash([]);}
  // placa de fila única tirada a pedido do Guilherme
- if(z>.55){const [bx,by]=P(23.5,2.5,6);tag(c,bx,by,'Carga e descarga',u,'rgba(60,40,20,.55)');if(LIVE||!isCar())for(const [nm,x0] of [['Entrada',FD_REAL[0]],['Saída',FD_REAL[2]]]){const [ex,ey]=P(x0+1,front(x0)+1.2,4);tag(c,ex,ey,nm,u,'#1f7a3a');}if(HALL){const [hx,hy]=P(HX-2,(HY0+HY1)/2,10);tag(c,hx,hy,'Hall e escada do prédio',u,'rgba(60,40,20,.55)');}}
+ if(z>.55){const [bx,by]=P(26,6.5,6);tag(c,bx,by,'Carga e descarga',u,'rgba(60,40,20,.55)');if(LIVE||!isCar())for(const [nm,x0] of [['Entrada',FD_REAL[0]],['Saída',FD_REAL[2]]]){const [ex,ey]=P(x0+1,front(x0)+1.2,4);tag(c,ex,ey,nm,u,'#1f7a3a');}if(HALL){const [hx,hy]=P(HX-2,(HY0+HY1)/2,10);tag(c,hx,hy,'Hall e escada do prédio',u,'rgba(60,40,20,.55)');}}
  for(const sc of SECTORS){if(sc.lv!==S.lvl+1)continue;const os=OBJS.filter(o=>o.sec===sc.lv);if(!os.length)continue;let ax=0,ay=0;for(const o of os){ax+=o.x+o.w/2;ay+=o.y+o.h/2;}
   const [bx,by]=P(ax/os.length,ay/os.length,70);lockTag(c,bx,by,sc.lv===S.lvl+1?`Nível ${sc.lv}: ${sc.n}`:`Nível ${sc.lv}`,u,sc.lv===S.lvl+1);}
  if(S.lvl>=9){const [bx,by]=P(WCX,WCY+.5,80);if(S.wcCl){tag(c,bx,by,'Limpando…',u,'#3c7fd2');HITS.push({x:bx-50*u,y:by-14*u,w:100*u,h:28*u,a:['wc']});}
@@ -1519,7 +1520,7 @@ function rebuildWorld(){
 const LAYKEY='fazioni-loja3d-jogo',LAYLIVE='fazioni-loja3d-aovivo';let LAY=null,O0=null,CTR0=null,CX0=null,QTM0=null;
 const LKIND={shelf:1,gfridge:1,fridge:1,table:1,banca:1,plant:1,tree:1,coluna:1,crates:1,chest:1,adega:1,galoes:1,ponta:1,vaso:1,stairs:1,kcab:1,sink:1,inox:1,rack:1,patio:1,balloons:1,sign:1,cafe:1,wc:1,trilho:1,tanque:1,balanca:1,elev:1,depgal:1,tambor:1,frutas:1,serra:1,senha:1};
 const LFL={madeira:['#c99b68','#bf8f5b'],cinza:['#d7d3cc','#cdc9c1'],cimento:['#c9c9c4','#bfbfba'],branco:['#f4f7f8','#e6ecee'],azulejo:['#e9f1f4','#dde8ec'],frio:['#d6e8f3','#c7deec'],cozinha:['#dcbd8f','#d2b182'],xadrez:['#f3f1ea','#3a3a3e'],deck:['#cdc5b6','#c4bbaa'],calcada:['#d5d0c6','#c8c2b6'],asfalto:['#585c62','#53575d'],verde:['#cfe8d5','#c2dfca']};
-const LZD={loja:'bege',dep:'cinza',wcz:'azulejo',wcz2:'azulejo',cfri:'frio',hall:'cinza',esc:'cinza',refe:'cinza',atrf:'bege',circ:'cinza',acou:'branco',frigA:'frio',frigB:'frio',frigC:'frio',coz:'cozinha',atr:'bege',var:'deck',calc:'calcada',rua:'asfalto',elev:'cinza'};
+const LZD={loja:'bege',dep:'cinza',carga:'cimento',wcz:'azulejo',wcz2:'azulejo',cfri:'frio',hall:'cinza',esc:'cinza',refe:'cinza',atrf:'bege',circ:'cinza',acou:'branco',frigA:'frio',frigB:'frio',frigC:'frio',coz:'cozinha',atr:'bege',var:'deck',calc:'calcada',rua:'asfalto',elev:'cinza'};
 let FOVR=null;
 function loadLay(){try{if(!localStorage.getItem(LAYKEY)&&localStorage.getItem('fazioni-loja3d-v1')){localStorage.setItem(LAYKEY,localStorage.getItem('fazioni-loja3d-v1'));localStorage.removeItem('fazioni-loja3d-v1');}
  const j=localStorage.getItem(LIVE?LAYLIVE:LAYKEY);LAY=j?JSON.parse(j):null;}catch(e){LAY=null;}if(LAY&&(!LAY.items||!LAY.floor))LAY=null;}
@@ -1876,7 +1877,7 @@ function lsErrands(p,dt){ // reposição, limpeza, entrega e açougue andam pela
  // a câmara fria é abastecida por trás: congelados pela porta frigorífica, bebidas e fatiados pela outra porta
  const cold=k=>{p.carry=1;if(k==='congelados')lsRun(p,[{t:[17,9],wait:0},{t:[16,11],...fill(k)}]);else lsRun(p,[{t:[12,20],wait:0},{t:[16,k==='cerveja'?15:18],...fill(k)}]);};
  if(p.sec==='reposicao'&&p.lid==='p7'&&LV.open&&LV.n&&LV.n.m>=420&&LV.n.m<720&&Math.random()<.1){ // Mara confere a mercadoria que chega
-  p.et=30+Math.random()*30;p.note='conferindo a mercadoria';lsRun(p,[{t:[22,3],wait:16,fn:()=>{p.note=null;addFx(p.x,p.y,'Conferido!',null,'#3c7fd2');}}]);}
+  p.et=30+Math.random()*30;p.note='conferindo a mercadoria';lsRun(p,[{t:[25,6],wait:16,fn:()=>{p.note=null;addFx(p.x,p.y,'Conferido!',null,'#3c7fd2');}}]);}
  else if(p.sec==='cozinha'){p.et=20;const L=LV.n&&LCOZ[LV.n.wd];const cz=staff.filter(q=>q.sec==='cozinha'&&q.mode==='work');p.note=L?L[(cz.indexOf(p)+(LV.n.m>=600?1:0))%L.length]:null;}
  else if(p.sec==='reposicao'){p.et=4;const k=Object.keys(SHELF).find(k=>low(k)&&!(geraldoOn&&COLD.includes(k)));if(!k)return;if(COLD.includes(k)){cold(k);return;}p.carry=1;lsRun(p,[{t:pick(SPOTS[k]),...fill(k)}]);}
  else if(p.sec==='assados'&&lsFest()&&LV.n.m>=630&&LV.n.m<810&&Math.random()<.5){ // leitão só nas datas de fim de ano
@@ -1888,7 +1889,7 @@ function lsErrands(p,dt){ // reposição, limpeza, entrega e açougue andam pela
   lsRun(p,[{t,wait:3,fn:()=>{if(Math.abs(p.tx-WCX)<=1&&Math.abs(p.ty-WCY)<=2)S.wc=0;}}]);}
  else if(p.sec==='entrega'){ // Geraldo: entregas e, quando não tem entrega, abastece a câmara fria
   p.et=6;const k=COLD.find(low);if(k){cold(k);return;}
-  if(LV.open&&Math.random()<.35){p.et=30+Math.random()*30;p.carry=1;lsRun(p,[{t:[24,2],wait:4,fn:()=>{p.carry=0;}}]);}}
+  if(LV.open&&Math.random()<.35){p.et=30+Math.random()*30;p.carry=1;lsRun(p,[{t:[26,7],wait:4,fn:()=>{p.carry=0;}}]);}}
  else if(p.sec==='acougue'&&p.post&&(p.post[0]!==8||p.post[1]!==29)){ // a peça sai da câmara fria, passa na serra e vai para a vitrine
   p.et=40+Math.random()*50;const cam=pick([[4,26],[4,29],[10,25]]);
   lsRun(p,[{t:cam,wait:2.5,fn:()=>{p.carry=1;}},{t:[9,28],wait:3,fn:()=>{p.carry=0;addFx(p.x,p.y,'Serra',null,'#8a2a1a');}},{t:[12,29],wait:1.5,fn:()=>{const k=pick(['linguica','alcatra','picanha']);S.stock[k]=(S.stock[k]||0)+2;}}]);}
