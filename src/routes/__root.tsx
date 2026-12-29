@@ -17,7 +17,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { InstallTip } from "@/components/InstallTip";
 import { appHead } from "@/lib/pwa";
 import { currentHost } from "@/lib/host";
-import { pathAllowed, siteForHost } from "@/lib/site";
+import { PLANTAS_HOME, isPlantaHost, pathAllowed, siteForHost } from "@/lib/site";
 
 function NotFoundComponent() {
   return (
@@ -83,7 +83,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   staticData: { sitemap: false },
   // Cada jogo no seu endereço: o Sítio em sitiopedevento.online e o mercado em jogo.fazioni.app.
   beforeLoad: ({ location }) => {
-    if (!pathAllowed(siteForHost(currentHost()), location.pathname)) throw redirect({ to: "/" });
+    const host = currentHost();
+    // planta.fazioni.app: as maquetes 3D são páginas prontas em public/plantas.
+    if (isPlantaHost(host)) throw redirect({ href: PLANTAS_HOME, reloadDocument: true });
+    if (!pathAllowed(siteForHost(host), location.pathname)) throw redirect({ to: "/" });
   },
   head: () => {
     const app = appHead(siteForHost(currentHost()));

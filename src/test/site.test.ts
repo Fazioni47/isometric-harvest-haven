@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pathAllowed, siteForHost } from "@/lib/site";
+import { isPlantaHost, pathAllowed, siteForHost } from "@/lib/site";
 
 describe("siteForHost", () => {
   it("shows only the Sítio at its own address", () => {
@@ -39,5 +39,14 @@ describe("siteForHost", () => {
     }
     expect(pathAllowed("todos", "/fazioni")).toBe(true);
     expect(pathAllowed("todos", "/sitio")).toBe(true);
+  });
+
+  it("planta.fazioni.app is the 3D models address", () => {
+    expect(isPlantaHost("planta.fazioni.app")).toBe(true);
+    expect(isPlantaHost("Planta.Fazioni.app:443")).toBe(true);
+    expect(isPlantaHost("planta.fazioni.app, internal.host")).toBe(true);
+    expect(isPlantaHost("jogo.fazioni.app")).toBe(false);
+    expect(isPlantaHost("fazioni.app")).toBe(false);
+    expect(isPlantaHost(undefined)).toBe(false);
   });
 });

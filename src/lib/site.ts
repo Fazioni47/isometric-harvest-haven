@@ -5,8 +5,20 @@ export type Site = "sitio" | "fazioni" | "todos";
 const SITIO_HOSTS = ["sitiopedevento.online", "www.sitiopedevento.online"];
 const FAZIONI_HOSTS = ["jogo.fazioni.app", "www.jogo.fazioni.app"];
 
+// Maquetes 3D: planta.fazioni.app abre só a lista de maquetes (arquivos em public/plantas).
+const PLANTA_HOSTS = ["planta.fazioni.app", "www.planta.fazioni.app"];
+export const PLANTAS_HOME = "/plantas/index.html";
+
+const firstHost = (host: string | null | undefined) =>
+  (host ?? "").split(",")[0]!.trim().toLowerCase().replace(/:\d+$/, "");
+
+/** No endereço das maquetes, toda página do site leva para a lista de maquetes. */
+export function isPlantaHost(host: string | null | undefined): boolean {
+  return PLANTA_HOSTS.includes(firstHost(host));
+}
+
 export function siteForHost(host: string | null | undefined): Site {
-  const h = (host ?? "").split(",")[0]!.trim().toLowerCase().replace(/:\d+$/, "");
+  const h = firstHost(host);
   if (SITIO_HOSTS.includes(h)) return "sitio";
   if (FAZIONI_HOSTS.includes(h)) return "fazioni";
   return "todos";
