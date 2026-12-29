@@ -194,7 +194,9 @@ const cv=$('cv'),ctx=cv.getContext('2d');
 if(!CanvasRenderingContext2D.prototype.roundRect){CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h,r){r=Math.min(r,w/2,h/2);this.moveTo(x+r,y);this.arcTo(x+w,y,x+w,y+h,r);this.arcTo(x+w,y+h,x,y+h,r);this.arcTo(x,y+h,x,y,r);this.arcTo(x,y,x+w,y,r);this.closePath();};}
 
 // ================= util
-const TW=64,TH=32,W=34,H=46,YO=20;
+const TW=64,TH=32,W=47,H=46,YO=20;
+// FRM: loja completa e Ao vivo na estrutura nova (planta baixa com as medidas, frente reta na linha 37); a carreira continua na planta antiga
+let FRM=false;const FRY=37;
 const P=(x,y,z=0)=>[(x-y)*TW/2,(x+y)*TH/2-z];
 const rnd=(a,b)=>a+Math.random()*(b-a),ri=(a,b)=>Math.floor(rnd(a,b+1)),pick=a=>a[Math.floor(Math.random()*a.length)];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -209,8 +211,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 // de limpeza e cesta básica. YO desloca tudo para baixo para caber essa ala.
 // fachada em linha reta (croqui do Guilherme, 29/12): um piso fica dentro se o centro dele fica antes da linha
 const frontP=x=>Math.ceil(20-(x+.5)*9/33-.5);
-const FL=x=>YO+20-x*9/33;
-const front=x=>YO+frontP(x);
+const FL=x=>FRM?FRY:YO+20-x*9/33;
+const front=x=>FRM?FRY:YO+frontP(x);
 // parede da Rua José Darcy (planta do térreo, 29/12): no fundo ela corre mais para fora; na altura do hall com a escada
 // do prédio (linhas HY0..HY1) a parede contorna a escada; da escada até a fachada é uma reta, com a gôndola de higiene encostada
 // 29/12, croquis do Guilherme: a parede da Rua José Darcy é uma reta só, da esquina da frente até a ponta do depósito
@@ -220,7 +222,7 @@ const inStore=(x,y)=>{const py=y-YO;if(x<0||y<0||x>=W||y>=H||py>=frontP(x))retur
 const DROWS=[],XE={};for(let y=0;y<H;y++){let xe=17;if(!inStore(17,y))break;while(inStore(xe,y))xe++;if(y>=front(xe))break;DROWS.push([y,xe]);XE[y]=xe;}
 const DEND=DROWS.length?DROWS[DROWS.length-1][0]:13;
 const Z=new Array(W*H).fill('void');
-for(let y=0;y<H;y++)for(let x=0;x<W;x++){const f=front(x);Z[y*W+x]=inStore(x,y)?'loja':y<f?'void':y<f+2?'var':y<f+3?'calc':y<f+6?'rua':'void';}
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){const f=front(x);Z[y*W+x]=x>=34?'void':inStore(x,y)?'loja':y<f?'void':y<f+2?'var':y<f+3?'calc':y<f+6?'rua':'void';}
 const zoneAt=(x,y)=>(x<0||y<0||x>=W||y>=H)?'void':Z[y*W+x];
 const zr=(z,x0,y0,x1,y1,force)=>{for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(x>=0&&x<W&&y>=0&&y<H&&(force||inStore(x,y)))Z[y*W+x]=z;};
 zr('circ',0,20,7,22); // sem elevador e escada: a estrutura da loja é só o salão (imagem do Guilherme, 29/12)
@@ -236,7 +238,7 @@ const GRP={elev:'hall',hall:'hall',esc:'hall',refe:'refe',dep:'dep',wcz:'wcz',wc
 const ek=(a,b,c,d)=>(a<c||(a===c&&b<d))?a+','+b+'|'+c+','+d:c+','+d+'|'+a+','+b;
 // portas da fachada: na loja de verdade (Ao vivo e loja completa) é uma entrada perto da ponta do assadão e a saída
 // perto da esquina (croqui do Guilherme, 29/12); na carreira a lojinha precisa da porta do meio
-const FD_GAME=[8,17,18,31],FD_REAL=[7,8,30,31];
+const FD_GAME=[8,17,18,31],FD_REAL=[7,8,30,31],FD_FR=[14,15,31,32];const FDR=()=>FRM?FD_FR:FD_REAL;
 const FRONTDOORS=FD_GAME.map(x=>[x,front(x)-1]);
 const DOORS=new Set([[10,22,10,23],[12,23,13,23],[1,30,1,31],[3,22,3,23],[5,24,5,23],[5,28,6,28],[5,26,6,26],[12,19,12,20],[9,26,9,27],[10,30,10,31],[5,31,6,31],[16,20,16,21],
  [4,38,4,39],[1,39,1,40],[19,3,19,4],[22,CGD,23,CGD],[18,5,19,5],[18,7,19,7],...FRONTDOORS.map(([x,y])=>[x,y,x,y+1])].map(d=>ek(...d)));
@@ -458,7 +460,7 @@ const spotsOf=o=>o.spt?o.spt.map(t=>t.slice()):o.sp==='n'?Array.from({length:o.w
 const SPOTS={};for(const o of OBJS)if(o.sh)SPOTS[o.sh]=(SPOTS[o.sh]||[]).concat(spotsOf(o));
 for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(([x,y])=>{const o=OCC[y*W+x];return !o||o.decor;});
 // sanitários: a sujeira sobe com o movimento; limpo, a fama agradece
-const WCX=18,WCY=6;
+let WCX=18,WCY=6;
 
 // ================= estado
 let S;
@@ -573,7 +575,7 @@ function makeIcons(){for(const id of [...Object.keys(ITEMS),...Object.keys(SHELF
 
 // ================= desenho isométrico
 let dpr=1,cam={x:0,y:0,z:.7},STATIC=null;
-const ISO=(()=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(zoneAt(x,y)==='void')continue;for(const [u,v] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]]){const q=P(u,v);a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1]);}}return {x:a,y:b-90,w:c-a,h:d-b+90};})();
+const ISO=(()=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(zoneAt(x,y)==='void'&&!(y>=2&&y<44&&x>=0))continue;for(const [u,v] of [[x,y],[x+1,y],[x,y+1],[x+1,y+1]]){const q=P(u,v);a=Math.min(a,q[0]);b=Math.min(b,q[1]);c=Math.max(c,q[0]);d=Math.max(d,q[1]);}}return {x:a,y:b-90,w:c-a,h:d-b+90};})();
 const SB={x:ISO.x-40,y:ISO.y-40,w:ISO.w+80,h:ISO.h+80},SSC=1.3;
 const FLOOR={loja:['#ddc7a2','#d5bf98'],hall:['#e6e1d8','#dbd5ca'],elev:['#cfcac2','#cfcac2'],esc:['#e6e1d8','#dbd5ca'],dep:['#d9cab2','#cfbfa5'],carga:['#cfcac2','#c4bfb6'],circ:['#ded9d0','#d4cec3'],acou:['#f6f9fa','#e2ebee'],frigA:['#d6e8f3','#c7deec'],frigC:['#d6e8f3','#c7deec'],cfri:['#dbe9f2','#cddfeb'],frigB:['#d6e8f3','#c7deec'],coz:['#dcbd8f','#d2b182'],refe:['#e6e1d8','#dbd5ca'],wcz:['#e9f1f4','#dde8ec'],wcz2:['#e9f1f4','#dde8ec'],var:['#cdc5b6','#c4bbaa'],atr:['#ecdabf','#e1ccad'],atrf:['#ecdabf','#e1ccad'],calc:['#d5d0c6','#c8c2b6'],rua:['#585c62','#53575d']};
 function poly(c,pts,fill,stroke,lw){c.beginPath();c.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)c.lineTo(pts[i][0],pts[i][1]);c.closePath();if(fill){c.fillStyle=fill;c.fill();}if(stroke){c.lineWidth=lw||1;c.strokeStyle=stroke;c.stroke();}}
@@ -595,7 +597,10 @@ function buildStatic(){
   if(z==='coz'||z==='loja')for(const u of [.33,.66]){const a=P(x+u,y),b=P(x+u,y+1);c.strokeStyle='rgba(110,70,30,.18)';c.lineWidth=1;c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();}
   if(z==='var'&&(x*5+y*3)%4===0)poly(c,[P(x+.15,y+.2),P(x+.8,y+.1),P(x+.88,y+.75),P(x+.2,y+.85)],'rgba(201,162,106,.75)');
   if(z==='calc'&&(x*7+y*3)%5===0)poly(c,[P(x+.3,y+.3),P(x+.7,y+.3),P(x+.7,y+.7),P(x+.3,y+.7)],'rgba(255,255,255,.18)');};
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=zoneAt(x,y);if(z==='void')continue;tileFloor(x,y,z);}
+ if(FRM&&LAY&&LAY.out){const out=z=>z==='var'||z==='calc'||z==='rua';for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=zoneAt(x,y);if(out(z))tileFloor(x,y,z);}
+  c.save();c.beginPath();LAY.out.forEach((q,i)=>{const p=P(q[0],q[1]);if(i)c.lineTo(p[0],p[1]);else c.moveTo(p[0],p[1]);});c.closePath();c.clip();
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=zoneAt(x,y);if(z!=='void'&&!out(z))tileFloor(x,y,z);}c.restore();}
+ else for(let y=0;y<H;y++)for(let x=0;x<W;x++){const z=zoneAt(x,y);if(z==='void')continue;tileFloor(x,y,z);}
  // fachada reta: acerta o piso dos dois lados da linha (loja, varanda, calçada, rua)
  for(let x=0;x<W;x++){const fy=front(x);for(const o of [0,2,3,6]){const r=fy+o,A=zoneAt(x,r-1),B=zoneAt(x,r);if(A===B||(A==='void'&&B==='void'))continue;
   const L=u=>FL(u)+o,tile=yy=>{c.beginPath();const q=[P(x,yy),P(x+1,yy),P(x+1,yy+1),P(x,yy+1)];c.moveTo(q[0][0],q[0][1]);for(const k of q)c.lineTo(k[0],k[1]);c.closePath();c.clip();};
@@ -603,19 +608,19 @@ function buildStatic(){
   const fill=(yy,z)=>{if(z==='void'){c.globalCompositeOperation='destination-out';poly(c,[P(x,yy),P(x+1,yy),P(x+1,yy+1),P(x,yy+1)],'#000');c.globalCompositeOperation='source-over';}else tileFloor(x,yy,z);};
   if(Math.max(L(x),L(x+1))>r){c.save();tile(r);half(true);fill(r,A);c.restore();}
   if(Math.min(L(x),L(x+1))<r){c.save();tile(r-1);half(false);fill(r-1,B);c.restore();}}}
- for(const [y,xe] of DROWS){if(zoneAt(xe-1,y)==='void')continue;const zz=zoneAt(xe-1,y),f=zz==='loja'&&!LIVE&&S.piso&&PISOS[S.piso]?PISOS[S.piso]:FLOOR[zz]||FLOOR.loja;poly(c,[P(xe-.02,y),P(WLX(y,y),y),P(WLX(y,y+1),y+1),P(xe-.02,y+1)],f[(xe+y)&1]);}
+ if(!FRM)for(const [y,xe] of DROWS){if(zoneAt(xe-1,y)==='void')continue;const zz=zoneAt(xe-1,y),f=zz==='loja'&&!LIVE&&S.piso&&PISOS[S.piso]?PISOS[S.piso]:FLOOR[zz]||FLOOR.loja;poly(c,[P(xe-.02,y),P(WLX(y,y),y),P(WLX(y,y+1),y+1),P(xe-.02,y+1)],f[(xe+y)&1]);}
  // hall do prédio com a escada para o 2º andar, fora da loja
  if(HALL&&zoneAt(Math.floor(DGL(HY0+1))-1,HY0+1)!=='void'){poly(c,[P(DGL(HY0),HY0),P(HX,HY0),P(HX,HY1),P(DGL(HY1),HY1)],'#e3ded5');
  for(let k=0;k<7;k++){const y0=HY0+.6+k*.55;poly(c,[P(HX-3.2,y0),P(HX-.6,y0),P(HX-.6,y0+.38),P(HX-3.2,y0+.38)],k%2?'#cfc8bc':'#d9d3c8');}}
  // faixa de pedestres em frente à porta principal e linha da rua
  const rua0=x=>front(x)+3;
  for(let x=16;x<=19;x++)for(let k=0;k<3;k++){const y=rua0(x)+k;if(zoneAt(x,y)!=='rua')continue;for(let s=0;s<3;s++)poly(c,[P(x+s/3+.04,y+.08),P(x+s/3+.2,y+.08),P(x+s/3+.2,y+.92),P(x+s/3+.04,y+.92)],'rgba(255,255,255,.85)');}
- for(let x=0;x<W;x++){if(x>=16&&x<=19)continue;c.strokeStyle='#f2c94c';c.lineWidth=3;c.setLineDash([10,10]);c.beginPath();const a=P(x,FL(x)+4.5),b=P(x+1,FL(x+1)+4.5);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.setLineDash([]);}
+ for(let x=0;x<W;x++){if(x>=16&&x<=19)continue;if(zoneAt(x,Math.floor(FL(x)+4.5))!=='rua')continue;c.strokeStyle='#f2c94c';c.lineWidth=3;c.setLineDash([10,10]);c.beginPath();const a=P(x,FL(x)+4.5),b=P(x+1,FL(x+1)+4.5);c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke();c.setLineDash([]);}
  // tapetes das portas
  for(const [x,y] of FRONTDOORS)poly(c,[P(x+.1,y+.4),P(x+.9,y+.4),P(x+.9,y+.95),P(x+.1,y+.95)],'#5b4a3a');
  // paredes altas: onde a loja encosta no lado de fora, ao norte e a oeste
  const WH=74,inner=(x,y)=>{const z=zoneAt(x,y);return z!=='void'&&z!=='var'&&z!=='calc'&&z!=='rua';};
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inner(x,y))continue;
+ if(!FRM)for(let y=0;y<H;y++)for(let x=0;x<W;x++){if(!inner(x,y))continue;
   if(zoneAt(x,y-1)==='void'&&(y===0||(y===YO&&x<17))){const a=P(x,y,0),b=P(x+1,y,0),bt=P(x+1,y,WH),at=P(x,y,WH);poly(c,[a,b,bt,at],'#f6ecda');
    poly(c,[a,b,P(x+1,y,16),P(x,y,16)],'#1d8a3a');poly(c,[P(x,y,16),P(x+1,y,16),P(x+1,y,21),P(x,y,21)],'#f28a1a');poly(c,[at,bt,P(x+1,y,WH+3),P(x,y,WH+3)],'#d9c7a6');}
   if(zoneAt(x-1,y)==='void'&&(x===0||x===17)){const a=P(x,y,0),b=P(x,y+1,0);poly(c,[a,b,P(x,y+1,WH),P(x,y,WH)],'#ece0c9');
@@ -624,9 +629,9 @@ function buildStatic(){
  const signN=(x0,x1,txt,bg,y=0)=>{if(zoneAt(x0+1,y)==='void')return;const a=P(x0+.15,y,60),b=P(x1-.15,y,60),cc=P(x1-.15,y,40),d=P(x0+.15,y,40);poly(c,[a,b,cc,d],bg,'#fff',2);const m=P((x0+x1)/2,y,50);c.save();c.translate(m[0],m[1]);c.transform(1,.5,0,1,0,0);c.fillStyle='#fff';c.font='600 13px Fredoka,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,0,0);c.restore();};
  const signW=(y0,y1,txt,bg,x=0)=>{if(zoneAt(x,y0+1)==='void')return;const a=P(x,y0+.15,60),b=P(x,y1-.15,60),cc=P(x,y1-.15,40),d=P(x,y0+.15,40);poly(c,[a,b,cc,d],bg,'#fff',2);const m=P(x,(y0+y1)/2,50);c.save();c.translate(m[0],m[1]);c.transform(1,-.5,0,1,0,0);c.fillStyle='#fff';c.font='600 13px Fredoka,system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(txt,0,0);c.restore();};
  {const PL=[['#b7262e','#f5e6c8'],['#1f3b5c','#f2b134'],['#f5e6c8','#b7262e'],['#2f6b3a','#f5e6c8'],['#3a2a1e','#f2b134'],['#f2b134','#3a2a1e'],['#e2557a','#fff'],['#1f3b5c','#ffffff']];
-  if(zoneAt(17,16)!=='void')for(let k=0;k<8;k++){const y0=15.06+k*.49,y1=y0+.4;poly(c,[P(17,y0,72),P(17,y1,72),P(17,y1,61),P(17,y0,61)],PL[k][0],'#d9c7a6',1.5);const m=P(17,(y0+y1)/2,66.5);c.save();c.translate(m[0],m[1]);c.transform(1,-.5,0,1,0,0);c.fillStyle=PL[k][1];c.fillRect(-5,-1.5,10,3);if(k%2)c.fillRect(-3,-4.5,6,2);c.restore();}}
- signN(8,12,'Refeitório','#8c8579',YO);signN(13,17,'Fatiados','#3c7fd2',YO);signN(17,20,'Depósito','#8b6a43',0);
- signW(24,29,'Circulação','#8c8579');signW(9,14,'Congelados','#3c7fd2',17);
+  if(!FRM&&zoneAt(17,16)!=='void')for(let k=0;k<8;k++){const y0=15.06+k*.49,y1=y0+.4;poly(c,[P(17,y0,72),P(17,y1,72),P(17,y1,61),P(17,y0,61)],PL[k][0],'#d9c7a6',1.5);const m=P(17,(y0+y1)/2,66.5);c.save();c.translate(m[0],m[1]);c.transform(1,-.5,0,1,0,0);c.fillStyle=PL[k][1];c.fillRect(-5,-1.5,10,3);if(k%2)c.fillRect(-3,-4.5,6,2);c.restore();}}
+ if(!FRM){signN(8,12,'Refeitório','#8c8579',YO);signN(13,17,'Fatiados','#3c7fd2',YO);signN(17,20,'Depósito','#8b6a43',0);
+ signW(24,29,'Circulação','#8c8579');signW(9,14,'Congelados','#3c7fd2',17);}
 }
 
 // paredes baixas e fachada
@@ -647,7 +652,7 @@ function buildWalls(){WALLS.length=0;
  if(DROWS.length){
   for(const [y,xe] of DROWS)if(zoneAt(xe-1,y)!=='void'&&y!==CGD)WALLS.push({x1:WLX(y,y),y1:y,x2:WLX(y,y+1),y2:y+1,key:(WLX(y,y)+WLX(y,y+1))/2+y+.5,type:'solid'});
   const seg=(x1,y1,x2,y2)=>{const n=Math.max(1,Math.ceil(Math.hypot(x2-x1,y2-y1)));for(let k=0;k<n;k++){const a=k/n,b=(k+1)/n,ax=x1+(x2-x1)*a,ay=y1+(y2-y1)*a,bx=x1+(x2-x1)*b,by=y1+(y2-y1)*b;WALLS.push({x1:ax,y1:ay,x2:bx,y2:by,key:(ax+bx)/2+(ay+by)/2,type:'solid'});}};
-  seg(DGL(CG0),CG0,CGX,CG0);seg(CGX,CG0,CGX,CG1+1);seg(CGX,CG1+1,DGL(CG1+1),CG1+1);
+  if(zoneAt(CGX-1,CG0)==='carga'&&zoneAt(Math.ceil(DGL(CG0))-2,CG0)!=='void'){seg(DGL(CG0),CG0,CGX,CG0);seg(CGX,CG0,CGX,CG1+1);seg(CGX,CG1+1,DGL(CG1+1),CG1+1);}
   if(HALL&&zoneAt(Math.floor(DGL(HY0+1))-1,HY0+1)!=='void'){seg(DGL(HY0),HY0,HX,HY0);seg(HX,HY0,HX,HY1);seg(HX,HY1,DGL(HY1),HY1);}}
  if(LAY&&LAY.walls)layWalls();}
 function drawWall(c,w,t){
@@ -1119,20 +1124,21 @@ function payUp(c,k){
 // repositores
 function updStaff(dt){
  const nRep=S.lvl<7?0:S.upg.repo2?2:1;
- let reps=staff.filter(s=>s.role==='repo');while(reps.length<nRep){const s=mkStaff('repo',19,2);staff.push(s);reps.push(s);}
+ let reps=staff.filter(s=>s.role==='repo');while(reps.length<nRep){const d=MP([19,2]);const s=mkStaff('repo',d[0],d[1]);staff.push(s);reps.push(s);}
  for(const s of reps){s.ph+=dt;
   if(s.state==='home'){if(restockQ.length){s.job=restockQ.shift();const sp=SPOTS[s.job][0];s.carry=1;if(goTo(s,sp[0],sp[1]))s.state='go';else{S.sh[s.job]=SHELF[s.job].max;delete pendingR[s.job];s.job=null;}}}
   else if(s.state==='go'){if(move(s,dt)){s.state='work';s.timer=1.4;}}
-  else if(s.state==='work'){s.timer-=dt;if(s.timer<=0){S.sh[s.job]=SHELF[s.job].max;delete pendingR[s.job];addFx(s.x,s.y,'Reposto!',null,'#3c7fd2');s.carry=0;s.job=null;if(restockQ.length)s.state='home';else{goTo(s,19,2);s.state='back';}}}
+  else if(s.state==='work'){s.timer-=dt;if(s.timer<=0){S.sh[s.job]=SHELF[s.job].max;delete pendingR[s.job];addFx(s.x,s.y,'Reposto!',null,'#3c7fd2');s.carry=0;s.job=null;if(restockQ.length)s.state='home';else{const d=MP([19,2]);goTo(s,d[0],d[1]);s.state='back';}}}
   else if(s.state==='back'){if(restockQ.length){s.path=s.path.slice(0,1);s.state='home';}else if(move(s,dt))s.state='home';}
  }
 }
 const STAFFLOOK=(role)=>{const L=look();L.shirt=role==='cook'?'#ffffff':'#1d8a3a';L.apron=role==='cook'?'#f28a1a':role==='butch'?'#ffffff':'#f28a1a';L.cap=role==='cook'?'#fff':role==='butch'?'#ffffff':null;L.pants='#2c3e50';L.bag=false;return L;};
-function mkStaff(role,x,y,face=1){return {kind:'staff',role,x:x+.5,y:y+.5,tx:x,ty:y,spd:2.2,look:STAFFLOOK(role),ph:Math.random()*9,path:[],state:'home',face,alpha:1};}
+function mkStaffN(role,x,y,face=1){const f=FRM;FRM=false;const s=mkStaff(role,x,y,face);FRM=f;return s;}
+function mkStaff(role,x,y,face=1){if(FRM&&role!=='repo'){[x,y]=MP([x,y]);}return {kind:'staff',role,x:x+.5,y:y+.5,tx:x,ty:y,spd:2.2,look:STAFFLOOK(role),ph:Math.random()*9,path:[],state:'home',face,alpha:1};}
 function fixedStaff(){
  const L=[mkStaff('cook',5,37),mkStaff('atend',12,35)];const lv=S.lvl;if(lv>=2){L.push(mkStaff('cook',4,35,-1),mkStaff('atend',5,34));}if(lv>=4){L.push(mkStaff('cook',2,34,-1),mkStaff('cook',2,37,-1));}if(lv>=5)L.push(mkStaff('cook',2,32,-1));if(lv>=6)L.push(mkStaff('butch',12,28));
  if(S.upg.atend2&&lv>=2)L.push(mkStaff('atend',5,33));if(S.upg.frios)L.push(mkStaff('atend',11,30));
- CAIXAS.forEach(k=>{if(cxOpen(k.i))L.push(mkStaff('atend',k.op[0],k.op[1]));});return L;
+ CAIXAS.forEach(k=>{if(cxOpen(k.i))L.push(mkStaffN('atend',k.op[0],k.op[1]));});return L;
 }
 
 // ================= estações
@@ -1261,7 +1267,7 @@ function overlay(c){
   const txt=l.l>S.lvl?`Nível ${l.l}: ${l.n}`:`Comprar ${l.n} · ${brl(l.p)}`;lockTag(c,bx,by,txt,u,l.l<=S.lvl);if(l.l<=S.lvl){const w2=c.measureText(txt).width+34*u;HITS.push({x:bx-w2/2,y:by-16*u,w:w2,h:32*u,a:['lot',l.id]});}}
  if(BUILD&&BSEL){const o=BSEL;c.lineWidth=3;c.strokeStyle='#7c4dd8';c.setLineDash([6,4]);c.beginPath();const pts=[P(o.x,o.y),P(o.x+o.w,o.y),P(o.x+o.w,o.y+o.h),P(o.x,o.y+o.h)];c.moveTo(...pts[0]);for(const q of pts.slice(1))c.lineTo(...q);c.closePath();c.stroke();c.setLineDash([]);}
  // placa de fila única tirada a pedido do Guilherme
- if(z>.55){const [bx,by]=P(26,6.5,6);tag(c,bx,by,'Carga e descarga',u,'rgba(60,40,20,.55)');if(LIVE||!isCar())for(const [nm,x0] of [['Entrada',FD_REAL[0]],['Saída',FD_REAL[2]]]){const [ex,ey]=P(x0+1,front(x0)+1.2,4);tag(c,ex,ey,nm,u,'#1f7a3a');}if(HALL){const [hx,hy]=P(HX-2,(HY0+HY1)/2,10);tag(c,hx,hy,'Hall e escada do prédio',u,'rgba(60,40,20,.55)');}}
+ if(z>.55){const [bx,by]=FRM?P(41.3,12.5,6):P(26,6.5,6);tag(c,bx,by,'Carga e descarga',u,'rgba(60,40,20,.55)');if(LIVE||!isCar())for(const [nm,x0] of [['Entrada',FDR()[0]],['Saída',FDR()[2]]]){const [ex,ey]=P(x0+1,front(x0)+1.2,4);tag(c,ex,ey,nm,u,'#1f7a3a');}if(HALL){const [hx,hy]=P(HX-2,(HY0+HY1)/2,10);tag(c,hx,hy,'Hall e escada do prédio',u,'rgba(60,40,20,.55)');}}
  for(const sc of SECTORS){if(sc.lv!==S.lvl+1)continue;const os=OBJS.filter(o=>o.sec===sc.lv);if(!os.length)continue;let ax=0,ay=0;for(const o of os){ax+=o.x+o.w/2;ay+=o.y+o.h/2;}
   const [bx,by]=P(ax/os.length,ay/os.length,70);lockTag(c,bx,by,sc.lv===S.lvl+1?`Nível ${sc.lv}: ${sc.n}`:`Nível ${sc.lv}`,u,sc.lv===S.lvl+1);}
  if(S.lvl>=9){const [bx,by]=P(WCX,WCY+.5,80);if(S.wcCl){tag(c,bx,by,'Limpando…',u,'#3c7fd2');HITS.push({x:bx-50*u,y:by-14*u,w:100*u,h:28*u,a:['wc']});}
@@ -1517,18 +1523,28 @@ function rebuildWorld(){
  for(const k in SPOTS)SPOTS[k]=SPOTS[k].filter(([x,y])=>{const o=OCC[y*W+x];return (!o||o.decor)&&zoneAt(x,y)!=='void';});
  buildWalls();buildStatic();}
 // ---------- a loja montada em 3D (/montar/) vale para o jogo e para o Ao vivo
+// estrutura nova pela planta baixa (a mesma base do editor 3D)
+const REALBASE={"W":47,"H":41,"floor":["","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cimento","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cinza","cimento","cimento","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cinza","cimento","cimento","cimento","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cinza","cinza","cimento","cimento","cimento","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cinza","cinza","cimento","cimento","cimento","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","cinza","cinza","cinza","cinza","cinza","cinza","cimento","cimento","cimento","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","azulejo","cinza","cinza","cinza","cinza","cinza","cimento","cimento","cimento","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","azulejo","azulejo","azulejo","bege","bege","bege","bege","cimento","cimento","cimento","cimento","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","azulejo","azulejo","bege","bege","bege","bege","bege","cimento","cimento","cimento","cimento","","","","","","","","","","","","","","","","","","","bege","bege","","","","","","","","","","","","","","","","bege","azulejo","azulejo","bege","bege","bege","bege","bege","bege","cimento","cimento","cimento","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","","","","","","","","","","","","","","bege","bege","bege","bege","bege","","","","cimento","cimento","cimento","cimento","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","bege","bege","bege","bege","bege","bege","","","","cimento","cimento","cimento","cimento","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","bege","bege","bege","bege","bege","bege","","","","cimento","cimento","cimento","cimento","cimento","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","bege","bege","bege","bege","bege","bege","bege","","","","cimento","cimento","cimento","cimento","cimento","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","bege","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","","",""],"walls":[[35.81,37,35.8,19.99,"ext","real"],[35.8,19.99,36.01,15.86,"ext","real"],[36.01,15.86,39.59,15.8,"ext","real"],[39.59,15.8,39.81,19.6,"ext","real"],[39.81,19.6,43.45,19.71,"ext","real"],[43.45,19.71,40.96,7.58,"ext","real"],[40.96,7.58,38.61,5.76,"ext","real"],[38.61,5.76,38.44,3.9,"ext","real"],[38.44,3.9,38.06,3.72,"ext","real"],[38.06,3.72,28.23,22.09,"ext","real"],[28.23,22.09,14.48,15.6,"ext","real"],[14.48,15.6,3,37,"ext","real"],[39.59,15.8,39.51,15,"int","real"],[39.51,15,39.32,13.01,"portam","real"],[39.32,13.01,38.61,5.76,"int","real"],[33.16,12.3,34.95,12.83,"int","real"],[32.44,13.92,34.29,14.62,"int","real"],[31.38,15.81,33.89,15.71,"int","real"],[33.89,15.71,33.95,15.55,"int","real"],[33.95,15.55,34.23,14.78,"portam","real"],[34.23,14.78,34.29,14.62,"int","real"],[34.29,14.62,34.39,14.35,"int","real"],[34.39,14.35,34.85,13.1,"portam","real"],[34.85,13.1,34.95,12.83,"int","real"],[39.33,13.22,36.37,12.83,"int","real"],[3,37,13.5,37,"ext","real"],[13.5,37,15.58,37,"porta","real"],[15.58,37,17.66,37,"porta","real"],[17.66,37,30,37,"ext","real"],[30,37,32.64,37,"porta","real"],[32.64,37,35.27,37,"porta","real"],[35.27,37,35.81,37,"ext","real"]],"items":[{"k":"table","x":15,"y":18,"w":2,"h":1,"ht":24,"n":"Refeitório dos funcionários","id":"refm","r":0,"gid":"refm"},{"k":"crates","x":36,"y":10,"w":3,"h":1,"ht":46,"id":"dep1","r":0,"gid":"dep1"},{"k":"crates","x":37,"y":7,"w":1,"h":2,"ht":46,"id":"dep2","r":0,"gid":"dep2"},{"k":"depgal","x":39,"y":9,"w":1,"h":1,"ht":30,"id":"dep3","r":0,"gid":"dep3"},{"k":"gas","x":42,"y":18,"w":1,"h":1,"ht":40,"n":"Central de gás","id":"gas","r":0,"gid":"gas"},{"k":"shelf","x":37,"y":13,"w":1,"h":2,"ht":44,"n":"Ração","sh":"racao","id":"g_rac","r":0,"gid":"g_rac"},{"k":"wc","x":33,"y":14,"w":1,"h":1,"ht":34,"n":"Sanitário","id":"wc","r":0,"gid":"wc"},{"k":"wc","x":33,"y":13,"w":1,"h":1,"ht":34,"n":"Sanitário","id":"wc2","r":0,"gid":"wc2"},{"k":"gfridge","x":26,"y":22,"w":1,"h":3,"ht":70,"n":"Congelados","sh":"congelados","id":"g_cong","r":0,"gid":"g_cong"},{"k":"crates","x":39,"y":10,"w":1,"h":2,"ht":46,"n":"Câmara fria: estoque dos congelados","id":"cf1","r":0,"gid":"cf1"},{"k":"crates","x":36,"y":8,"w":1,"h":2,"ht":46,"n":"Câmara fria: estoque de cervejas, refrigerantes e sucos","id":"cf2","r":0,"gid":"cf2"},{"k":"crates","x":38,"y":6,"w":1,"h":1,"ht":46,"n":"Câmara fria: estoque dos fatiados","id":"cf3","r":0,"gid":"cf3"},{"k":"gfridge","x":28,"y":22,"w":1,"h":4,"ht":70,"n":"Cervejas e chopps","sh":"cerveja","id":"g_cerv","r":0,"gid":"g_cerv"},{"k":"gfridge","x":28,"y":26,"w":1,"h":4,"ht":70,"n":"Sucos e refrigerantes","sh":"refri","id":"g_ref","r":0,"gid":"g_ref"},{"k":"gfridge","x":26,"y":25,"w":1,"h":1,"ht":70,"n":"Sucos e refrigerantes","sh":"refri","id":"g_suc","r":0,"gid":"g_suc"},{"k":"ponta","x":30,"y":31,"w":2,"h":1,"ht":50,"n":"Ponta de gôndola: panetone, café, leite, sabão em pó e água sanitária","id":"ponta","r":0,"gid":"ponta"},{"k":"kcab","x":7,"y":35,"w":1,"h":1,"ht":28,"n":"Bancada da cozinha","id":"kcab","r":0,"gid":"kcab"},{"k":"grill","x":6,"y":32,"w":1,"h":4,"ht":58,"n":"Churrasqueira","id":"grill","r":0,"gid":"grill"},{"k":"stove","x":4,"y":36,"w":2,"h":1,"ht":28,"n":"Cozinha","id":"stove","r":0,"gid":"stove"},{"k":"sink","x":7,"y":36,"w":1,"h":1,"ht":28,"n":"Pia","id":"sink","r":0,"gid":"sink"},{"k":"fryer","x":4,"y":35,"w":2,"h":1,"ht":28,"n":"Coxinhas","id":"fryer","r":0,"gid":"fryer"},{"k":"kcab","x":6,"y":36,"w":1,"h":1,"ht":28,"n":"Bancada de modelar coxinha","id":"kcab2","r":0,"gid":"kcab2"},{"k":"climatica","x":5,"y":34,"w":1,"h":1,"ht":70,"n":"Câmara climática do pão francês: 20 telas de 30 pães","id":"clima","r":0,"gid":"clima"},{"k":"oven","x":5,"y":33,"w":1,"h":1,"ht":44,"n":"Padaria","id":"oven","r":0,"gid":"oven"},{"k":"table","x":8,"y":36,"w":1,"h":1,"ht":24,"n":"Mesa dos pães","id":"mesa","r":0,"gid":"mesa"},{"k":"maq","x":9,"y":28,"w":1,"h":3,"ht":40,"n":"Assadão de carne","id":"maq","r":0,"gid":"maq"},{"k":"rotis","x":9,"y":36,"w":4,"h":1,"ht":52,"n":"Máquinas de frango","id":"rotis","r":0,"gid":"rotis"},{"k":"shelf","x":13,"y":32,"w":3,"h":1,"ht":52,"n":"Pães embalados","sh":"paes","id":"g_pao","r":0,"gid":"g_pao"},{"k":"counter","x":16,"y":25,"w":1,"h":1,"ht":30,"n":"Estufa quente","ctr":"quente","id":"equente","r":0,"gid":"equente"},{"k":"counter","x":16,"y":26,"w":1,"h":1,"ht":30,"n":"Estufa gelada","ctr":"gelada","id":"egelada","r":0,"gid":"egelada"},{"k":"counter","x":16,"y":27,"w":1,"h":1,"ht":30,"n":"Estufa seca: farofa, pães e salgados embalados","id":"eseca","r":0,"gid":"eseca"},{"k":"senha","x":8,"y":35,"w":1,"h":1,"ht":44,"n":"Senha do assadão: o cliente pega aqui e espera ser chamado","id":"senha","r":0,"gid":"senha"},{"k":"pack","x":13,"y":35,"w":1,"h":1,"ht":24,"n":"Mesa de embalar os pedidos","id":"pack","r":0,"gid":"pack"},{"k":"galoes","x":14,"y":30,"w":2,"h":1,"ht":50,"n":"Água em galão","sh":"agua","id":"galoes","r":0,"gid":"galoes"},{"k":"tambor","x":2,"y":38,"w":1,"h":1,"ht":30,"n":"Tambor de defumar","id":"tambor","r":0,"gid":"tambor"},{"k":"aluminio","x":1,"y":38,"w":1,"h":1,"ht":56,"n":"Máquina de reciclar latinha de alumínio","id":"alum","r":0,"gid":"alum"},{"k":"counter","x":7,"y":30,"w":1,"h":5,"ht":26,"n":"Balcão do assadão","ctr":"assadao","id":"balcao","r":0,"gid":"balcao"},{"k":"counter","x":9,"y":32,"w":3,"h":1,"ht":26,"n":"Vitrine da padaria","ctr":"padaria","id":"vpad","r":0,"gid":"vpad"},{"k":"butcher","x":10,"y":26,"w":2,"h":1,"ht":24,"n":"Açougue","id":"bancada","r":0,"gid":"bancada"},{"k":"rack","x":10,"y":24,"w":3,"h":1,"ht":52,"id":"rackB","r":0,"gid":"rackB"},{"k":"rack","x":19,"y":19,"w":1,"h":3,"ht":52,"n":"Câmara fria: prateleiras com caixas e espetos","id":"rackA","r":0,"gid":"rackA"},{"k":"trilho","x":12,"y":21,"w":2,"h":3,"ht":64,"n":"Câmara fria: trilho com ganchos para as peças inteiras","id":"trilho","r":0,"gid":"trilho"},{"k":"tanque","x":11,"y":25,"w":1,"h":1,"ht":30,"n":"Câmara fria: tanque de inox","id":"tanque","r":0,"gid":"tanque"},{"k":"serra","x":10,"y":28,"w":1,"h":1,"ht":56,"n":"Serra fita do açougue","id":"serra","r":0,"gid":"serra"},{"k":"inox","x":11,"y":30,"w":1,"h":1,"ht":28,"n":"Mesa de inox do açougue","id":"inox","r":0,"gid":"inox"},{"k":"balanca","x":13,"y":30,"w":1,"h":1,"ht":34,"n":"Balança do açougue","id":"balanca","r":0,"gid":"balanca"},{"k":"counter","x":13,"y":27,"w":1,"h":3,"ht":26,"n":"Vitrine do açougue","ctr":"acougue","id":"vacou","r":0,"gid":"vacou"},{"k":"gfridge","x":13,"y":20,"w":3,"h":1,"ht":70,"n":"Fatiados","ctr":"frios","id":"vfrios","r":0,"gid":"vfrios"},{"k":"slicer","x":12,"y":30,"w":1,"h":1,"ht":26,"n":"Frios","id":"slicer","r":0,"gid":"slicer"},{"k":"fridge","x":13,"y":24,"w":3,"h":1,"ht":52,"n":"Iogurtes e laticínios","sh":"laticinios","id":"lat","r":0,"gid":"lat"},{"k":"shelf","x":15,"y":28,"w":2,"h":1,"ht":46,"n":"Biscoitos","sh":"biscoitos","id":"g_bis","r":0,"gid":"g_bis"},{"k":"shelf","x":18,"y":22,"w":1,"h":5,"ht":52,"n":"Leite e café","sh":"leite","id":"g_lei","r":0,"gid":"g_lei"},{"k":"shelf","x":16,"y":22,"w":1,"h":3,"ht":52,"n":"Conservas","sh":"conservas","id":"g_con","r":0,"gid":"g_con"},{"k":"shelf","x":17,"y":34,"w":3,"h":1,"ht":52,"n":"Chocolates e sobremesas","sh":"doces","id":"g_doc","r":0,"gid":"g_doc"},{"k":"adega","x":23,"y":26,"w":3,"h":3,"ht":72,"n":"Adega de vinhos em volta da coluna","sh":"adega","id":"g_ade","r":0,"gid":"g_ade"},{"k":"table","x":17,"y":31,"w":3,"h":1,"ht":26,"n":"Mesa das frutas","sh":"horti","id":"g3","r":0,"gid":"g3"},{"k":"banca","x":18,"y":27,"w":2,"h":3,"ht":60,"n":"Quitanda do Juca","sh":"horti","id":"quit","r":0,"gid":"quit"},{"k":"coluna","x":22,"y":21,"w":1,"h":1,"ht":74,"n":"Coluna","id":"col0","r":0,"gid":"col0"},{"k":"coluna","x":17,"y":22,"w":1,"h":1,"ht":74,"n":"Coluna","id":"col1","r":0,"gid":"col1"},{"k":"coluna","x":14,"y":25,"w":1,"h":1,"ht":74,"n":"Coluna","id":"col2","r":0,"gid":"col2"},{"k":"coluna","x":14,"y":31,"w":1,"h":1,"ht":74,"n":"Coluna","id":"col5","r":0,"gid":"col5"},{"k":"chest","x":37,"y":38,"w":2,"h":1,"ht":26,"n":"Gelo","sh":"gelo","id":"g_gel","r":0,"gid":"g_gel"},{"k":"cafe","x":12,"y":34,"w":1,"h":1,"ht":40,"n":"Máquina de café","id":"cafe","r":0,"gid":"cafe"},{"k":"caixa","x":21,"y":33,"w":1,"h":1,"ht":22,"id":"cx0","r":0,"gid":"cx0"},{"k":"caixa","x":24,"y":32,"w":1,"h":1,"ht":22,"id":"cx1","r":0,"gid":"cx1"},{"k":"caixa","x":27,"y":31,"w":1,"h":1,"ht":22,"id":"cx2","r":0,"gid":"cx2"},{"k":"caixa","x":33,"y":31,"w":1,"h":1,"ht":22,"id":"cx3","r":0,"gid":"cx3"},{"k":"caixa","x":33,"y":33,"w":1,"h":1,"ht":22,"id":"cx4","r":0,"gid":"cx4"},{"k":"patio","x":19,"y":38,"w":1,"h":1,"ht":20,"n":"Mesas do frango","id":"mf0","r":0,"gid":"mf0"},{"k":"patio","x":21,"y":38,"w":1,"h":1,"ht":20,"n":"Mesas do frango","id":"mf1","r":0,"gid":"mf1"},{"k":"patio","x":23,"y":38,"w":1,"h":1,"ht":20,"n":"Mesas ao ar livre","id":"ma0","r":0,"gid":"ma0"},{"k":"patio","x":25,"y":38,"w":1,"h":1,"ht":20,"n":"Mesas ao ar livre","id":"ma1","r":0,"gid":"ma1"},{"k":"patio","x":27,"y":38,"w":1,"h":1,"ht":20,"n":"Mesas ao ar livre","id":"ma2","r":0,"gid":"ma2"},{"k":"patio","x":29,"y":38,"w":1,"h":1,"ht":20,"n":"Mesas ao ar livre","id":"ma3","r":0,"gid":"ma3"},{"k":"plant","x":18,"y":37,"w":1,"h":1,"id":"d_pl1","r":0,"gid":"d_pl1"},{"k":"plant","x":24,"y":37,"w":1,"h":1,"id":"d_pl2","r":0,"gid":"d_pl2"},{"k":"balloons","x":13,"y":38,"w":1,"h":1,"id":"d_b1","r":0,"gid":"d_b1"},{"k":"balloons","x":30,"y":37,"w":1,"h":1,"id":"d_b2","r":0,"gid":"d_b2"},{"k":"sign","x":12,"y":38,"w":1,"h":1,"id":"d_pc","r":0,"gid":"d_pc"},{"k":"tree","x":10,"y":38,"w":1,"h":1,"id":"d_tr","r":0,"gid":"d_tr"},{"r":0,"ht":46,"id":"g_ces","k":"shelf","sh":"mercearia","n":"Cesta básica e arroz","x":30,"y":21,"w":1,"h":10,"sp":"w"},{"r":0,"ht":46,"id":"g_limp","k":"shelf","sh":"limpeza","n":"Limpeza","x":31,"y":21,"w":1,"h":10,"sp":"e"},{"r":0,"ht":46,"id":"g_hig","k":"shelf","sh":"higiene","n":"Higiene pessoal","x":34,"y":19,"w":1,"h":11,"sp":"w"}],"out":[[3,37],[35.81,37],[35.8,19.99],[36.01,15.86],[39.59,15.8],[39.81,19.6],[43.45,19.71],[40.96,7.58],[38.61,5.76],[38.44,3.9],[38.06,3.72],[28.23,22.09],[14.48,15.6]],"fr":1,"ver":"2026-12-30c","med":1};
 const LAYKEY='fazioni-loja3d-jogo',LAYLIVE='fazioni-loja3d-aovivo';let LAY=null,O0=null,CTR0=null,CX0=null,QTM0=null;
 const LKIND={shelf:1,gfridge:1,fridge:1,table:1,banca:1,plant:1,tree:1,coluna:1,crates:1,chest:1,adega:1,galoes:1,ponta:1,vaso:1,stairs:1,kcab:1,sink:1,inox:1,rack:1,patio:1,balloons:1,sign:1,cafe:1,wc:1,trilho:1,tanque:1,balanca:1,elev:1,depgal:1,tambor:1,frutas:1,serra:1,senha:1};
 const LFL={madeira:['#c99b68','#bf8f5b'],cinza:['#d7d3cc','#cdc9c1'],cimento:['#c9c9c4','#bfbfba'],branco:['#f4f7f8','#e6ecee'],azulejo:['#e9f1f4','#dde8ec'],frio:['#d6e8f3','#c7deec'],cozinha:['#dcbd8f','#d2b182'],xadrez:['#f3f1ea','#3a3a3e'],deck:['#cdc5b6','#c4bbaa'],calcada:['#d5d0c6','#c8c2b6'],asfalto:['#585c62','#53575d'],verde:['#cfe8d5','#c2dfca']};
 const LZD={loja:'bege',dep:'cinza',carga:'cimento',wcz:'azulejo',wcz2:'azulejo',cfri:'frio',hall:'cinza',esc:'cinza',refe:'cinza',atrf:'bege',circ:'cinza',acou:'branco',frigA:'frio',frigB:'frio',frigC:'frio',coz:'cozinha',atr:'bege',var:'deck',calc:'calcada',rua:'asfalto',elev:'cinza'};
 let FOVR=null;
 function loadLay(){try{if(!localStorage.getItem(LAYKEY)&&localStorage.getItem('fazioni-loja3d-v1')){localStorage.setItem(LAYKEY,localStorage.getItem('fazioni-loja3d-v1'));localStorage.removeItem('fazioni-loja3d-v1');}
- const j=localStorage.getItem(LIVE?LAYLIVE:LAYKEY);LAY=j?JSON.parse(j):null;}catch(e){LAY=null;}if(LAY&&(!LAY.items||!LAY.floor||LAY.fr))LAY=null;} // LAY.fr: montagem na estrutura nova do editor (frente reta), que o jogo ainda não desenha
+ const j=localStorage.getItem(LIVE?LAYLIVE:LAYKEY);LAY=j?JSON.parse(j):null;}catch(e){LAY=null;}if(LAY&&(!LAY.items||!LAY.floor))LAY=null;
+ // a carreira só usa montagens da planta antiga; a loja completa e o Ao vivo usam a estrutura nova (a montada no 3D ou a da planta baixa)
+ if(FRM){if(!LAY||!LAY.fr)LAY=JSON.parse(JSON.stringify(REALBASE));}else if(LAY&&LAY.fr)LAY=null;}
 // loja de comparação: a que o mestre salvou no banco (quando a tabela existir), guardada no aparelho
 const FZSB=window.__FZ_SB||null;
 async function fetchLiveLay(){if(!FZSB||!FZSB.url)return;try{const r=await fetch(FZSB.url+'/rest/v1/shared_layouts?name=eq.aovivo&select=data',{headers:{apikey:FZSB.key,Authorization:'Bearer '+FZSB.key}});if(!r.ok)return;
  const a=await r.json();if(a&&a[0]&&a[0].data){const old=localStorage.getItem(LAYLIVE);if(old!==a[0].data){localStorage.setItem(LAYLIVE,a[0].data);if(LIVE)applyBuild();}}}catch(e){}}
 // gira um ponto junto com o objeto: centro antigo -> centro novo, r quartos de volta
+// um ponto fixo da planta antiga vai junto com o móvel mais perto dele
+let MPD=null;function MP(p){if(!FRM||!MPD||!MPD.length)return p;let best=null,bd=1e9;for(const m of MPD){const b=m.b,dx=Math.max(b.x-p[0],0,p[0]-(b.x+b.w-1)),dy=Math.max(b.y-p[1],0,p[1]-(b.y+b.h-1)),d=dx*dx+dy*dy;if(d<bd){bd=d;best=m;}}
+ const q=[Math.round(p[0]+(best.o.x+best.o.w/2)-(best.b.x+best.b.w/2)),Math.round(p[1]+(best.o.y+best.o.h/2)-(best.b.y+best.b.h/2))];
+ for(let r=0;r<8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=q[0]+dx,y=q[1]+dy;if(x<0||y<0||x>=W||y>=H)continue;const z=zoneAt(x,y);if(z==='void'||z==='rua'||z==='var'||z==='calc'||!inOut(x+.5,y+.5))continue;const o=OCC[y*W+x];if(o&&!o.decor&&o.k!=='none')continue;return [x,y];}return q;}
+// dentro do contorno da estrutura nova (o quadrado cortado pela parede não serve de lugar para ficar)
+function inOut(x,y){if(!FRM||!LAY||!LAY.out)return true;const P=LAY.out;let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c;}return c;}
 function relo(pt,o,b){const c0=[b.x+b.w/2,b.y+b.h/2],c1=[o.x+o.w/2,o.y+o.h/2];let vx=pt[0]+.5-c0[0],vy=pt[1]+.5-c0[1];for(let k=0;k<(o.lr||0);k++){const t=vx;vx=-vy;vy=t;}return [Math.floor(c1[0]+vx),Math.floor(c1[1]+vy)];}
 function applyLay(){
  if(!O0){O0={};for(const o of OBJS)if(!o.cust)O0[o.id]={x:o.x,y:o.y,w:o.w,h:o.h,sp:o.sp,diag:o.diag,sub:o.sub};CTR0={};for(const k in CTR)CTR0[k]=CTR[k].spots.map(p=>p.slice());CX0=CAIXAS.map(k=>({op:k.op.slice(),pay:k.pay.slice()}));QTM0=QTM.map(p=>p.slice());}
@@ -1539,6 +1555,7 @@ function applyLay(){
  const ox=LAY.ox||0,oy=LAY.oy||0,LW=LAY.W;FOVR=new Array(W*H).fill(null);
  // chão: sem piso vira grama; piso novo vira loja
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const X=x+ox,Y=y+oy;const f=X>=0&&Y>=0&&X<LW&&Y<LAY.H?LAY.floor[Y*LW+X]:'';const i=y*W+x,z0=Z0[i];
+  if(FRM){if(!f){Z[i]=y>=FRY&&y<FRY+2?'var':y===FRY+2?'calc':y>FRY+2&&y<FRY+6?'rua':'void';continue;}Z[i]=f==='azulejo'?(y<14?'wcz2':'wcz'):f==='cinza'?'dep':f==='cimento'?'carga':'loja';if(LFL[f]&&LZD[Z[i]]!==f)FOVR[i]=LFL[f];continue;}
   if(!f){if(z0!=='rua')Z[i]='void';continue;}if(z0==='void')Z[i]='loja';if(LFL[f]&&LZD[Z[i]]!==f)FOVR[i]=LFL[f];}
  const byId={};for(const it of LAY.items)if(it.gid)byId[it.gid]=it;
  const ESS=o=>o.st||o.ctr||o.k==='caixa'||o.k==='senha'||o.k==='none'||o.k==='wc';
@@ -1557,21 +1574,24 @@ function applyLay(){
   const k=LKIND[it.k]?it.k:'kcab';const o={id:'lay'+i,cust:1,lay:1,k,x,y,w,h,ht:it.ht||30,lab:it.n||'Item da loja montada'};
   if(it.sh&&SHELF[it.sh]&&(k==='shelf'||k==='gfridge'||k==='fridge')){o.sh=it.sh;if(k==='gfridge')o.wi=1;if(k==='shelf'&&h>w)o.sp='w';}
   if(k==='banca')o.sh='horti';if(k==='chest')o.sh='gelo';if(k==='adega')o.sh='adega';if(k==='galoes'||k==='depgal')o.sh='agua';if(k==='fridge'&&!o.sh)o.sh='refri';if(k==='gfridge'&&!o.sh){o.sh='refri';o.wi=1;}
-  if(k==='shelf'&&!o.sh)o.sh='mercearia';if(it.mint)o.mint=1;OBJS.push(o);});
+  if(k==='shelf'&&!o.sh)o.sh='mercearia';if(it.mint)o.mint=1;if(it.sp)o.sp=it.sp;OBJS.push(o);});
+ // pontos fixos da equipe (Ao vivo) andam junto com o móvel mais perto
+ MPD=FRM?OBJS.filter(o=>O0[o.id]&&!o.gone).map(o=>({b:O0[o.id],o})):null;
+ if(FRM){const wc=OBJS.find(o=>o.id==='wc');if(wc){WCX=wc.x+1;WCY=wc.y-1;}}else{WCX=18;WCY=6;}
  // paredes retas no chão bloqueiam a passagem
  // paredes (retas ou na diagonal) fecham a passagem; onde não tem parede, passa, como no The Sims
  const X=(p1,p2,p3,p4)=>{const d=(p2[0]-p1[0])*(p4[1]-p3[1])-(p2[1]-p1[1])*(p4[0]-p3[0]);if(Math.abs(d)<1e-9)return false;const ua=((p3[0]-p1[0])*(p4[1]-p3[1])-(p3[1]-p1[1])*(p4[0]-p3[0]))/d,ub=((p3[0]-p1[0])*(p2[1]-p1[1])-(p3[1]-p1[1])*(p2[0]-p1[0]))/d;return ua>0&&ua<1&&ub>-.001&&ub<1.001;};
- for(const w of LAY.walls){const a=[w[0]-ox,w[1]-oy],b=[w[2]-ox,w[3]-oy];const x0=Math.floor(Math.min(a[0],b[0]))-1,x1=Math.ceil(Math.max(a[0],b[0]))+1,y0=Math.floor(Math.min(a[1],b[1]))-1,y1=Math.ceil(Math.max(a[1],b[1]))+1;
+ for(const w of LAY.walls){if(w[4]==='porta'||w[4]==='portam')continue;const a=[w[0]-ox,w[1]-oy],b=[w[2]-ox,w[3]-oy];const x0=Math.floor(Math.min(a[0],b[0]))-1,x1=Math.ceil(Math.max(a[0],b[0]))+1,y0=Math.floor(Math.min(a[1],b[1]))-1,y1=Math.ceil(Math.max(a[1],b[1]))+1;
   for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){if(X([x+.5,y+.5],[x+1.5,y+.5],a,b))BLK.add(ek(x,y,x+1,y));if(X([x+.5,y+.5],[x+.5,y+1.5],a,b))BLK.add(ek(x,y,x,y+1));}}
  LAYWALL=true;
 }
 function layWalls(){const ox=LAY.ox||0,oy=LAY.oy||0;WALLS.length=0;
- for(const w of LAY.walls){const x1=w[0]-ox,y1=w[1]-oy,x2=w[2]-ox,y2=w[3]-oy,ot=w[5]||'';const len=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(len));
-  const type=ot.startsWith('solid')?'solid':ot.startsWith('facade')?'facade':ot.startsWith('room')?'room':w[4]==='ext'?'solid':'room';const glass=ot==='roomg'||(!ot&&w[4]==='vidro');
+ for(const w of LAY.walls){if(w[4]==='porta'||w[4]==='portam')continue;const x1=w[0]-ox,y1=w[1]-oy,x2=w[2]-ox,y2=w[3]-oy,ot=w[5]||'';const len=Math.hypot(x2-x1,y2-y1),n=Math.max(1,Math.ceil(len));
+  const type=FRM&&w[4]==='ext'&&Math.abs(y1-FRY)<.05&&Math.abs(y2-FRY)<.05?'facade':FRM&&w[4]==='ext'?'solid':FRM&&w[4]==='int'?'room':ot.startsWith('solid')?'solid':ot.startsWith('facade')?'facade':ot.startsWith('room')?'room':w[4]==='ext'?'solid':'room';const glass=ot==='roomg'||(!ot&&w[4]==='vidro');
   for(let k=0;k<n;k++){const ax=x1+(x2-x1)*k/n,ay=y1+(y2-y1)*k/n,bx=x1+(x2-x1)*(k+1)/n,by=y1+(y2-y1)*(k+1)/n;WALLS.push({x1:ax,y1:ay,x2:bx,y2:by,key:(ax+bx)/2+(ay+by)/2,type,glass});}}
  for(const d of FRONTDOORS){const [x,y]=d;if(zoneAt(x,y)!=='void')WALLS.push({x1:x,y1:y+1,x2:x+1,y2:y+1,key:x+y+1.5,type:'doorframe'});}}
-function setFrontDoors(real){for(const [x,y] of FRONTDOORS)DOORS.delete(ek(x,y,x,y+1));FRONTDOORS.length=0;for(const x of real?FD_REAL:FD_GAME)FRONTDOORS.push([x,front(x)-1]);for(const [x,y] of FRONTDOORS)DOORS.add(ek(x,y,x,y+1));}
-function applyBuild(){if(!Z0)Z0=Z.slice();setFrontDoors(LIVE||!isCar());for(let i=OBJS.length-1;i>=0;i--)if(OBJS[i].cust)OBJS.splice(i,1);
+function setFrontDoors(real){for(const [x,y] of FRONTDOORS)DOORS.delete(ek(x,y,x,y+1));FRONTDOORS.length=0;for(const x of real?FDR():FD_GAME)FRONTDOORS.push([x,front(x)-1]);for(const [x,y] of FRONTDOORS)DOORS.add(ek(x,y,x,y+1));}
+function applyBuild(){if(!Z0)Z0=Z.slice();FRM=LIVE||!isCar();setFrontDoors(LIVE||!isCar());for(let i=OBJS.length-1;i>=0;i--)if(OBJS[i].cust)OBJS.splice(i,1);
  for(let i=0;i<Z.length;i++)Z[i]=Z0[i];
  applyLay();setGates();
  for(const o of OBJS){if(o.sec0===undefined)o.sec0=o.sec||0;o.sec=o.sec0||undefined;o.cxbi=undefined;if(o.k==='caixa')o.bi=undefined;}
@@ -1807,9 +1827,9 @@ function rosterNow(n){
 function lsName(r){const nm=r.id==='g'?'Guilherme':r.id==='jose'?'José':r.id[0]==='p'?LNAMES[+r.id.slice(1)]:'Freelancer';return r.free?'Freelancer · '+LSEC[r.sec]:nm+' · '+(r.id==='jose'?'abertura':r.id==='g'?(r.sec==='caixa'?'caixa':'gerente'):LSEC[r.sec])+(r.extra?' (extra)':'');}
 function lsWalk(x,y){return x>=0&&y>=0&&x<W&&y<H&&walk(x,y,false);}
 function lsNear(t){if(lsWalk(t[0],t[1]))return t;for(let r=1;r<4;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)if(lsWalk(t[0]+dx,t[1]+dy))return [t[0]+dx,t[1]+dy];return t;}
-const LDOOR=()=>[8,front(8)+1];
+const LDOOR=()=>FRM?[14,front(14)+1]:[8,front(8)+1];
 function lsMake(r){
- const sec=r.ger?'gerente':r.sec;const [x,y]=LDOOR();const p=mkStaff(LROLE[r.sec]||'atend',x,y);
+ const sec=r.ger?'gerente':r.sec;const [x,y]=LDOOR();const p=mkStaffN(LROLE[r.sec]||'atend',x,y);
  p.lid=r.id;p.sec=r.sec;p.live=1;p.alpha=0;p._spr=LSPR[sec]||'p_caixa';p.spd=2;p.free=r.free;p.ger=r.ger;p.lk=lookFor(r);if(p.lk)p._spr=null;
  if(r.sec==='limpeza')p.look.shirt='#3c7fd2';
  return p;}
@@ -1821,8 +1841,8 @@ function lsAssign(list){
  let ci=0;const cxs=[0,1,2,3,4];
  for(const r of list){if(r.mode!=='work')continue;
   if(r.sec==='caixa'){const i=cxs[ci++];if(i==null){post[r.id]=lsNear([20+ci,30]);continue;}post[r.id]=CAIXAS[i].op.slice();post[r.id].cx=i;continue;}
-  const ps=LPOS[r.sec]||[[9,22]];const k=used[r.sec]=(used[r.sec]||0);used[r.sec]++;post[r.id]=ps[k%ps.length].slice();}
- let bi=0;for(const r of list)if(r.mode==='break')post[r.id]=LBREAK[bi++%LBREAK.length].slice();
+  const ps=LPOS[r.sec]||[[9,22]];const k=used[r.sec]=(used[r.sec]||0);used[r.sec]++;post[r.id]=MP(ps[k%ps.length]).slice();}
+ let bi=0;for(const r of list)if(r.mode==='break')post[r.id]=MP(LBREAK[bi++%LBREAK.length]).slice();
  return post;}
 let lsT=0,lsLast='';
 function liveRoster(){
@@ -1861,7 +1881,7 @@ function paoState(n){const m=n.m,rise=paoRise(n),hrs=storeHours(n),yh=LIVE_DATA.
  else if(m>=1080){telas=tA;cresc=tA>0;txt=tA?`${tA} telas na climática para amanhã cedo`:'';}
  return {telas,txt,cresc,fase};}
 function lsFest(){const d=(LV.n||spNow()).date.slice(5);return ['12-23','12-24','12-30','12-31'].includes(d);}
-function lsRun(p,steps){p.errand={steps,i:0};lsGo(p,steps[0].t);}
+function lsRun(p,steps){if(FRM)for(const s of steps)s.t=MP(s.t);p.errand={steps,i:0};lsGo(p,steps[0].t);}
 function lsErrands(p,dt){ // reposição, limpeza, entrega e açougue andam pela loja
  if(p.leaving||p.mode!=='work')return;
  p.et=(p.et||0)-dt;
@@ -1885,7 +1905,7 @@ function lsErrands(p,dt){ // reposição, limpeza, entrega e açougue andam pela
  else if(p.sec==='limpeza'&&p.lid==='p12'&&LV.n&&LV.n.wd===1&&Math.random()<.6){ // segunda-feira: Vera limpa as máquinas e as assadeiras de frango
   p.et=4;const sp=pick([[5,39],[6,39],[7,39],[8,39],[4,38]]);p.note='limpando as máquinas de frango';
   lsRun(p,[{t:sp,wait:18,fn:()=>{p.note=null;addFx(p.x,p.y,'Brilhando!',null,'#3c7fd2');}}]);}
- else if(p.sec==='limpeza'){p.et=6+Math.random()*8;let t;if(S.wc>.5)t=[WCX+1,WCY+1];else{for(let k=0;k<20;k++){const x=ri(9,30),y=ri(21,36);if(zoneAt(x,y)==='loja'&&lsWalk(x,y)){t=[x,y];break;}}}if(!t)return;
+ else if(p.sec==='limpeza'){p.et=6+Math.random()*8;let t;if(S.wc>.5)t=[WCX+1,WCY+1];else{for(let k=0;k<20;k++){const x=FRM?ri(4,35):ri(9,30),y=FRM?ri(16,36):ri(21,36);if(zoneAt(x,y)==='loja'&&inOut(x+.5,y+.5)&&lsWalk(x,y)){t=[x,y];break;}}}if(!t)return;
   lsRun(p,[{t,wait:3,fn:()=>{if(Math.abs(p.tx-WCX)<=1&&Math.abs(p.ty-WCY)<=2)S.wc=0;}}]);}
  else if(p.sec==='entrega'){ // Geraldo: entregas e, quando não tem entrega, abastece a câmara fria
   p.et=6;const k=COLD.find(low);if(k){cold(k);return;}
