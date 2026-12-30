@@ -3,6 +3,7 @@ import type * as PhaserNS from "phaser";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { MATA } from "@/config/sitioArt";
 import { readyFruit } from "./crossArt";
+import { walkerPlacement, type Walker } from "@/game/fazioniFarm";
 import { ANIMAL_PRODUCTION } from "@/game/data";
 import { HH, HW, TILE_W, farmCenter, inBounds, tileTop } from "@/game/iso";
 import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from "@/game/logic";
@@ -42,6 +43,10 @@ export interface WorldSnapshot {
   view: { x: number; y: number; z: number };
   looks: Looks;
   marks?: Record<string, string | null> | undefined;
+  /** Bonequinho andando (Fazenda do Fazioni). */
+  walker?: Walker | undefined;
+  /** Fazenda de vitrine: plantações prontas sem brilho nem pulinho. */
+  showcase?: boolean | undefined;
   selectedId: string | null;
   hover: { col: number; row: number } | null;
   tapped: { col: number; row: number; at: number } | null;
@@ -132,6 +137,7 @@ function makeScene(Phaser: typeof PhaserNS) {
     noImg: PhaserNS.GameObjects.Image | null = null;
     last: WorldSnapshot | null = null;
     tapAt = 0;
+    walkerImg: PhaserNS.GameObjects.Image | null = null;
     /** Alguma textura terminou de carregar: o próximo sync redesenha tudo. */
     dirty = false;
 
@@ -597,7 +603,7 @@ function makeScene(Phaser: typeof PhaserNS) {
       v.anim =
         o.id === s.selectedId
           ? "selected"
-          : isReady(o, s.now, s.state.witherSince, s.state)
+          : isReady(o, s.now, s.state.witherSince, s.state) && !(s.showcase && o.kind === "plot")
             ? "ready"
             : life
               ? "idle"
@@ -883,7 +889,31 @@ function makeScene(Phaser: typeof PhaserNS) {
       } else this.noImg?.setVisible(false);
     }
 
+    /** Bonequinho andando: posição e passo calculados pelo relógio, a cada quadro. */
+    drawWalker() {
+      const w = this.snap?.walker;
+      if (!w) {
+        this.walkerImg?.setVisible(false);
+        return;
+      }
+      for (const url of w.frames) this.need(url);
+      const p = walkerPlacement(w, Date.now());
+      const url = this.textures.exists(p.url)
+        ? p.url
+        : w.frames.find((f) => this.textures.exists(f));
+      if (!url) return;
+      if (!this.walkerImg) this.walkerImg = this.add.image(0, 0, url).setOrigin(0.5, 1);
+      if (this.walkerImg.texture.key !== url) this.walkerImg.setTexture(url);
+      this.walkerImg
+        .setVisible(true)
+        .setPosition(p.x, p.y)
+        .setDisplaySize(p.width, p.height)
+        .setFlipX(p.pose.flip)
+        .setDepth(p.depth);
+    }
+
     override update(time: number) {
+      this.drawWalker();
       for (const v of this.objects.values()) {
         const img = v.img;
         const enter = v.enterAt ? (time - v.enterAt) / 520 : 1;

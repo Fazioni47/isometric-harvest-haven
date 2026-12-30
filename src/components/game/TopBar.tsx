@@ -12,6 +12,8 @@ interface Props {
   fuel: number;
   fuelNextMs: number;
   visiting: boolean;
+  /** Nome da fazenda visitada (o Zé, se não vier). */
+  visitName?: string;
   onSettings: () => void;
   onToggleSound: () => void;
   /** Abre o mural de troféus (com quantos prêmios esperam resgate). */
@@ -142,6 +144,7 @@ export function TopBar({
   fuel,
   fuelNextMs,
   visiting,
+  visitName = "Fazenda do Zé",
   onSettings,
   onToggleSound,
   onTrophies,
@@ -156,6 +159,7 @@ export function TopBar({
         fuel={fuel}
         fuelNextMs={fuelNextMs}
         visiting={visiting}
+        visitName={visitName}
         onSettings={onSettings}
         onToggleSound={onToggleSound}
         onTrophies={onTrophies}
@@ -237,7 +241,7 @@ export function TopBar({
           </div>
         </div>
         <h1 className="hud-text font-display text-base font-black leading-tight text-white sm:text-xl">
-          {visiting ? "Fazenda do Zé" : "Minha Fazenda"}
+          {visiting ? visitName : "Minha Fazenda"}
         </h1>
         {children}
       </div>
@@ -318,6 +322,7 @@ function ClassicTop({
   fuel,
   fuelNextMs,
   visiting,
+  visitName = "Fazenda do Zé",
   onSettings,
   onToggleSound,
   onTrophies,
@@ -375,7 +380,7 @@ function ClassicTop({
         </div>
         <h1 className="hud-text flex items-center gap-1 pl-0.5 font-display text-xs font-black leading-tight text-white sm:text-base">
           <Balloon />
-          {visiting ? "Fazenda do Zé" : "Minha Fazenda"}
+          {visiting ? visitName : "Minha Fazenda"}
         </h1>
         {/* As Missões não alargam a coluna: assim o painel do dinheiro cabe no iPhone. */}
         <div className="w-0">{children}</div>

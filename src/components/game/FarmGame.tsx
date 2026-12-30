@@ -101,6 +101,8 @@ import { Floaters, type Fx } from "./Floaters";
 import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
 import { LevelUpBanner } from "./LevelUpBanner";
 import { NeighborView } from "./NeighborView";
+import { FazioniFarmView } from "./FazioniFarmView";
+import { BONECO_ROSTO } from "@/game/fazioniFarm";
 import { ShelterDialog } from "./ShelterDialog";
 import { EstufaDialog } from "./EstufaDialog";
 import { MissionsPanel } from "./MissionsPanel";
@@ -159,8 +161,14 @@ const center = (id: string) => {
 
 const isMachine = (t: Tool): t is MachineId => t in MACHINES;
 
-/** Vizinhos da barra de amigos: o Zé abre a fazenda dele; os outros ainda não recebem visitas. */
+type VisitId = "ze" | "fazioni";
+
+/**
+ * Vizinhos da barra de amigos: o Fazioni (fazenda modelo, só para olhar) e o Zé abrem a fazenda;
+ * os outros ainda não recebem visitas.
+ */
 const FRIENDS: Friend[] = [
+  { id: "fazioni", name: "Fazioni", level: 50, points: 125_000, url: BONECO_ROSTO },
   { id: "ze", name: "Zé", level: 12, points: 7_850, art: "ze" },
   { id: "cida", name: "Dona Cida", level: 8, points: 3_420, emoji: "👵" },
   { id: "tonho", name: "Seu Tonho", level: 15, points: 11_300, emoji: "👴" },
@@ -204,8 +212,9 @@ export function FarmGame({
   const [fx, setFx] = useState<Fx[]>([]);
   const fxId = useRef(0);
   const [dailyOpen, setDailyOpen] = useState(false);
-  /** Visitando a fazenda do vizinho, o Fazendeiro Zé. */
-  const [visiting, setVisiting] = useState(false);
+  /** Fazenda que está sendo visitada: a do Zé (ajudar) ou a do Fazioni (fazenda modelo). */
+  const [visitingId, setVisitingId] = useState<VisitId | null>(null);
+  const visiting = visitingId !== null;
   /** Galinheiro ou Estábulo com a janela de gestão aberta. */
   const [shelterId, setShelterId] = useState<string | null>(null);
   /** Estufa do Cruzamento com a janela aberta. */
@@ -656,13 +665,15 @@ export function FarmGame({
     );
   };
 
-  const toggleVisit = () => {
+  /** Vai para a fazenda de um vizinho, ou volta para casa (null). */
+  const visit = (id: VisitId | null) => {
     sfx.click();
     cancelModes();
     setTool("select");
     setShopOpen(false);
-    setVisiting((v) => !v);
+    setVisitingId(id);
   };
+  const toggleVisit = () => visit(visitingId ? null : "ze");
 
   const toggleVisitRef = useRef(toggleVisit);
   toggleVisitRef.current = toggleVisit;
@@ -1262,7 +1273,9 @@ export function FarmGame({
 
   return (
     <main className="jungle-bg fixed inset-0 overflow-hidden">
-      {visiting ? (
+      {visitingId === "fazioni" ? (
+        <FazioniFarmView now={now} engine={engine} />
+      ) : visitingId === "ze" ? (
         <NeighborView state={state} now={now} onHelp={help} engine={engine} />
       ) : (
         <IsoMap
@@ -1291,6 +1304,7 @@ export function FarmGame({
         <TopBar
           state={state}
           visiting={visiting}
+          visitName={visitingId === "fazioni" ? "Fazenda do Fazioni" : "Fazenda do Zé"}
           fuel={fuelNow(state, now).fuel}
           fuelNextMs={fuelNextIn(state, now)}
           onSettings={() => setSettingsOpen(true)}
@@ -1372,6 +1386,7 @@ export function FarmGame({
           tool={tool}
           shopOpen={shopOpen}
           visiting={visiting}
+          visitingId={visitingId}
           level={state.level}
           fuel={fuelNow(state, now).fuel}
           fuelMax={fuelMax(state.level)}
@@ -1409,9 +1424,9 @@ export function FarmGame({
           }}
           onFriend={(id) => {
             if (id === "voce") {
-              if (visiting) toggleVisit();
-            } else if (id === "ze") {
-              if (!visiting) toggleVisit();
+              if (visiting) visit(null);
+            } else if (id === "ze" || id === "fazioni") {
+              if (visitingId !== id) visit(id);
             } else {
               sfx.click();
               const f = FRIENDS.find((x) => x.id === id);

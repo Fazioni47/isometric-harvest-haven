@@ -1,0 +1,306 @@
+import { CASH_PRICE, CROPS, GRID_SIZE, STRUCTURES, type CropId, type StructureId } from "./data";
+import { HYBRIDS, type HybridId } from "./cross";
+import { SPECIALS } from "./specials";
+import { TILE_W, tileTop } from "./iso";
+
+/**
+ * Fazenda do Fazioni (30/12/2026, pedido do Guilherme): a fazenda modelo do Sítio, como a fazenda
+ * do criador que aparecia na Mini Fazenda. Tem a maior expansão (18x18), todos os itens da loja,
+ * os bichos de Notas Verdes, a Estufa com uma híbrida e todos os visuais pagos (Pix). É só para
+ * olhar: o visitante não colhe nem mexe em nada. O bonequinho do Guilherme anda pelos caminhos.
+ *
+ * O mapa é desenhado em texto: cada quadrado tem 2 letras (veja CODES), linha = row, coluna = col.
+ * Construções 2x2 ficam no canto de cima (menor col e row) e os outros 3 quadrados levam "##".
+ */
+export const FAZIONI_MAP = [
+  "MO##CE##CA##SICXCTgimiwtabcetomomees",
+  "############POTRCTgimiwtabcetomomees",
+  "rsmgflmgrsmgSEfeCTgimiwtabcetomomees",
+  "CTCTCTCTCTCTCTCTCTgimiwtabcetomomees",
+  "EF##CH##EB##h1h2CTgimiwtabcetomomees",
+  "############h3h4CTgimiwtabcetomomees",
+  "fecmh5BF..fl..feCTgimiwtabcetomomees",
+  "rsflrsflrsflrsflCTgimiwtabcetomomees",
+  "mg..mg..mg..mg..CTflmgepmgflmgcmmgfl",
+  "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+  "GL##AP##CQ##CU##CTrsflmgflrsflmgflrs",
+  "################CTla..li..ba..cj..co",
+  "g1g2gdo1o2crv1f|CT..................",
+  "pagaprp1p2v2buf|CTma..pe..av..la..li",
+  "c1c2CLhvdgCClhf|CT..................",
+  "azpv..ctCG....f|CTcf..lgpn..pq..cf..",
+  "f-f-f-ptf-f-f-ckCT..fe....cm....fe..",
+  "rsmgrsmgrsmgrsmgCTrsmgrsmgrsmgrsmgrs",
+] as const;
+
+type Code = { kind: StructureId; flip?: boolean } | { crop: CropId };
+
+const CODES: Record<string, Code> = {
+  // Plantações (todas prontas para colher)
+  gi: { crop: "girassol" },
+  mi: { crop: "milho" },
+  wt: { crop: "trigo" },
+  ab: { crop: "abobora" },
+  ce: { crop: "cenoura" },
+  to: { crop: "tomate" },
+  mo: { crop: "morango" },
+  me: { crop: "melancia" },
+  es: { crop: "espinafre" },
+  // Construções 2x2
+  MO: { kind: "moinho" },
+  CE: { kind: "celeiro" },
+  CA: { kind: "casa" },
+  EF: { kind: "estufa" },
+  CH: { kind: "colheitadeira" },
+  EB: { kind: "estabulo" },
+  GL: { kind: "galinheiro" },
+  AP: { kind: "aprisco" },
+  CQ: { kind: "chiqueiro" },
+  CU: { kind: "curral" },
+  // Construções 1x1
+  SI: { kind: "silo" },
+  CX: { kind: "caixa_dagua" },
+  PO: { kind: "poco" },
+  TR: { kind: "trator" },
+  SE: { kind: "semeadeira" },
+  BF: { kind: "barraca_feira" },
+  CC: { kind: "casinha_cachorro" },
+  CL: { kind: "coelheira" },
+  CG: { kind: "casa_gato" },
+  // Árvores
+  la: { kind: "laranjeira" },
+  li: { kind: "limoeiro" },
+  ba: { kind: "bananeira" },
+  cj: { kind: "cerejeira" },
+  co: { kind: "coqueiro" },
+  ma: { kind: "mangueira" },
+  pe: { kind: "pessegueiro" },
+  av: { kind: "abacateiro" },
+  // Decorações
+  PP: { kind: "piso_pedra" },
+  CT: { kind: "caminho_terra" },
+  fl: { kind: "flores" },
+  mg: { kind: "margaridas" },
+  rs: { kind: "rosas" },
+  "f-": { kind: "cerca_branca" },
+  "f|": { kind: "cerca_branca", flip: true },
+  ck: { kind: "cerca_canto" },
+  pt: { kind: "porteira" },
+  cm: { kind: "carrinho_mao" },
+  fe: { kind: "feno" },
+  pq: { kind: "piquenique" },
+  lg: { kind: "lagoa" },
+  pn: { kind: "ponte" },
+  cf: { kind: "cerejeira_flor" },
+  ep: { kind: "espantalho" },
+  // Bichos
+  g1: { kind: "galinha" },
+  g2: { kind: "galinha_marrom" },
+  gd: { kind: "galinha_dourada" },
+  pa: { kind: "pato" },
+  ga: { kind: "ganso" },
+  pr: { kind: "peru" },
+  c1: { kind: "coelho" },
+  c2: { kind: "coelho_marrom" },
+  o1: { kind: "ovelha" },
+  o2: { kind: "ovelha_negra" },
+  cr: { kind: "cabra" },
+  dg: { kind: "cachorro" },
+  ct: { kind: "gato" },
+  p1: { kind: "porco" },
+  p2: { kind: "porco_preto" },
+  hv: { kind: "colmeia" },
+  v1: { kind: "vaca" },
+  v2: { kind: "vaca_marrom" },
+  bu: { kind: "bufalo" },
+  h1: { kind: "cavalo" },
+  h2: { kind: "cavalo_pintado" },
+  h3: { kind: "cavalo_branco" },
+  h4: { kind: "cavalo_preto" },
+  h5: { kind: "potrinho" },
+  az: { kind: "avestruz" },
+  pv: { kind: "pavao" },
+  lh: { kind: "lhama" },
+};
+
+export interface FazioniPiece {
+  id: string;
+  kind: "plot" | StructureId;
+  col: number;
+  row: number;
+  crop?: CropId;
+  flip?: boolean;
+}
+
+/** Lê o mapa de texto. Exportado para o teste conferir que nada se sobrepõe. */
+export function parseFazioniMap(map: readonly string[] = FAZIONI_MAP): FazioniPiece[] {
+  const out: FazioniPiece[] = [];
+  map.forEach((line, row) => {
+    for (let col = 0; col * 2 < line.length; col++) {
+      const code = line.slice(col * 2, col * 2 + 2);
+      if (code === ".." || code === "##") continue;
+      const def = CODES[code];
+      if (!def) throw new Error(`Código desconhecido "${code}" em ${col},${row}`);
+      const id = `fz-${col}-${row}`;
+      if ("crop" in def) out.push({ id, kind: "plot", col, row, crop: def.crop });
+      else out.push({ id, kind: def.kind, col, row, ...(def.flip ? { flip: true } : {}) });
+    }
+  });
+  return out;
+}
+
+export const FAZIONI_FARM: FazioniPiece[] = parseFazioniMap();
+export const FAZIONI_SIZE = GRID_SIZE;
+
+/** Híbrida que está pronta dentro da Estufa: a mais rara do álbum. */
+export const FAZIONI_HYBRID: HybridId = "maca_arco_iris";
+
+/** Todos os visuais pagos de construções e bichos ficam ligados nesta fazenda. */
+export const FAZIONI_LOOKS: string[] = SPECIALS.filter((s) => s.target !== "cenario").map(
+  (s) => s.id,
+);
+
+/** O item é pago (Notas Verdes na loja, ou um visual comprado no Pix)? */
+export function isPaidPiece(kind: "plot" | StructureId): "notas" | "pix" | null {
+  if (kind === "plot") return null;
+  if (CASH_PRICE[kind]) return "notas";
+  if (SPECIALS.some((s) => s.target === kind)) return "pix";
+  return null;
+}
+
+/** Nome do que foi tocado, para o balão. */
+export function pieceName(p: FazioniPiece): string {
+  if (p.kind === "plot") return p.crop ? CROPS[p.crop].name : "Canteiro";
+  if (p.kind === "estufa") return `${STRUCTURES.estufa.name}: ${HYBRIDS[FAZIONI_HYBRID].name}`;
+  const look = SPECIALS.find((s) => s.target === p.kind);
+  return look?.name ?? STRUCTURES[p.kind].name;
+}
+
+/** Números da fazenda para o painel (canteiros, bichos e itens diferentes). */
+export function fazioniStats(pieces: FazioniPiece[] = FAZIONI_FARM) {
+  const kinds = new Set(pieces.filter((p) => p.kind !== "plot").map((p) => p.kind));
+  return {
+    plots: pieces.filter((p) => p.kind === "plot").length,
+    animals: pieces.filter((p) => p.kind !== "plot" && STRUCTURES[p.kind].tab === "animais").length,
+    items: kinds.size,
+  };
+}
+
+/* ------------------------------------------------------------------------------------------ */
+/* Bonequinho que anda pelos caminhos                                                          */
+/* ------------------------------------------------------------------------------------------ */
+
+export interface WalkPoint {
+  col: number;
+  row: number;
+  /** Parada neste ponto antes de seguir, em milissegundos. */
+  pauseMs?: number;
+}
+
+export interface WalkPath {
+  points: WalkPoint[];
+  /** Quadrados por segundo. */
+  speed: number;
+}
+
+export interface WalkPose {
+  /** Quadrado (pode ser fracionado): o pé fica no centro dele. */
+  col: number;
+  row: number;
+  /** Andando para a esquerda da tela: o desenho vira. */
+  flip: boolean;
+  /** 0 parado, 1 e 2 os dois passos. */
+  frame: 0 | 1 | 2;
+}
+
+/**
+ * Volta pela fazenda: entra pela porteira, sobe o caminho até a sede, passa pelas construções,
+ * desce até o pasto e o pomar e volta para a porteira.
+ */
+export const FAZIONI_WALK: WalkPath = {
+  speed: 1.1,
+  points: [
+    { col: 17, row: 9, pauseMs: 2500 },
+    { col: 8, row: 9 },
+    { col: 8, row: 3 },
+    { col: 0, row: 3, pauseMs: 2000 },
+    { col: 8, row: 3 },
+    { col: 8, row: 17, pauseMs: 2000 },
+    { col: 8, row: 9 },
+  ],
+};
+
+const STEP_MS = 230;
+
+/** Onde o bonequinho está no instante t (ms). A volta se repete sem fim. */
+export function walkerAt(path: WalkPath, t: number): WalkPose {
+  const pts = path.points;
+  const first = pts[0];
+  if (!first) return { col: 0, row: 0, flip: false, frame: 0 };
+  const legs = pts.map((a, i) => {
+    const b = pts[(i + 1) % pts.length] ?? a;
+    const len = Math.abs(b.col - a.col) + Math.abs(b.row - a.row);
+    return { a, b, pause: a.pauseMs ?? 0, walk: (len / path.speed) * 1000 };
+  });
+  const total = legs.reduce((s, l) => s + l.pause + l.walk, 0);
+  if (total <= 0) return { col: first.col, row: first.row, flip: false, frame: 0 };
+  let left = ((t % total) + total) % total;
+  let lastFlip = false;
+  for (const l of legs) {
+    const dCol = l.b.col - l.a.col;
+    const dRow = l.b.row - l.a.row;
+    // Na tela, mais col vai para a direita e mais row vai para a esquerda.
+    const flip = dCol - dRow < 0;
+    if (left < l.pause) return { col: l.a.col, row: l.a.row, flip: lastFlip, frame: 0 };
+    left -= l.pause;
+    if (left < l.walk) {
+      const k = l.walk > 0 ? left / l.walk : 1;
+      const frame = Math.floor(left / STEP_MS) % 2 === 0 ? 1 : 2;
+      return { col: l.a.col + dCol * k, row: l.a.row + dRow * k, flip, frame };
+    }
+    left -= l.walk;
+    lastFlip = flip;
+  }
+  return { col: first.col, row: first.row, flip: lastFlip, frame: 0 };
+}
+
+/** Desenhos do bonequinho do Guilherme (provisórios, feitos no código). */
+export const BONECO_FRAMES: [string, string, string] = [
+  "/sitio-arte/fazioni/boneco.webp",
+  "/sitio-arte/fazioni/boneco_a.webp",
+  "/sitio-arte/fazioni/boneco_b.webp",
+];
+export const BONECO_ROSTO = "/sitio-arte/fazioni/rosto.webp";
+
+/** Bonequinho que anda pelo mapa: desenhos (parado, passo 1, passo 2) e o caminho. */
+export interface Walker {
+  frames: [string, string, string];
+  path: WalkPath;
+  /** Largura do desenho, em larguras de quadrado. */
+  scale: number;
+}
+
+export const FAZIONI_WALKER: Walker = { frames: BONECO_FRAMES, path: FAZIONI_WALK, scale: 0.55 };
+
+/** Proporção dos desenhos do bonequinho (240x392). */
+export const WALKER_RATIO = 392 / 240;
+/** O pé fica um pouco acima da base do desenho (a sombra embaixo dele). */
+export const WALKER_FOOT = 8 / 196;
+
+/** Onde e como desenhar o bonequinho no instante t: pé no centro do quadrado. */
+export function walkerPlacement(walker: Walker, t: number) {
+  const pose = walkerAt(walker.path, t);
+  const foot = tileTop(pose.col + 0.5, pose.row + 0.5);
+  const width = TILE_W * walker.scale;
+  const height = width * WALKER_RATIO;
+  return {
+    pose,
+    x: foot.x,
+    y: foot.y + height * WALKER_FOOT,
+    width,
+    height,
+    url: walker.frames[pose.frame],
+    // Na frente do que está no mesmo quadrado (o caminho), atrás do que vem depois.
+    depth: 11 + 2 * (Math.floor(pose.col + 0.5) + Math.floor(pose.row + 0.5)),
+  };
+}

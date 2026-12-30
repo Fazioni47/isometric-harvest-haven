@@ -58,6 +58,8 @@ import { Sprite } from "./Sprite";
 import { readyFruit } from "./crossArt";
 import { ThemeOverlay } from "./ThemeOverlay";
 import { NO_LOOKS, type Looks } from "@/game/specials";
+import type { Walker } from "@/game/fazioniFarm";
+import { WalkerDom } from "./WalkerDom";
 
 /** Mapa desenhado pelo Phaser (só na versão de teste); carregado só quando usado. */
 const PhaserWorld = lazy(() => import("./PhaserWorld"));
@@ -117,6 +119,10 @@ interface Props {
   marks?: Record<string, string | null>;
   /** Itens especiais comprados e em uso: tema do cenário e cores dos bichos e construções. */
   looks?: Looks;
+  /** Bonequinho andando pelos caminhos (na Fazenda do Fazioni). */
+  walker?: Walker;
+  /** Fazenda de vitrine: plantações prontas sem brilho nem pulinho. */
+  showcase?: boolean;
   /** Quem desenha o mundo: o DOM de sempre ou o Phaser (versão de teste /sitio-beta). */
   engine?: "dom" | "phaser";
   /** O mapa novo não conseguiu abrir neste aparelho: quem chamou volta ao antigo. */
@@ -724,6 +730,8 @@ export function IsoMap({
   renderBubble,
   marks,
   looks = NO_LOOKS,
+  walker,
+  showcase = false,
   engine = "dom",
   onEngineError,
   classicHud = false,
@@ -1208,6 +1216,8 @@ export function IsoMap({
               view={view}
               looks={looks}
               marks={marks}
+              walker={walker}
+              showcase={showcase}
               selectedId={selectedId}
               hover={hover}
               tapped={tapped}
@@ -1330,7 +1340,7 @@ export function IsoMap({
               const anim =
                 o.id === selectedId
                   ? "animate-selected"
-                  : isReady(o, now, state.witherSince, state)
+                  : isReady(o, now, state.witherSince, state) && !(showcase && o.kind === "plot")
                     ? "animate-ready"
                     : "";
               const life = alive(o, now);
@@ -1362,6 +1372,8 @@ export function IsoMap({
                 </div>
               );
             })}
+
+            {walker && <WalkerDom walker={walker} />}
 
             {/* Mourões nos 4 cantos: a cerca fecha sem vãos */}
             {(

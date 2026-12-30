@@ -13,6 +13,8 @@ export interface Friend {
   level: number;
   points: number;
   art?: AssetKey;
+  /** Desenho que não está no mapa de artes (o rosto do Fazioni). */
+  url?: string;
   emoji?: string;
 }
 
@@ -20,6 +22,8 @@ interface Props {
   tool: Tool;
   shopOpen: boolean;
   visiting: boolean;
+  /** Qual vizinho está sendo visitado (para marcar o cartão dele). */
+  visitingId?: string | null;
   level: number;
   fuel: number;
   fuelMax: number;
@@ -155,7 +159,8 @@ export function BottomHud(props: Props) {
       >
         <ul className="flex gap-1 overflow-x-auto sm:gap-1.5" aria-label="Amigos">
           {friends.map((f, i) => {
-            const here = f.id === "voce" ? !visiting : f.id === "ze" ? visiting : false;
+            const here =
+              f.id === "voce" ? !visiting : visiting && f.id === (props.visitingId ?? "ze");
             return (
               <li key={f.id} className={`shrink-0 ${i >= 3 ? "hidden sm:block" : ""}`}>
                 <button
@@ -169,6 +174,13 @@ export function BottomHud(props: Props) {
                   >
                     {f.art ? (
                       img(f.art, "size-full object-contain")
+                    ) : f.url ? (
+                      <img
+                        src={f.url}
+                        alt=""
+                        draggable={false}
+                        className="size-full object-contain"
+                      />
                     ) : (
                       <span className="text-lg sm:text-2xl">{f.emoji}</span>
                     )}
