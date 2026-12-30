@@ -101,8 +101,6 @@ export type AssetKey =
   | "icone_pa"
   | "icone_mover"
   | "icone_loja"
-  | "macieira"
-  | "jabuticabeira"
   | NewArtName;
 
 /**
@@ -190,7 +188,7 @@ export const ASSETS: Record<AssetKey, AssetDef> = {
   melancia_3: { imageUrl: img("melancia_3"), fallbackEmoji: "🍃", scale: 0.8, offsetY: -12, fallbackShape: "melancia_3" },
   melancia_4: { imageUrl: img("melancia_4"), fallbackEmoji: "🍉", scale: 0.88, offsetY: -12, fallbackShape: "melancia_4" },
 
-  // Plantas novas (30/12/2026): semente e broto aproveitam desenhos prontos.
+  // Plantas novas (30/12/2026): semente e broto aproveitam desenhos prontos; 3 e 4 vêm de NEW_ART_FOR.
   alface_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
   alface_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
   alface_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
@@ -247,9 +245,6 @@ export const ASSETS: Record<AssetKey, AssetDef> = {
   orquidea_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
   orquidea_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
   orquidea_4: { imageUrl: null, fallbackEmoji: "🌸", scale: 0.72, offsetY: -10 },
-  // Árvores novas (30/12/2026)
-  macieira: { imageUrl: null, fallbackEmoji: "🍎", scale: 1, offsetY: -12 },
-  jabuticabeira: { imageUrl: null, fallbackEmoji: "🫐", scale: 1, offsetY: -12 },
 
   // Estruturas e decorações
   vaca: { imageUrl: img("vaca"), fallbackEmoji: "🐄", scale: 0.85, offsetY: -12, fallbackShape: "vaca" },
@@ -304,6 +299,34 @@ const NEW_ART_FOR: Partial<Record<AssetKey, NewArtName>> = {
   abobora_2: "planta_broto",
   girassol_2: "planta_broto",
   melancia_2: "planta_broto",
+  alface_3: "planta_alface_c",
+  alface_4: "planta_alface_d",
+  trevo_da_sorte_3: "planta_trevo_da_sorte_c",
+  trevo_da_sorte_4: "planta_trevo_da_sorte_d",
+  margarida_3: "planta_margarida_c",
+  margarida_4: "planta_margarida_d",
+  berinjela_3: "planta_berinjela_c",
+  berinjela_4: "planta_berinjela_d",
+  pimenta_3: "planta_pimenta_c",
+  pimenta_4: "planta_pimenta_d",
+  batata_3: "planta_batata_c",
+  batata_4: "planta_batata_d",
+  cebola_3: "planta_cebola_c",
+  cebola_4: "planta_cebola_d",
+  rosa_vermelha_3: "planta_rosa_vermelha_c",
+  rosa_vermelha_4: "planta_rosa_vermelha_d",
+  repolho_3: "planta_repolho_c",
+  repolho_4: "planta_repolho_d",
+  tulipa_3: "planta_tulipa_c",
+  tulipa_4: "planta_tulipa_d",
+  abacaxi_3: "planta_abacaxi_c",
+  abacaxi_4: "planta_abacaxi_d",
+  lirio_3: "planta_lirio_c",
+  lirio_4: "planta_lirio_d",
+  uva_3: "planta_uva_c",
+  uva_4: "planta_uva_d",
+  orquidea_3: "planta_orquidea_c",
+  orquidea_4: "planta_orquidea_d",
   alface_2: "planta_broto",
   trevo_da_sorte_2: "planta_broto",
   margarida_2: "planta_broto",
