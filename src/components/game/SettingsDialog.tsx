@@ -68,21 +68,23 @@ export function SettingsDialog({
           </DialogDescription>
         </DialogHeader>
 
+        {onToggleMusic && (
+          <label className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
+            <span>
+              Música
+              <span className="block text-xs font-bold text-muted-foreground">
+                Música calma e o som de fundo da fazenda.
+              </span>
+            </span>
+            <Switch checked={!!musicOn} onCheckedChange={onToggleMusic} aria-label="Música" />
+          </label>
+        )}
+
         <label className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
           Efeitos sonoros
           <Switch checked={!muted} onCheckedChange={onToggleSound} aria-label="Efeitos sonoros" />
         </label>
 
-        {onToggleMusic && (
-          <label className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
-            Música e som da fazenda
-            <Switch
-              checked={!!musicOn}
-              onCheckedChange={onToggleMusic}
-              aria-label="Música e som da fazenda"
-            />
-          </label>
-        )}
 
         {language && (
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">

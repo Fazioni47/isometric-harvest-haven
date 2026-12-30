@@ -802,7 +802,7 @@ export function FarmGame({
     sfx.click();
   };
 
-  /** Só os efeitos (Configurações). */
+  /** Liga ou desliga só os efeitos (guardado com a fazenda).*/
   const toggleSound = () => {
     const cur = stateRef.current;
     if (!cur) return;
@@ -813,26 +813,13 @@ export function FarmGame({
     if (!next.muted) sfx.click();
   };
 
-  /** Música e som de fundo (Configurações), guardados neste aparelho. */
+  /** Liga ou desliga a música e o som de fundo (guardado neste aparelho). */
   const toggleMusic = () => {
     const on = !musicOn;
     setMusicOn(on);
     setMusicOnState(on);
   };
 
-  /** Botão de som do topo: cala ou liga tudo de uma vez (efeitos, música e fundo). */
-  const toggleAllSound = () => {
-    const cur = stateRef.current;
-    if (!cur) return;
-    const anyOn = !cur.muted || musicOn;
-    const next = { ...cur, muted: anyOn };
-    stateRef.current = next;
-    setState(next);
-    setMuted(next.muted);
-    setMusicOn(!anyOn);
-    setMusicOnState(!anyOn);
-    if (!anyOn) sfx.click();
-  };
 
   const reset = () => {
     clearGame();
@@ -1415,8 +1402,9 @@ export function FarmGame({
             setSettingsOpen(true);
             sfx.open();
           }}
-          onToggleSound={toggleAllSound}
-          silent={state.muted && !musicOn}
+          onToggleSound={toggleSound}
+          musicOn={musicOn}
+          onToggleMusic={toggleMusic}
           onTrophies={() => {
             setTrophiesOpen(true);
             sfx.open();

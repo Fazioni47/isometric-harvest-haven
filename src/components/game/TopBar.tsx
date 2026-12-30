@@ -1,4 +1,4 @@
-import { Settings } from "lucide-react";
+import { Music, Settings } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { FUEL_EVERY_MS, fuelMax, titleForLevel, xpForLevel } from "@/game/data";
 import { itemFxOn } from "@/game/fx";
@@ -17,8 +17,9 @@ interface Props {
   visitName?: string;
   onSettings: () => void;
   onToggleSound: () => void;
-  /** Tudo calado (efeitos e música); sem ele, vale só o botão de efeitos. */
-  silent?: boolean | undefined;
+  /** Música calma e som de fundo; sem onToggleMusic, o botão de música não aparece. */
+  musicOn?: boolean | undefined;
+  onToggleMusic?: (() => void) | undefined;
   /** Abre o mural de troféus (com quantos prêmios esperam resgate). */
   onTrophies?: (() => void) | undefined;
   /** Abre o Como jogar, com o Fazioni explicando. */
@@ -152,14 +153,15 @@ export function TopBar({
   visitName = "Fazenda do Zé",
   onSettings,
   onToggleSound,
-  silent,
+  musicOn,
+  onToggleMusic,
   onTrophies,
   onHelp,
   trophyBadge = 0,
   classic = false,
   children,
 }: Props) {
-  const off = silent ?? state.muted;
+  const off = state.muted;
   if (classic)
     return (
       <ClassicTop
@@ -170,7 +172,8 @@ export function TopBar({
         visitName={visitName}
         onSettings={onSettings}
         onToggleSound={onToggleSound}
-        silent={silent}
+        musicOn={musicOn}
+        onToggleMusic={onToggleMusic}
         onTrophies={onTrophies}
         onHelp={onHelp}
         trophyBadge={trophyBadge}
@@ -297,11 +300,24 @@ export function TopBar({
             )}
           </button>
         )}
+        {onToggleMusic && (
+          <button
+            type="button"
+            onClick={onToggleMusic}
+            aria-label={musicOn ? "Desligar música" : "Ligar música"}
+            aria-pressed={!!musicOn}
+            title={musicOn ? "Música ligada" : "Música desligada"}
+            className={`${roundBtn} relative`}
+          >
+            <Music className={`size-4 ${musicOn ? "" : "opacity-50"}`} aria-hidden="true" />
+            {!musicOn && <MutedSlash />}
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleSound}
-          aria-label={off ? "Ligar som" : "Desligar som"}
-          title={off ? "Som desligado" : "Som ligado"}
+          aria-label={off ? "Ligar efeitos sonoros" : "Desligar efeitos sonoros"}
+          title={off ? "Efeitos sonoros desligados" : "Efeitos sonoros ligados"}
           className={roundBtn}
         >
           <span aria-hidden="true" className="text-base leading-none">
@@ -353,13 +369,14 @@ function ClassicTop({
   visitName = "Fazenda do Zé",
   onSettings,
   onToggleSound,
-  silent,
+  musicOn,
+  onToggleMusic,
   onTrophies,
   onHelp,
   trophyBadge = 0,
   children,
 }: Omit<Props, "classic">) {
-  const off = silent ?? state.muted;
+  const off = state.muted;
   const max = fuelMax(state.level);
   const base = xpForLevel(state.level);
   const need = xpForLevel(state.level + 1) - base;
@@ -497,11 +514,28 @@ function ClassicTop({
             )}
           </button>
         )}
+        {onToggleMusic && (
+          <button
+            type="button"
+            onClick={onToggleMusic}
+            aria-label={musicOn ? "Desligar música" : "Ligar música"}
+            aria-pressed={!!musicOn}
+            title={musicOn ? "Música ligada" : "Música desligada"}
+            className={`${BLUE} relative`}
+          >
+            <Music
+              className={`size-5 text-white drop-shadow sm:size-6 ${musicOn ? "" : "opacity-60"}`}
+              strokeWidth={2.75}
+              aria-hidden="true"
+            />
+            {!musicOn && <MutedSlash />}
+          </button>
+        )}
         <button
           type="button"
           onClick={onToggleSound}
-          aria-label={off ? "Ligar som" : "Desligar som"}
-          title={off ? "Som desligado" : "Som ligado"}
+          aria-label={off ? "Ligar efeitos sonoros" : "Desligar efeitos sonoros"}
+          title={off ? "Efeitos sonoros desligados" : "Efeitos sonoros ligados"}
           className={BLUE}
         >
           <img
@@ -515,5 +549,15 @@ function ClassicTop({
         </button>
       </div>
     </header>
+  );
+}
+
+/** Risco vermelho por cima do botão de música desligada. */
+function MutedSlash() {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute left-1/2 top-1/2 h-[3px] w-[70%] -translate-x-1/2 -translate-y-1/2 -rotate-45 rounded-full bg-[#e5262b] shadow"
+    />
   );
 }
