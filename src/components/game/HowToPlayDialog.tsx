@@ -49,16 +49,16 @@ export function HowToPlayDialog({
           ))}
         </div>
 
-        <div className="mt-1 flex items-start gap-2" role="tabpanel" aria-label={topic.title}>
+        <div className="mt-1 flex items-end gap-2" role="tabpanel" aria-label={topic.title}>
           <GuideFaceBadge face={topic.face} size="lg" />
-          <div className="relative min-w-0 flex-1 rounded-2xl border-[3px] border-[#a85b0c] bg-white px-3 py-2 text-[#3b2610] shadow-[0_3px_0_#6b3a05]">
+          <div className="relative mb-4 min-w-0 flex-1 rounded-2xl border-[3px] border-[#a85b0c] bg-white px-3 py-2 text-[#3b2610] shadow-[0_3px_0_#6b3a05]">
             <span
               aria-hidden="true"
-              className="absolute -left-[11px] top-7 size-0 border-y-[8px] border-r-[10px] border-y-transparent border-r-[#a85b0c]"
+              className="absolute -left-[11px] bottom-6 size-0 border-y-[8px] border-r-[10px] border-y-transparent border-r-[#a85b0c]"
             />
             <span
               aria-hidden="true"
-              className="absolute -left-[6px] top-[30px] size-0 border-y-[6px] border-r-[7px] border-y-transparent border-r-white"
+              className="absolute -left-[6px] bottom-[27px] size-0 border-y-[6px] border-r-[7px] border-y-transparent border-r-white"
             />
             <h3 className="font-display text-lg font-black leading-tight text-[#2f5a12]">
               {topic.icon} {topic.title}

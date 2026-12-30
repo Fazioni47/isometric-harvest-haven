@@ -5,7 +5,7 @@ import { itemFxOn } from "@/game/fx";
 import type { GameState } from "@/game/logic";
 import { CashIcon, CoinIcon } from "./icons";
 import { HUD_ART } from "./hudArt";
-import { GUIDE_FACES } from "./fazioniGuideArt";
+import { GUIDE_HEAD } from "./fazioniGuideArt";
 
 interface Props {
   state: GameState;
@@ -261,7 +261,7 @@ export function TopBar({
             className={`${roundBtn} relative overflow-visible p-0`}
           >
             <img
-              src={GUIDE_FACES.acenando}
+              src={GUIDE_HEAD}
               alt=""
               className="size-full rounded-full object-cover object-top"
             />
@@ -461,7 +461,7 @@ function ClassicTop({
             className={`${BLUE} relative overflow-visible p-0`}
           >
             <img
-              src={GUIDE_FACES.acenando}
+              src={GUIDE_HEAD}
               alt=""
               className="size-full rounded-full object-cover object-top"
             />
