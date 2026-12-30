@@ -5,6 +5,7 @@ import { itemFxOn } from "@/game/fx";
 import type { GameState } from "@/game/logic";
 import { CashIcon, CoinIcon } from "./icons";
 import { HUD_ART } from "./hudArt";
+import { GUIDE_FACES } from "./fazioniGuideArt";
 
 interface Props {
   state: GameState;
@@ -18,6 +19,8 @@ interface Props {
   onToggleSound: () => void;
   /** Abre o mural de troféus (com quantos prêmios esperam resgate). */
   onTrophies?: (() => void) | undefined;
+  /** Abre o Como jogar, com o Fazioni explicando. */
+  onHelp?: (() => void) | undefined;
   trophyBadge?: number;
   /** Visual da época (barra de XP dourada, dinheiro numa faixa escura no centro, botões azuis). */
   classic?: boolean;
@@ -148,6 +151,7 @@ export function TopBar({
   onSettings,
   onToggleSound,
   onTrophies,
+  onHelp,
   trophyBadge = 0,
   classic = false,
   children,
@@ -163,6 +167,7 @@ export function TopBar({
         onSettings={onSettings}
         onToggleSound={onToggleSound}
         onTrophies={onTrophies}
+        onHelp={onHelp}
         trophyBadge={trophyBadge}
       >
         {children}
@@ -247,6 +252,24 @@ export function TopBar({
       </div>
 
       <div className="flex shrink-0 gap-1.5">
+        {onHelp && !visiting && (
+          <button
+            type="button"
+            onClick={onHelp}
+            aria-label="Como jogar"
+            title="Como jogar: o Fazioni explica"
+            className={`${roundBtn} relative overflow-visible p-0`}
+          >
+            <img
+              src={GUIDE_FACES.acenando}
+              alt=""
+              className="size-full rounded-full object-cover object-top"
+            />
+            <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full border border-white bg-[#f09a1c] text-[10px] font-black leading-none text-white shadow sm:size-5 sm:text-xs">
+              ?
+            </span>
+          </button>
+        )}
         {onTrophies && (
           <button
             type="button"
@@ -326,6 +349,7 @@ function ClassicTop({
   onSettings,
   onToggleSound,
   onTrophies,
+  onHelp,
   trophyBadge = 0,
   children,
 }: Omit<Props, "classic">) {
@@ -428,6 +452,24 @@ function ClassicTop({
       </div>
 
       <div className="flex shrink-0 flex-col gap-1 sm:flex-row sm:gap-1.5">
+        {onHelp && !visiting && (
+          <button
+            type="button"
+            onClick={onHelp}
+            aria-label="Como jogar"
+            title="Como jogar: o Fazioni explica"
+            className={`${BLUE} relative overflow-visible p-0`}
+          >
+            <img
+              src={GUIDE_FACES.acenando}
+              alt=""
+              className="size-full rounded-full object-cover object-top"
+            />
+            <span className="absolute -bottom-1 -right-1 flex size-4 items-center justify-center rounded-full border border-white bg-[#f09a1c] text-[10px] font-black leading-none text-white shadow sm:size-5 sm:text-xs">
+              ?
+            </span>
+          </button>
+        )}
         {onTrophies && (
           <button
             type="button"

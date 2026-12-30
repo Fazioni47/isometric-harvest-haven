@@ -70,7 +70,6 @@ import {
   sizeOf,
   stageOf,
   swapOrder,
-  tutorialStep,
   water,
   waterSpeedup,
   witherAt,
@@ -117,6 +116,17 @@ import { useSpecials } from "./useSpecials";
 import { backupCurrent, listBackups } from "@/lib/saveBackups";
 import { activeLooks, toggleLook } from "@/game/specials";
 import { BottomHud, type Friend, type Tool } from "./BottomHud";
+import { FazioniGuide } from "./FazioniGuide";
+import { HowToPlayDialog } from "./HowToPlayDialog";
+import {
+  GUIDE_STEPS,
+  advanceGuide,
+  guideCounts,
+  guideStepDone,
+  guideStepIndex,
+  restartGuide,
+  skipGuide,
+} from "@/game/guide";
 import { TopBar } from "./TopBar";
 import { ASSETS } from "@/config/assetsConfig";
 import { CashIcon, CoinIcon } from "./icons";
@@ -213,6 +223,7 @@ export function FarmGame({
   const [shopTab, setShopTab] = useState<ShopTab>("sementes");
   const [plantTarget, setPlantTarget] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [trophiesOpen, setTrophiesOpen] = useState(false);
   const [hudHidden, setHudHidden] = useState(false);
   const [levelUp, setLevelUp] = useState<number | null>(null);
@@ -234,6 +245,21 @@ export function FarmGame({
   // As faixas do relógio e da barra de baixo do celular ficam da cor do jogo.
   useEffect(() => paintScreenEdges(), []);
 
+  // Tutorial do Fazioni: quando o jogador faz o que o passo pede (colher, arar, plantar,
+  // abrir a loja), o guia passa para o próximo passo sozinho.
+  useEffect(() => {
+    if (!state) return;
+    const idx = guideStepIndex(state);
+    if (idx === null) return;
+    const base = state.guide?.base ?? { plots: 0, planted: 0, harvested: 0 };
+    if (!guideStepDone(GUIDE_STEPS[idx]!, guideCounts(state), base, { shopOpen })) return;
+    const cur = stateRef.current;
+    if (!cur || guideStepIndex(cur) !== idx) return;
+    const next = advanceGuide(cur);
+    stateRef.current = next;
+    setState(next);
+  }, [state, shopOpen]);
+
   // Carrega o progresso salvo (só no navegador) e liga o relógio do jogo.
   useEffect(() => {
     const loaded = loadGame();
@@ -243,7 +269,7 @@ export function FarmGame({
     const start = Date.now();
     setNow(start);
     // Nas primeiras colheitas o presente espera quieto no botão, para não atrapalhar.
-    const started = loaded.tutorialDone || Object.values(loaded.stats.harvested).some((n) => n > 0);
+    const started = guideStepIndex(loaded) === null;
     if (started && canClaimDaily(loaded, start)) setDailyOpen(true);
     const waiting = countReady(loaded, start);
     if (waiting > 0) {
@@ -841,13 +867,16 @@ export function FarmGame({
     toast.success("Fazenda restaurada da cópia!", { id: "aviso" });
   };
 
-  const skipTutorial = () => {
+  /** Muda só o tutorial do Fazioni (não conta como jogada). */
+  const setGuide = (fn: (s: GameState) => GameState) => {
     const cur = stateRef.current;
     if (!cur) return;
-    const next = { ...cur, tutorialDone: true };
+    const next = fn(cur);
     stateRef.current = next;
     setState(next);
   };
+  const skipTutorial = () => setGuide(skipGuide);
+  const nextGuideStep = () => setGuide(advanceGuide);
 
   const claim = (missionId: string, x: number, y: number) => {
     const res = apply((s) => claimMission(s, missionId));
@@ -1295,27 +1324,8 @@ export function FarmGame({
       </>
     );
   }
-  const step = tutorialStep(state);
-  const tutorial =
-    step === "arar"
-      ? {
-          n: 1,
-          text: "Toque na Enxada e depois na grama para arar um canteiro.",
-          tool: "hoe" as Tool,
-        }
-      : step === "plantar"
-        ? {
-            n: 2,
-            text: "Com a Seta, toque no canteiro arado e escolha uma semente.",
-            tool: "select" as Tool,
-          }
-        : step === "colher"
-          ? {
-              n: 3,
-              text: "Quando a planta ficar pronta, toque nela para colher. Com várias prontas, deslize por cima de todas!",
-              tool: "select" as Tool,
-            }
-          : null;
+  const guideIdx = guideStepIndex(state);
+  const guideStep = guideIdx === null ? null : GUIDE_STEPS[guideIdx]!;
   const canCancel =
     !!placing ||
     !!placingStored ||
@@ -1376,6 +1386,7 @@ export function FarmGame({
           onSettings={() => setSettingsOpen(true)}
           onToggleSound={toggleSound}
           onTrophies={() => setTrophiesOpen(true)}
+          onHelp={() => setHelpOpen(true)}
           trophyBadge={trophiesReady(state)}
           classic={classicHud}
         >
@@ -1406,25 +1417,16 @@ export function FarmGame({
             perder a fazenda.
           </div>
         )}
-        {tutorial && !placing && !visiting && (
-          <div
-            data-testid="primeiros-passos"
-            className="pointer-events-auto flex max-w-[17rem] items-start gap-2 rounded-2xl border-2 border-gold-deep bg-card px-3 py-2 text-xs font-bold shadow-lg sm:max-w-sm sm:text-sm"
-          >
-            <div className="min-w-0 flex-1">
-              <div className="font-display text-sm font-extrabold leading-tight">
-                Primeiros passos · {tutorial.n} de 3
-              </div>
-              <p>{tutorial.text}</p>
-            </div>
-            <button
-              type="button"
-              onClick={skipTutorial}
-              className="shrink-0 font-bold text-muted-foreground underline underline-offset-2"
-            >
-              Pular
-            </button>
-          </div>
+        {guideStep && guideIdx !== null && !placing && !visiting && (
+          <FazioniGuide
+            face={guideStep.face}
+            text={guideStep.text}
+            step={guideIdx + 1}
+            total={GUIDE_STEPS.length}
+            button={guideStep.button}
+            onNext={nextGuideStep}
+            onSkip={skipTutorial}
+          />
         )}
         {hint && !visiting && (
           <div
@@ -1473,7 +1475,7 @@ export function FarmGame({
             }
           }}
           giftReady={giftReady}
-          attention={tutorial && !placing && tutorial.tool !== tool ? tutorial.tool : null}
+          attention={guideStep?.tool && !placing && guideStep.tool !== tool ? guideStep.tool : null}
           onTool={chooseTool}
           onMachine={chooseMachine}
           inventoryOpen={inventoryOpen}
@@ -1549,6 +1551,11 @@ export function FarmGame({
         onClaim={takeDaily}
         onClaimDouble={takeDailyDouble}
         adblock={rewarded === "adblock"}
+      />
+      <HowToPlayDialog
+        open={helpOpen}
+        onOpenChange={setHelpOpen}
+        onRestartTutorial={() => setGuide(restartGuide)}
       />
       <TrophyWall
         state={state}

@@ -1,3 +1,4 @@
+import { guideCounts, type GuideProgress } from "./guide";
 import {
   capacity,
   hasRoomFor,
@@ -150,6 +151,8 @@ export interface GameState {
   claimed: string[];
   muted: boolean;
   tutorialDone: boolean;
+  /** Passo do tutorial do Fazioni (guide.ts). Sem ele, o tutorial começa do zero ou não aparece. */
+  guide?: GuideProgress | undefined;
   combo: number;
   comboAt: number;
   orders: Order[];
@@ -400,7 +403,9 @@ export function newGame(now: number): GameState {
     obj("laranjeira", 2, 1),
     obj("feno", 1, 6),
   ];
-  return { ...base, objects, nextId: n + 1, witherSince: now + STARTER_GRACE_MS };
+  const start = { ...base, objects, nextId: n + 1, witherSince: now + STARTER_GRACE_MS };
+  // Fazenda nova começa com o Fazioni no primeiro passo do tutorial.
+  return { ...start, guide: { step: 0, base: guideCounts(start) } };
 }
 
 const fail = (reason: string): Result => ({ ok: false, reason });

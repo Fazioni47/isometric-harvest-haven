@@ -1,3 +1,4 @@
+import { parseGuide } from "./guide";
 import { parseCrossBook, parseCrossSlot } from "./cross";
 import { parseLooks } from "./specials";
 import { COUNT_KEYS, GOODS, HOPPER_SIZE, emptyExtras, type Extras, type GoodId } from "./fx";
@@ -240,6 +241,7 @@ export function parseSave(text: string): GameState | null {
       claimed,
       muted: raw["muted"] === true,
       tutorialDone: raw["tutorialDone"] === true,
+      guide: parseGuide(raw["guide"]),
       combo: count(raw["combo"]),
       comboAt: count(raw["comboAt"]),
       orders,
