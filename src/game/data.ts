@@ -1,7 +1,7 @@
 import type { AssetKey } from "@/config/assetsConfig";
 
 /** Maior terreno possível; o mapa do mundo é desenhado para ele. */
-export const GRID_SIZE = 18;
+export const GRID_SIZE = 30;
 /** Terreno de quem começa agora; fazendas de antes das expansões já tinham 12x12. */
 export const START_SIZE = 10;
 export const LEGACY_SIZE = 12;
@@ -17,6 +17,13 @@ export const EXPANSIONS: ExpansionDef[] = [
   { size: 14, cost: 1800, level: 4 },
   { size: 16, cost: 3500, level: 6 },
   { size: 18, cost: 6000, level: 8 },
+  // 30/12/2026, aprovado pelo Guilherme: de 2 em 2 até 30x30, como a Mini Fazenda.
+  { size: 20, cost: 10000, level: 10 },
+  { size: 22, cost: 16000, level: 12 },
+  { size: 24, cost: 25000, level: 14 },
+  { size: 26, cost: 40000, level: 16 },
+  { size: 28, cost: 60000, level: 18 },
+  { size: 30, cost: 90000, level: 20 },
 ];
 export const PLOW_COST = 5;
 export const PLOW_XP = 1;
@@ -119,8 +126,8 @@ export const NEIGHBOR_FARM: NeighborPiece[] = [
   { id: "ze-pato", kind: "pato", col: 6, row: 3 },
   { id: "ze-laranjeira", kind: "laranjeira", col: 1, row: 7 },
   { id: "ze-mangueira", kind: "mangueira", col: 2, row: 9 },
-  { id: "ze-casa", kind: "casa", col: 7, row: 7 },
-  { id: "ze-celeiro", kind: "celeiro", col: 4, row: 7 },
+  { id: "ze-casa", kind: "casa", col: 7, row: 6 },
+  { id: "ze-celeiro", kind: "celeiro", col: 3, row: 7 },
   { id: "ze-poco", kind: "poco", col: 6, row: 10 },
   { id: "ze-espantalho", kind: "espantalho", col: 5, row: 3 },
   { id: "ze-moinho", kind: "moinho", col: 9, row: 9 },
@@ -455,11 +462,11 @@ const BASE_STRUCTURES: Record<BaseStructureId, StructureDef> = {
   celeiro: {
     id: "celeiro",
     name: "Celeiro Vermelho",
-    description: "Ocupa 2x2. Colheitas rendem +10% de moedas.",
+    description: "Ocupa 3x3. Colheitas rendem +10% de moedas.",
     cost: 1200,
     level: 6,
-    w: 2,
-    h: 2,
+    w: 3,
+    h: 3,
     tab: "construcoes",
     asset: "celeiro",
   },
@@ -702,7 +709,7 @@ const NEW_STRUCTURES: StructureDef[] = [
   ),
   building("silo", "Silo", "Enche", "Sacos de ração", 750, 3, 190, 36, 120),
   building("estabulo", "Estábulo", "Ocupa 2x2. Junta", "Fardos de feno", 900, 4, 225, 42, 130, 2),
-  building("casa", "Casa do Sítio", "Ocupa 2x2. A vovó assa", "Bolos", 1000, 3, 250, 45, 140, 2),
+  building("casa", "Casa do Sítio", "Ocupa 3x3. A vovó assa", "Bolos", 1000, 3, 250, 45, 140, 3),
   building("trator", "Trator", "Faz", "Fretes", 1500, 5, 375, 65, 180),
   building("semeadeira", "Semeadeira", "Separa", "Sacos de semente", 1700, 5, 425, 75, 200),
   building(

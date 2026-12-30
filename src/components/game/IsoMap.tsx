@@ -191,7 +191,7 @@ export const depthOf = (o: FarmObject) => {
 
 export function liftOf(kind: ObjKind): number {
   if (kind === "plot") return 45;
-  if (kind === "celeiro") return 110;
+  if (kind === "celeiro") return 150;
   if (kind === "galinheiro") return 95;
   if (kind === "arvore") return 120;
   if (kind === "pinheiro") return 105;
@@ -199,6 +199,7 @@ export function liftOf(kind: ObjKind): number {
   if (kind === "espantalho") return 80;
   if (kind === "vaca") return 65;
   const def = STRUCTURES[kind];
+  if (def.w >= 3) return 150;
   if (def.w === 2) return 115;
   if (def.tab === "arvores") return 115;
   if (def.tab === "construcoes") return 95;

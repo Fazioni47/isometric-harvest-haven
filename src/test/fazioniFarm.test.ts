@@ -61,7 +61,7 @@ describe("Fazenda do Fazioni", () => {
 
   it("conta canteiros e bichos para o painel", () => {
     const s = fazioniStats();
-    expect(s.plots).toBe(72);
+    expect(s.plots).toBe(144);
     expect(s.animals).toBeGreaterThanOrEqual(27);
   });
 
@@ -80,10 +80,10 @@ describe("Fazenda do Fazioni", () => {
   });
 
   it("o bonequinho começa parado na porteira, anda e volta ao começo", () => {
-    expect(walkerAt(FAZIONI_WALK, 0)).toMatchObject({ col: 17, row: 9, frame: 0 });
+    expect(walkerAt(FAZIONI_WALK, 0)).toMatchObject({ col: 29, row: 15, frame: 0 });
     const walking = walkerAt(FAZIONI_WALK, 2500 + 1000);
-    expect(walking.row).toBe(9);
-    expect(walking.col).toBeCloseTo(17 - 1.1, 5);
+    expect(walking.row).toBe(15);
+    expect(walking.col).toBeCloseTo(29 - FAZIONI_WALK.speed, 5);
     expect(walking.flip).toBe(true);
     expect(walking.frame).not.toBe(0);
     // Uma volta inteira depois, está de novo na porteira.
@@ -94,7 +94,7 @@ describe("Fazenda do Fazioni", () => {
         (a.pauseMs ?? 0) +
         ((Math.abs(b.col - a.col) + Math.abs(b.row - a.row)) / FAZIONI_WALK.speed) * 1000;
     });
-    expect(walkerAt(FAZIONI_WALK, total + 10)).toMatchObject({ col: 17, row: 9 });
+    expect(walkerAt(FAZIONI_WALK, total + 10)).toMatchObject({ col: 29, row: 15 });
   });
 
   it("troca os 4 desenhos da caminhada em ordem e volta ao primeiro passo", () => {

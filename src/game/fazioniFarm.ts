@@ -5,7 +5,7 @@ import { TILE_W, tileTop } from "./iso";
 
 /**
  * Fazenda do Fazioni (30/12/2026, pedido do Guilherme): a fazenda modelo do Sítio, como a fazenda
- * do criador que aparecia na Mini Fazenda. Tem a maior expansão (18x18), todos os itens da loja,
+ * do criador que aparecia na Mini Fazenda. Tem a maior expansão (30x30 desde 30/12/2026), todos os itens da loja,
  * os bichos de Notas Verdes, a Estufa com uma híbrida e todos os visuais pagos (Pix). É só para
  * olhar: o visitante não colhe nem mexe em nada. O bonequinho do Guilherme anda pelos caminhos.
  *
@@ -13,24 +13,36 @@ import { TILE_W, tileTop } from "./iso";
  * Construções 2x2 ficam no canto de cima (menor col e row) e os outros 3 quadrados levam "##".
  */
 export const FAZIONI_MAP = [
-  "MO##CE##CA##SICXCTgimiwtabcetomomees",
-  "############POTRCTgimiwtabcetomomees",
-  "rsmgflmgrsmgSEfeCTgimiwtabcetomomees",
-  "CTCTCTCTCTCTCTCTCTgimiwtabcetomomees",
-  "EF##CH##EB##h1h2CTgimiwtabcetomomees",
-  "############h3h4CTgimiwtabcetomomees",
-  "fecmh5BF..fl..feCTgimiwtabcetomomees",
-  "rsflrsflrsflrsflCTgimiwtabcetomomees",
-  "mg..mg..mg..mg..CTflmgepmgflmgcmmgfl",
-  "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
-  "GL##AP##CQ##CU##CTrsflmgflrsflmgflrs",
-  "################CTla..li..ba..cj..co",
-  "g1g2gdo1o2crv1f|CT..................",
-  "pagaprp1p2v2buf|CTma..pe..av..la..li",
-  "c1c2CLhvdgCClhf|CT..................",
-  "azpv..ctCG....f|CTcf..lgpn..pq..cf..",
-  "f-f-f-ptf-f-f-ckCT..fe....cm....fe..",
-  "rsmgrsmgrsmgrsmgCTrsmgrsmgrsmgrsmgrs",
+  "............................CTflgigigigiCTmimimimiCTwtwtwtwt",
+  "..CA####....CE####..SIMO##..CTmggigigigiCTmimimimiCTwtwtwtwt",
+  "..######PO..######..CX####..CTepgigigigiCTmimimimiCTwtwtwtwt",
+  "..######....######..........CTmggigigigiCTmimimimiCTwtwtwtwt",
+  "..rsrsrsflBFmgmgmg....fecmflCTCTCTCTCTCTCTCTCTCTCTCTCTCTCTCT",
+  "............................CTmgababababCTcecececeCTtotototo",
+  "CTCTCTCTCTCTCTCTCTCTCTCTCTCTCTflababababCTcecececeCTtotototo",
+  "............................CTepababababCTcecececeCTtotototo",
+  "..EF##..CH##....EB##..TRSE..CTflababababCTcecececeCTtotototo",
+  "..####..####....####........CTCTCTCTCTCTCTCTCTCTCTCTCTCTCTCT",
+  "............................CTflmomomomoCTmemememeCTeseseses",
+  "..flmgflmg....h1..h2..h3....CTmgmomomomoCTmemememeCTeseseses",
+  "....ep......fe..h4..h5..fe..CTepmomomomoCTmemememeCTeseseses",
+  "............................CTmgmomomomoCTmemememeCTeseseses",
+  "rsflrsflrsflrsflrsflrsflrsflCTflmgflmgflmgflmgflmgflmgflmgfl",
+  "PPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPPP",
+  "GL##..AP##..CQ##..CU##..CL..CT..............................",
+  "####..####..####..####..CG..CT..la..li..ba..cj..co..ma..pe..",
+  "..........................f|CT..............................",
+  "g1..g2..o1....p1....v1..v2f|CT..av..la..li..ba..cj..co..ma..",
+  "..gd......o2....p2........f|CT..............................",
+  "pa..ga..cr............bu..f|CTflCTCTCTCTCTCTCTCTCTCTCTCTCT..",
+  "..pr......................f|CTmgcf..............pq..pq..cf..",
+  "..................fe....ctf|CTfl....lglgpnlg................",
+  "CC......c1..c2............f|CTmg............................",
+  "..dg..............hv......f|CTfl..............fe..cm..fe....",
+  "......az..............lh..f|CTmgcf......................cf..",
+  "....fe......pv............f|CTflfl....fl....fl....fl....fl..",
+  "f-f-f-f-f-f-ptf-f-f-f-f-f-ckCTmg............................",
+  "mgrsmgrsmgrsmgrsmgrsmgrsmgrsCTrsmgrsmgrsmgrsmgrsmgrsmgrsmgrs",
 ] as const;
 
 type Code = { kind: StructureId; flip?: boolean } | { crop: CropId };
@@ -214,19 +226,22 @@ export interface WalkPose {
 }
 
 /**
- * Volta pela fazenda: entra pela porteira, sobe o caminho até a sede, passa pelas construções,
- * desce até o pasto e o pomar e volta para a porteira.
+ * Volta pela fazenda: entra pela porteira, passeia pela lavoura, sobe até a sede, desce até o pasto
+ * e o pomar e volta para a porteira.
  */
 export const FAZIONI_WALK: WalkPath = {
-  speed: 1.1,
+  speed: 1.2,
   points: [
-    { col: 17, row: 9, pauseMs: 2500 },
-    { col: 8, row: 9 },
-    { col: 8, row: 3 },
-    { col: 0, row: 3, pauseMs: 2000 },
-    { col: 8, row: 3 },
-    { col: 8, row: 17, pauseMs: 2000 },
-    { col: 8, row: 9 },
+    { col: 29, row: 15, pauseMs: 2500 },
+    { col: 14, row: 15 },
+    { col: 14, row: 9 },
+    { col: 29, row: 9, pauseMs: 2000 },
+    { col: 14, row: 9 },
+    { col: 14, row: 6 },
+    { col: 0, row: 6, pauseMs: 2000 },
+    { col: 14, row: 6 },
+    { col: 14, row: 28, pauseMs: 2000 },
+    { col: 14, row: 15 },
   ],
 };
 

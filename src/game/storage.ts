@@ -29,6 +29,7 @@ import {
   fillOrders,
   newGame,
   sizeOf,
+  fitGrownObjects,
   type FarmObject,
   type GameState,
   type ObjKind,
@@ -180,7 +181,14 @@ export function parseSave(text: string): GameState | null {
     // delas volta inteiro em moedas.
     const cleared = raw["fencesCleared"] === true;
     const loose = cleared ? [] : parsed.filter((o) => o.kind === "cerca");
-    const objects = cleared ? parsed : parsed.filter((o) => o.kind !== "cerca");
+    const kept = cleared ? parsed : parsed.filter((o) => o.kind !== "cerca");
+    // Celeiro e Casa agora ocupam 3x3: cabem no terreno salvo sem aumentá-lo, e o que estava
+    // embaixo deles muda para o lugar livre mais perto.
+    const savedSize =
+      typeof raw["size"] === "number" && Number.isFinite(raw["size"])
+        ? Math.min(GRID_SIZE, Math.max(START_SIZE, Math.floor(raw["size"])))
+        : LEGACY_SIZE;
+    const objects = fitGrownObjects(kept, savedSize);
     const fenceRefund = loose.length * STRUCTURES.cerca.cost;
     const stats = emptyStats();
     const rawStats = (raw["stats"] ?? {}) as Record<string, unknown>;

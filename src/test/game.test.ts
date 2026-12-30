@@ -99,8 +99,9 @@ describe("regras da fazenda", () => {
     expect(objectAt(s, 6, 6)).toBeNull();
     expect(canOccupy(s, 5, 7, 1, 1)).toBe(false);
     expect(place(s, "celeiro", 3, 5, 0).ok).toBe(false);
-    expect(place(s, "celeiro", 11, 11, 0).ok).toBe(false);
-    expect(place(s, "celeiro", 10, 10, 0).ok).toBe(true);
+    // O celeiro ocupa 3x3: no 12x12, o canto mais longe que cabe é o 9,9.
+    expect(place(s, "celeiro", 10, 10, 0).ok).toBe(false);
+    expect(place(s, "celeiro", 9, 9, 0).ok).toBe(true);
   });
 
   it("primeiros passos seguem arar, plantar, colher e somem após a primeira colheita", () => {

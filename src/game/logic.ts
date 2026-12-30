@@ -452,6 +452,54 @@ export function canOccupy(
   return true;
 }
 
+/**
+ * Encaixa no terreno o que mudou de tamanho (30/12/2026: Celeiro e Casa passaram de 2x2 para 3x3).
+ * A construção grande volta para dentro do terreno se passou da borda, e o que ficou embaixo dela
+ * muda para o lugar livre mais perto. Nada some: se não houver lugar, a peça fica onde estava.
+ */
+export function fitGrownObjects(objects: FarmObject[], size: number): FarmObject[] {
+  const big = objects.filter((o) => {
+    const { w, h } = sizeOf(o.kind);
+    return w >= 3 || h >= 3;
+  });
+  if (big.length === 0) return objects;
+  const out = objects.map((o) => ({ ...o }));
+  const overlaps = (a: FarmObject, b: FarmObject) => {
+    const sa = sizeOf(a.kind);
+    const sb = sizeOf(b.kind);
+    return (
+      a.col < b.col + sb.w && b.col < a.col + sa.w && a.row < b.row + sb.h && b.row < a.row + sa.h
+    );
+  };
+  const free = (o: FarmObject, col: number, row: number) => {
+    const { w, h } = sizeOf(o.kind);
+    if (col < 0 || row < 0 || col + w > size || row + h > size) return false;
+    const probe = { ...o, col, row };
+    return out.every((x) => x === o || !overlaps(probe, x));
+  };
+  for (const b of out) {
+    const { w, h } = sizeOf(b.kind);
+    if (w < 3 && h < 3) continue;
+    b.col = Math.max(0, Math.min(b.col, size - w));
+    b.row = Math.max(0, Math.min(b.row, size - h));
+    for (const o of out) {
+      if (o === b || !overlaps(o, b)) continue;
+      let best: { col: number; row: number; d: number } | null = null;
+      for (let c = 0; c < size; c++)
+        for (let r = 0; r < size; r++) {
+          if (!free(o, c, r)) continue;
+          const d = Math.abs(c - o.col) + Math.abs(r - o.row);
+          if (!best || d < best.d) best = { col: c, row: r, d };
+        }
+      if (best) {
+        o.col = best.col;
+        o.row = best.row;
+      }
+    }
+  }
+  return out;
+}
+
 export function cropProgress(obj: FarmObject, now: number): number {
   if (!obj.crop || obj.plantedAt === null) return 0;
   const p = (now - obj.plantedAt) / CROPS[obj.crop].growMs;

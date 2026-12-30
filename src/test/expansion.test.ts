@@ -26,7 +26,7 @@ describe("expansão de terreno", () => {
   });
 
   it("cresce nas bordas sem mover nada, pedindo nível e moedas", () => {
-    let s = ok(plow({ ...createInitialState(), coins: 20_000 }, 3, 4));
+    let s = ok(plow({ ...createInitialState(), coins: 300_000 }, 3, 4));
     expect(buyExpansion(s).ok).toBe(false);
     s = { ...s, xp: 1_000_000, level: 20 };
     for (const e of EXPANSIONS) {
@@ -72,5 +72,43 @@ describe("fazenda nova já montada", () => {
     expect(s.stats.plowed).toBe(0);
     expect(new Set(s.objects.map((o) => o.id)).size).toBe(s.objects.length);
     expect(s.nextId).toBe(s.objects.length + 1);
+  });
+});
+
+describe("celeiro e casa em 3x3", () => {
+  it("o save antigo encaixa o celeiro no terreno e muda o que ficou embaixo", async () => {
+    const { fitGrownObjects, objectAt } = await import("@/game/logic");
+    const base = createInitialState();
+    const obj = (id: string, kind: string, col: number, row: number) => ({
+      id,
+      kind: kind as never,
+      col,
+      row,
+      flip: false,
+      crop: null,
+      plantedAt: null,
+      lastCollect: null,
+      watered: false,
+    });
+    // Celeiro salvo como 2x2 no canto (10,10) de um 12x12, com uma galinha logo ao lado.
+    const objects = fitGrownObjects(
+      [obj("a", "celeiro", 10, 10), obj("b", "galinha", 9, 10), obj("c", "rosas", 0, 0)],
+      12,
+    );
+    const s = { ...base, size: 12, objects };
+    const barn = objects.find((o) => o.id === "a")!;
+    expect(barn.col + 3).toBeLessThanOrEqual(12);
+    expect(barn.row + 3).toBeLessThanOrEqual(12);
+    for (let c = barn.col; c < barn.col + 3; c++)
+      for (let r = barn.row; r < barn.row + 3; r++) expect(objectAt(s, c, r)?.id).toBe("a");
+    expect(objects.find((o) => o.id === "c")).toMatchObject({ col: 0, row: 0 });
+    // A galinha saiu de baixo do celeiro e continua no terreno.
+    const hen = objects.find((o) => o.id === "b")!;
+    expect(objectAt(s, hen.col, hen.row)?.id).toBe("b");
+    // Ler o save não aumenta o terreno.
+    const saved = parseSave(
+      serializeSave({ ...base, size: 12, objects: [obj("a", "celeiro", 10, 10)] }),
+    );
+    expect(saved!.size).toBe(12);
   });
 });
