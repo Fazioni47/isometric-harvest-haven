@@ -5,7 +5,9 @@ import {
   FAZIONI_LOOKS,
   FAZIONI_MAP,
   FAZIONI_WALK,
+  FAZIONI_WALKER,
   fazioniStats,
+  frameUrl,
   walkerAt,
 } from "@/game/fazioniFarm";
 import { SPECIALS } from "@/game/specials";
@@ -93,5 +95,11 @@ describe("Fazenda do Fazioni", () => {
         ((Math.abs(b.col - a.col) + Math.abs(b.row - a.row)) / FAZIONI_WALK.speed) * 1000;
     });
     expect(walkerAt(FAZIONI_WALK, total + 10)).toMatchObject({ col: 17, row: 9 });
+  });
+
+  it("troca os 4 desenhos da caminhada em ordem e volta ao primeiro passo", () => {
+    const [parado, p1, p2, p3, p4] = FAZIONI_WALKER.frames;
+    expect(frameUrl(FAZIONI_WALKER, 0)).toBe(parado);
+    expect([1, 2, 3, 4, 5].map((f) => frameUrl(FAZIONI_WALKER, f))).toEqual([p1, p2, p3, p4, p1]);
   });
 });

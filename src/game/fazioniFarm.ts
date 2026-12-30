@@ -209,8 +209,8 @@ export interface WalkPose {
   row: number;
   /** Andando para a esquerda da tela: o desenho vira. */
   flip: boolean;
-  /** 0 parado, 1 e 2 os dois passos. */
-  frame: 0 | 1 | 2;
+  /** 0 parado; andando, o número do passo (1, 2, 3...), que vai trocando o desenho. */
+  frame: number;
 }
 
 /**
@@ -230,7 +230,7 @@ export const FAZIONI_WALK: WalkPath = {
   ],
 };
 
-const STEP_MS = 230;
+const STEP_MS = 190;
 
 /** Onde o bonequinho está no instante t (ms). A volta se repete sem fim. */
 export function walkerAt(path: WalkPath, t: number): WalkPose {
@@ -255,7 +255,7 @@ export function walkerAt(path: WalkPath, t: number): WalkPose {
     left -= l.pause;
     if (left < l.walk) {
       const k = l.walk > 0 ? left / l.walk : 1;
-      const frame = Math.floor(left / STEP_MS) % 2 === 0 ? 1 : 2;
+      const frame = 1 + Math.floor(left / STEP_MS);
       return { col: l.a.col + dCol * k, row: l.a.row + dRow * k, flip, frame };
     }
     left -= l.walk;
@@ -266,19 +266,21 @@ export function walkerAt(path: WalkPath, t: number): WalkPose {
 
 /**
  * Desenhos do bonequinho do Guilherme: a opção 4 que ele escolheu (30/12/2026), feita no ElevenLabs
- * (Nano Banana 3) com o Zé de referência, fundo branco tirado. O segundo passo é o mesmo desenho
- * um pouco achatado, para o pulinho da caminhada.
+ * (Nano Banana 3) com o Zé de referência, e a caminhada de 4 passos feita depois a partir dela, com o
+ * fundo branco tirado. O primeiro desenho é o parado (pernas juntas); os outros são os passos.
  */
-export const BONECO_FRAMES: [string, string, string] = [
+export const BONECO_FRAMES: string[] = [
   "/sitio-arte/fazioni/boneco.webp",
-  "/sitio-arte/fazioni/boneco_a.webp",
-  "/sitio-arte/fazioni/boneco_b.webp",
+  "/sitio-arte/fazioni/passo_1.webp",
+  "/sitio-arte/fazioni/passo_2.webp",
+  "/sitio-arte/fazioni/passo_3.webp",
+  "/sitio-arte/fazioni/passo_4.webp",
 ];
 export const BONECO_ROSTO = "/sitio-arte/fazioni/rosto.webp";
 
-/** Bonequinho que anda pelo mapa: desenhos (parado, passo 1, passo 2) e o caminho. */
+/** Bonequinho que anda pelo mapa: desenhos (o parado e depois os passos, em ordem) e o caminho. */
 export interface Walker {
-  frames: [string, string, string];
+  frames: string[];
   path: WalkPath;
   /** Largura do desenho, em larguras de quadrado. */
   scale: number;
@@ -290,6 +292,13 @@ export const FAZIONI_WALKER: Walker = { frames: BONECO_FRAMES, path: FAZIONI_WAL
 export const WALKER_RATIO = 740 / 380;
 /** O pé fica um pouco acima da base do desenho (a sombra embaixo dele). */
 export const WALKER_FOOT = 24 / 740;
+
+/** Desenho do passo: 0 é o parado, os outros dão a volta pelos passos. */
+export function frameUrl(walker: Walker, frame: number): string {
+  const steps = walker.frames.length - 1;
+  if (frame <= 0 || steps < 1) return walker.frames[0] ?? "";
+  return walker.frames[1 + ((frame - 1) % steps)] ?? walker.frames[0] ?? "";
+}
 
 /** Onde e como desenhar o bonequinho no instante t: pé no centro do quadrado. */
 export function walkerPlacement(walker: Walker, t: number) {
@@ -303,7 +312,7 @@ export function walkerPlacement(walker: Walker, t: number) {
     y: foot.y + height * WALKER_FOOT,
     width,
     height,
-    url: walker.frames[pose.frame],
+    url: frameUrl(walker, pose.frame),
     // Na frente do que está no mesmo quadrado (o caminho), atrás do que vem depois.
     depth: 11 + 2 * (Math.floor(pose.col + 0.5) + Math.floor(pose.row + 0.5)),
   };
