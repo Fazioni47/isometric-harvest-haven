@@ -153,7 +153,7 @@ export const FAZIONI_FARM: FazioniPiece[] = parseFazioniMap();
 export const FAZIONI_SIZE = GRID_SIZE;
 
 /** Híbrida que está pronta dentro da Estufa: a mais rara do álbum. */
-export const FAZIONI_HYBRID: HybridId = "maca_arco_iris";
+export const FAZIONI_HYBRID: HybridId = "fruta_arco_iris";
 
 /** Todos os visuais pagos de construções e bichos ficam ligados nesta fazenda. */
 export const FAZIONI_LOOKS: string[] = SPECIALS.filter((s) => s.target !== "cenario").map(

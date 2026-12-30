@@ -1,11 +1,13 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { FRUIT_ART } from "@/config/sitioArt";
+import { HYBRID_ART } from "@/config/sitioArt";
 import { CROPS, CROP_ORDER, STRUCTURES, xpForLevel } from "@/game/data";
 import {
   ESTUFA_COST,
   ESTUFA_LEVEL,
   HYBRIDS,
+  parseCrossBook,
+  parseCrossSlot,
   HYBRID_ORDER,
   isHybrid,
   recipeFor,
@@ -83,7 +85,7 @@ describe("Estufa do Cruzamento: receitas", () => {
 
   it("toda híbrida tem desenho guardado", () => {
     for (const id of HYBRID_ORDER) {
-      const url = FRUIT_ART[HYBRIDS[id].art];
+      const url = HYBRID_ART[id];
       expect(url, id).toBeDefined();
       expect(existsSync(`public${url}`), url).toBe(true);
     }
@@ -143,11 +145,11 @@ describe("Estufa do Cruzamento: no jogo", () => {
     const res = startCross(state, id, "trigo", "milho", T0);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    expect(res.state.coins).toBe(coins - HYBRIDS.maca_dourada.cost);
+    expect(res.state.coins).toBe(coins - HYBRIDS.espiga_dourada.cost);
     const estufa = () => res.state.objects.find((o) => o.id === id)!;
-    expect(estufa().cross?.hybrid).toBe("maca_dourada");
-    expect(canCollect(res.state, estufa(), T0 + HYBRIDS.maca_dourada.growMs - 1)).toBe(false);
-    const done = T0 + HYBRIDS.maca_dourada.growMs;
+    expect(estufa().cross?.hybrid).toBe("espiga_dourada");
+    expect(canCollect(res.state, estufa(), T0 + HYBRIDS.espiga_dourada.growMs - 1)).toBe(false);
+    const done = T0 + HYBRIDS.espiga_dourada.growMs;
     expect(canCollect(res.state, estufa(), done)).toBe(true);
     expect(countReady(res.state, done)).toBe(1);
 
@@ -157,22 +159,22 @@ describe("Estufa do Cruzamento: no jogo", () => {
     const got = collect(res.state, id, done);
     expect(got.ok).toBe(true);
     if (!got.ok) return;
-    expect(got.coins).toBe(HYBRIDS.maca_dourada.coins);
-    expect(got.xp).toBe(HYBRIDS.maca_dourada.xp);
+    expect(got.coins).toBe(HYBRIDS.espiga_dourada.coins);
+    expect(got.xp).toBe(HYBRIDS.espiga_dourada.xp);
     expect(got.note).toContain("Descoberta nova");
-    expect(got.state.cross?.found).toEqual(["maca_dourada"]);
-    expect(got.state.cross?.harvested.maca_dourada).toBe(1);
+    expect(got.state.cross?.found).toEqual(["espiga_dourada"]);
+    expect(got.state.cross?.harvested.espiga_dourada).toBe(1);
     expect(got.state.objects.find((o) => o.id === id)!.cross).toBeUndefined();
     // A híbrida colhida já pode ser usada para cruzar.
-    expect(crossParents(got.state)).toContain("maca_dourada");
+    expect(crossParents(got.state)).toContain("espiga_dourada");
 
     // A segunda vez não é mais descoberta.
     const again = startCross(got.state, id, "milho", "trigo", done);
     expect(again.ok).toBe(true);
     if (!again.ok) return;
-    const second = collect(again.state, id, done + HYBRIDS.maca_dourada.growMs);
+    const second = collect(again.state, id, done + HYBRIDS.espiga_dourada.growMs);
     expect(second.ok && second.note).not.toContain("Descoberta nova");
-    expect(second.ok && second.state.cross?.found).toEqual(["maca_dourada"]);
+    expect(second.ok && second.state.cross?.found).toEqual(["espiga_dourada"]);
   });
 
   it("só aceita plantas já colhidas, duplas que cruzam e o nível certo", () => {
@@ -188,7 +190,7 @@ describe("Estufa do Cruzamento: no jogo", () => {
     expect(startCross(state, id, "tomate", "girassol", T0).ok).toBe(false);
     // Lendária pede as híbridas colhidas.
     const lv = farm(12);
-    expect(startCross(lv.state, lv.id, "maca_dourada", "maca_vento", T0).ok).toBe(false);
+    expect(startCross(lv.state, lv.id, "espiga_dourada", "espiga_verde", T0).ok).toBe(false);
     const poor = { ...state, coins: 0 };
     expect(startCross(poor, id, "espinafre", "trigo", T0).ok).toBe(false);
   });
@@ -199,14 +201,14 @@ describe("Estufa do Cruzamento: no jogo", () => {
     if (!res.ok) throw new Error(res.reason);
     const withBook: GameState = {
       ...res.state,
-      cross: { found: ["maca_vento"], harvested: { maca_vento: 2 } },
+      cross: { found: ["espiga_verde"], harvested: { espiga_verde: 2 } },
     };
     const loaded = parseSave(serializeSave(withBook))!;
     expect(loaded.objects.find((o) => o.id === id)!.cross).toEqual({
-      hybrid: "maca_vento",
+      hybrid: "espiga_verde",
       startedAt: T0,
     });
-    expect(loaded.cross).toEqual({ found: ["maca_vento"], harvested: { maca_vento: 2 } });
+    expect(loaded.cross).toEqual({ found: ["espiga_verde"], harvested: { espiga_verde: 2 } });
 
     const old = JSON.parse(serializeSave(createInitialState())) as Record<string, unknown>;
     delete old["cross"];
@@ -214,5 +216,15 @@ describe("Estufa do Cruzamento: no jogo", () => {
     expect(opened).not.toBeNull();
     expect(opened.cross).toBeUndefined();
     expect(crossParents(opened)).toEqual([]);
+  });
+
+  it("ids da primeira versão viram as híbridas novas", () => {
+    expect(parseCrossSlot({ hybrid: "maca_cristal", startedAt: 1 })).toEqual({
+      hybrid: "moranguinha_gigante",
+      startedAt: 1,
+    });
+    expect(
+      parseCrossBook({ found: ["maca_vento", "espiga_verde"], harvested: { maca_vento: 2 } }),
+    ).toEqual({ found: ["espiga_verde"], harvested: { espiga_verde: 2 } });
   });
 });

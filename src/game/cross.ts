@@ -9,35 +9,22 @@ import { CROPS, type CropId } from "./data";
  * Conta das receitas (testada em cross.test.ts): o tempo é 1,25 vez a soma dos tempos das plantas
  * de origem, o XP também 1,25 vez a soma e as moedas 1,5 vez; o cruzamento custa o dobro das duas
  * sementes. Assim o XP por hora fica na média das plantas de origem e a Estufa nunca vira o jeito
- * mais rápido de subir de nível. As artes são as frutas da Estufa que já estavam guardadas
- * (FRUIT_ART em sitioArt.ts), sem gastar crédito.
+ * mais rápido de subir de nível. As artes (HYBRID_ART em sitioArt.ts) foram geradas no ElevenLabs
+ * em 30/12/2026 com o sim do Guilherme, uma por híbrida.
  */
 export type HybridId =
-  | "maca_vento"
-  | "maca_dourada"
-  | "moranguinho_topete"
-  | "cachinho_laranja"
-  | "fruta_fogo"
-  | "maca_mel"
-  | "melancinha_cacho"
-  | "maca_cristal"
-  | "fruta_estrela"
-  | "maca_arco_iris";
+  | "espiga_verde"
+  | "espiga_dourada"
+  | "morangoura"
+  | "tomatinho_laranja"
+  | "tomassol"
+  | "abobora_sol"
+  | "tomelancia"
+  | "moranguinha_gigante"
+  | "estrela_sitio"
+  | "fruta_arco_iris";
 
 export type ParentId = CropId | HybridId;
-
-/** Nome do arquivo em FRUIT_ART. */
-export type FruitArt =
-  | "vento"
-  | "dourada"
-  | "moranxi"
-  | "laruva"
-  | "fogo"
-  | "mel"
-  | "uvancia"
-  | "cristal"
-  | "estrela"
-  | "arco_iris";
 
 export interface HybridDef {
   id: HybridId;
@@ -50,7 +37,6 @@ export interface HybridDef {
   coins: number;
   xp: number;
   level: number;
-  art: FruitArt;
   legendary?: boolean;
 }
 
@@ -62,133 +48,148 @@ export const ESTUFA_LEVEL = 4;
 export const ESTUFA_COST = 1200;
 
 export const HYBRIDS: Record<HybridId, HybridDef> = {
-  maca_vento: {
-    id: "maca_vento",
-    name: "Maçã do Vento",
+  espiga_verde: {
+    id: "espiga_verde",
+    name: "Espiga Verde",
     parents: ["espinafre", "trigo"],
     growMs: 30 * MIN,
     cost: 30,
     coins: 74,
     xp: 10,
     level: ESTUFA_LEVEL,
-    art: "vento",
   },
-  maca_dourada: {
-    id: "maca_dourada",
-    name: "Maçã Dourada",
+  espiga_dourada: {
+    id: "espiga_dourada",
+    name: "Espiga Dourada",
     parents: ["trigo", "milho"],
     growMs: 100 * MIN,
     cost: 90,
     coins: 195,
     xp: 41,
     level: ESTUFA_LEVEL,
-    art: "dourada",
   },
-  moranguinho_topete: {
-    id: "moranguinho_topete",
-    name: "Moranguinho de Topete",
+  morangoura: {
+    id: "morangoura",
+    name: "Morangoura",
     parents: ["morango", "cenoura"],
     growMs: 190 * MIN,
     cost: 140,
     coins: 308,
     xp: 70,
     level: ESTUFA_LEVEL,
-    art: "moranxi",
   },
-  cachinho_laranja: {
-    id: "cachinho_laranja",
-    name: "Cachinho Laranja",
+  tomatinho_laranja: {
+    id: "tomatinho_laranja",
+    name: "Tomatinho Laranja",
     parents: ["cenoura", "tomate"],
     growMs: 7.5 * HOUR,
     cost: 260,
     coins: 585,
     xp: 140,
     level: 5,
-    art: "laruva",
   },
-  fruta_fogo: {
-    id: "fruta_fogo",
-    name: "Fruta de Fogo",
+  tomassol: {
+    id: "tomassol",
+    name: "Tomassol",
     parents: ["tomate", "girassol"],
     growMs: 20 * HOUR,
     cost: 520,
     coins: 1140,
     xp: 275,
     level: 9,
-    art: "fogo",
   },
-  maca_mel: {
-    id: "maca_mel",
-    name: "Maçã de Mel",
+  abobora_sol: {
+    id: "abobora_sol",
+    name: "Abóbora-Sol",
     parents: ["abobora", "girassol"],
     growMs: 25 * HOUR,
     cost: 600,
     coins: 1350,
     xp: 325,
     level: 9,
-    art: "mel",
   },
-  melancinha_cacho: {
-    id: "melancinha_cacho",
-    name: "Melancinha em Cacho",
+  tomelancia: {
+    id: "tomelancia",
+    name: "Tomelancia",
     parents: ["melancia", "tomate"],
     growMs: 35 * HOUR,
     cost: 760,
     coins: 1650,
     xp: 388,
     level: 11,
-    art: "uvancia",
   },
-  maca_cristal: {
-    id: "maca_cristal",
-    name: "Maçã de Cristal",
-    parents: ["melancia", "espinafre"],
-    growMs: 30 * HOUR,
-    cost: 610,
-    coins: 1311,
-    xp: 301,
+  moranguinha_gigante: {
+    id: "moranguinha_gigante",
+    name: "Moranguinha Gigante",
+    parents: ["melancia", "morango"],
+    growMs: 31 * HOUR,
+    cost: 640,
+    coins: 1372,
+    xp: 317,
     level: 11,
-    art: "cristal",
   },
   // Lendárias: duas híbridas viram uma só, mais rara.
-  fruta_estrela: {
-    id: "fruta_estrela",
-    name: "Fruta Estrela",
-    parents: ["maca_dourada", "maca_vento"],
+  estrela_sitio: {
+    id: "estrela_sitio",
+    name: "Estrela do Sítio",
+    parents: ["espiga_dourada", "espiga_verde"],
     growMs: 8 * HOUR,
     cost: 300,
     coins: 900,
     xp: 150,
     level: 6,
-    art: "estrela",
     legendary: true,
   },
-  maca_arco_iris: {
-    id: "maca_arco_iris",
-    name: "Maçã Arco-íris",
-    parents: ["fruta_fogo", "maca_cristal"],
+  fruta_arco_iris: {
+    id: "fruta_arco_iris",
+    name: "Fruta Arco-íris",
+    parents: ["tomassol", "moranguinha_gigante"],
     growMs: 48 * HOUR,
     cost: 1500,
     coins: 3600,
     xp: 640,
     level: 12,
-    art: "arco_iris",
     legendary: true,
   },
 };
 
 export const HYBRID_ORDER: HybridId[] = [
-  "maca_vento",
-  "maca_dourada",
-  "moranguinho_topete",
-  "cachinho_laranja",
-  "fruta_estrela",
-  "fruta_fogo",
-  "maca_mel",
-  "melancinha_cacho",
-  "maca_cristal",
-  "maca_arco_iris",
+  "espiga_verde",
+  "espiga_dourada",
+  "morangoura",
+  "tomatinho_laranja",
+  "estrela_sitio",
+  "tomassol",
+  "abobora_sol",
+  "tomelancia",
+  "moranguinha_gigante",
+  "fruta_arco_iris",
 ];
+
+/**
+ * Nomes da primeira versão (30/12/2026, antes das artes do ElevenLabs): o que estiver salvo com
+ * eles vira a híbrida nova de mesma receita. A Maçã de Cristal (Melancia + Espinafre) saiu e vira
+ * a Moranguinha Gigante, que ficou no lugar dela.
+ */
+const OLD_IDS: Record<string, HybridId> = {
+  maca_vento: "espiga_verde",
+  maca_dourada: "espiga_dourada",
+  moranguinho_topete: "morangoura",
+  cachinho_laranja: "tomatinho_laranja",
+  fruta_fogo: "tomassol",
+  maca_mel: "abobora_sol",
+  melancinha_cacho: "tomelancia",
+  maca_cristal: "moranguinha_gigante",
+  fruta_estrela: "estrela_sitio",
+  maca_arco_iris: "fruta_arco_iris",
+};
+
+/** Id salvo (novo ou da primeira versão) para a híbrida atual, ou null. */
+export function hybridFromSave(id: unknown): HybridId | null {
+  if (typeof id !== "string") return null;
+  if (id in HYBRIDS) return id as HybridId;
+  return OLD_IDS[id] ?? null;
+}
 
 export const isHybrid = (id: string): id is HybridId => id in HYBRIDS;
 
@@ -217,13 +218,14 @@ export function parseCrossBook(raw: unknown): CrossBook {
   if (!raw || typeof raw !== "object") return emptyCrossBook();
   const r = raw as Record<string, unknown>;
   const found = Array.isArray(r["found"])
-    ? [...new Set(r["found"].filter((h): h is HybridId => typeof h === "string" && isHybrid(h)))]
+    ? [...new Set(r["found"].map(hybridFromSave).filter((h): h is HybridId => h !== null))]
     : [];
   const harvested: Partial<Record<HybridId, number>> = {};
   const rawH = (r["harvested"] ?? {}) as Record<string, unknown>;
-  for (const id of HYBRID_ORDER) {
-    const n = rawH[id];
-    if (typeof n === "number" && Number.isFinite(n) && n > 0) harvested[id] = Math.floor(n);
+  for (const [key, n] of Object.entries(rawH)) {
+    const id = hybridFromSave(key);
+    if (id && typeof n === "number" && Number.isFinite(n) && n > 0)
+      harvested[id] = (harvested[id] ?? 0) + Math.floor(n);
   }
   return { found, harvested };
 }
@@ -237,9 +239,9 @@ export interface CrossSlot {
 export function parseCrossSlot(raw: unknown): CrossSlot | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  const hybrid = r["hybrid"];
+  const hybrid = hybridFromSave(r["hybrid"]);
   const startedAt = r["startedAt"];
-  if (typeof hybrid !== "string" || !isHybrid(hybrid) || typeof startedAt !== "number") return null;
+  if (!hybrid || typeof startedAt !== "number") return null;
   return { hybrid, startedAt };
 }
 

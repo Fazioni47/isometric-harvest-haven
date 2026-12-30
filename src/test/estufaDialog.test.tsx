@@ -20,7 +20,7 @@ function farm(): { state: GameState; id: string } {
         CROP_ORDER.map((c) => [c, c === "melancia" ? 0 : 2]),
       ) as GameState["stats"]["harvested"],
     },
-    cross: { found: ["maca_vento"], harvested: { maca_vento: 1 } },
+    cross: { found: ["espiga_verde"], harvested: { espiga_verde: 1 } },
   };
   const res = place(state, "estufa", 0, 0, T0);
   if (!res.ok) throw new Error(res.reason);
@@ -43,7 +43,7 @@ describe("janela da Estufa do Cruzamento", () => {
     );
     // Só aparecem plantas já colhidas (a Melancia ainda não).
     expect(screen.getByRole("button", { name: /Trigo/ })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /Maçã do Vento/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Espiga Verde/ })).toBeTruthy();
     expect(screen.queryByRole("button", { name: /^Melancia$/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /^Trigo$/ }));
     fireEvent.click(screen.getByRole("button", { name: /^Milho$/ }));
@@ -69,7 +69,7 @@ describe("janela da Estufa do Cruzamento", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Tomate$/ }));
     expect(screen.getByText(/não cruzam/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: `Álbum 1/${HYBRID_ORDER.length}` }));
-    expect(screen.getByText("Maçã do Vento")).toBeTruthy();
+    expect(screen.getByText("Espiga Verde")).toBeTruthy();
     expect(screen.getAllByText("???").length).toBe(HYBRID_ORDER.length - 1);
     expect(screen.getByText("Dica: Trigo + ?")).toBeTruthy();
   });
@@ -94,7 +94,7 @@ describe("janela da Estufa do Cruzamento", () => {
       <EstufaDialog
         state={res.state}
         estufaId={id}
-        now={T0 + HYBRIDS.maca_vento.growMs}
+        now={T0 + HYBRIDS.espiga_verde.growMs}
         onClose={vi.fn()}
         onStart={vi.fn()}
         onCollect={onCollect}

@@ -314,6 +314,24 @@ export const FRUIT_ART = {
   vento: `${FRUIT_DIR}/vento.webp`,
 } as const;
 
+/**
+ * Frutas híbridas da Estufa do Cruzamento (30/12/2026, ElevenLabs com o sim do Guilherme), uma por
+ * híbrida de cross.ts, recortadas do fundo branco.
+ */
+const HYB = (name: string) => `/sitio-arte/v2/hibridas/${name}.webp`;
+export const HYBRID_ART = {
+  espiga_verde: HYB("espiga_verde"),
+  espiga_dourada: HYB("espiga_dourada"),
+  morangoura: HYB("morangoura"),
+  tomatinho_laranja: HYB("tomatinho_laranja"),
+  tomassol: HYB("tomassol"),
+  abobora_sol: HYB("abobora_sol"),
+  tomelancia: HYB("tomelancia"),
+  moranguinha_gigante: HYB("moranguinha_gigante"),
+  estrela_sitio: HYB("estrela_sitio"),
+  fruta_arco_iris: HYB("fruta_arco_iris"),
+} as const;
+
 export type NewArtName = keyof typeof NEW_ART_V1;
 
 /**
