@@ -1,7 +1,9 @@
-// Efeitos sonoros sintetizados com a Web Audio API (nenhum arquivo de áudio).
+// Sons do Sítio: efeitos gravados (ElevenLabs, em public/sitio-arte/sons) com os sintetizados
+// (Web Audio) de reserva enquanto os arquivos não chegam; música calma e som de fundo da fazenda.
+// Nada toca antes do primeiro toque na tela (regra dos navegadores).
 let ctx: AudioContext | null = null;
 let muted = false;
-/** Silêncio pedido de fora do jogo (portal de jogos ou anúncio na tela). Vence o botão de som. */
+/** Silêncio pedido de fora do jogo (portal de jogos ou anúncio na tela). Vence os botões de som. */
 let forced = false;
 
 export function setMuted(value: boolean): void {
@@ -10,11 +12,20 @@ export function setMuted(value: boolean): void {
 
 export function setForcedMute(value: boolean): void {
   forced = value;
-  if (ctx && forced && ctx.state === "running") void ctx.suspend();
+  if (!ctx) return;
+  if (forced) {
+    player?.pause();
+    if (ctx.state === "running") void ctx.suspend();
+  } else if (!document.hidden) {
+    if (ctx.state === "suspended") void ctx.resume();
+    if (musicOn && started && player && player.currentTime > 0 && !player.ended) {
+      void player.play().catch(() => undefined);
+    }
+  }
 }
 
-function audio(): AudioContext | null {
-  if (muted || forced || typeof window === "undefined") return null;
+function context(): AudioContext | null {
+  if (typeof window === "undefined") return null;
   if (!ctx) {
     const Ctor =
       window.AudioContext ??
@@ -26,8 +37,106 @@ function audio(): AudioContext | null {
       return null;
     }
   }
-  if (ctx.state === "suspended") void ctx.resume();
   return ctx;
+}
+
+function audio(): AudioContext | null {
+  if (muted || forced) return null;
+  const ac = context();
+  if (!ac) return null;
+  if (ac.state === "suspended") void ac.resume();
+  return ac;
+}
+
+// ---------- Efeitos gravados ----------
+
+const SOUND_BASE = "/sitio-arte/sons/";
+/** Volume geral dos efeitos gravados (baixo por padrão). */
+const SFX_VOLUME = 0.45;
+
+/** Cada efeito: arquivos (um é sorteado a cada vez) e volume próprio. */
+const SAMPLES: Record<string, { files: string[]; gain: number }> = {
+  clique: { files: ["clique-1"], gain: 0.6 },
+  abrir: { files: ["abrir-1"], gain: 0.6 },
+  arar: { files: ["arar-1", "arar-2"], gain: 0.8 },
+  plantar: { files: ["plantar-1"], gain: 0.8 },
+  regar: { files: ["regar-1"], gain: 0.7 },
+  colher: { files: ["colher-1", "colher-2", "colher-3"], gain: 0.8 },
+  moeda: { files: ["moeda-1"], gain: 0.55 },
+  comprar: { files: ["comprar-1"], gain: 0.7 },
+  colocar: { files: ["colocar-1"], gain: 0.8 },
+  remover: { files: ["remover-1"], gain: 0.7 },
+  erro: { files: ["erro-1"], gain: 0.7 },
+  nivel: { files: ["nivel-1"], gain: 0.7 },
+  missao: { files: ["missao-1"], gain: 0.7 },
+  dourada: { files: ["dourada-1"], gain: 0.6 },
+  trator: { files: ["trator-1"], gain: 0.5 },
+  foice: { files: ["foice-1", "foice-2", "foice-3"], gain: 0.8 },
+  galinha: { files: ["galinha-1", "galinha-2"], gain: 0.6 },
+  vaca: { files: ["vaca-1", "vaca-2"], gain: 0.6 },
+  porco: { files: ["porco-1", "porco-2"], gain: 0.6 },
+  ovelha: { files: ["ovelha-1", "ovelha-2"], gain: 0.6 },
+  cavalo: { files: ["cavalo-1", "cavalo-2"], gain: 0.6 },
+  cachorro: { files: ["cachorro-1", "cachorro-2"], gain: 0.6 },
+  gato: { files: ["gato-1", "gato-2"], gain: 0.6 },
+  abelhas: { files: ["abelhas-1"], gain: 0.5 },
+  pato: { files: ["pato-1", "pato-2"], gain: 0.6 },
+  corvo: { files: ["corvo-1", "corvo-2"], gain: 0.55 },
+};
+
+const buffers = new Map<string, AudioBuffer>();
+/** Quando cada efeito tocou por último (a colheitadeira colhe vários de uma vez). */
+const lastPlayed = new Map<string, number>();
+let samplesRequested = false;
+
+async function loadBuffer(ac: AudioContext, file: string): Promise<AudioBuffer | null> {
+  try {
+    const res = await fetch(`${SOUND_BASE}${file}.mp3`);
+    if (!res.ok) return null;
+    const data = await res.arrayBuffer();
+    return await new Promise<AudioBuffer>((resolve, reject) => {
+      // A forma com callbacks funciona também nos Safaris antigos.
+      const p = ac.decodeAudioData(data, resolve, reject);
+      if (p && typeof p.then === "function") p.then(resolve, reject);
+    });
+  } catch {
+    return null;
+  }
+}
+
+function loadSamples(ac: AudioContext): void {
+  if (samplesRequested || typeof fetch === "undefined") return;
+  samplesRequested = true;
+  for (const { files } of Object.values(SAMPLES)) {
+    for (const f of files) {
+      void loadBuffer(ac, f).then((b) => {
+        if (b) buffers.set(f, b);
+      });
+    }
+  }
+}
+
+/** Toca um efeito gravado. Devolve false se o arquivo ainda não chegou (aí entra o sintetizado). */
+function sample(name: string, rate = 1): boolean {
+  const ac = audio();
+  if (!ac) return true; // sem som: nada a fazer, e também não sintetiza
+  loadSamples(ac);
+  const def = SAMPLES[name];
+  if (!def) return false;
+  const ready = def.files.filter((f) => buffers.has(f));
+  if (ready.length === 0) return false;
+  const nowMs = ac.currentTime * 1000;
+  if (nowMs - (lastPlayed.get(name) ?? -1e9) < 70) return true;
+  lastPlayed.set(name, nowMs);
+  const buffer = buffers.get(ready[Math.floor(Math.random() * ready.length)]!)!;
+  const src = ac.createBufferSource();
+  src.buffer = buffer;
+  src.playbackRate.value = rate;
+  const g = ac.createGain();
+  g.gain.value = def.gain * SFX_VOLUME;
+  src.connect(g).connect(ac.destination);
+  src.start();
+  return true;
 }
 
 function tone(
@@ -79,7 +188,8 @@ function coin(freq: number, delay: number): void {
   tone(freq * 2.76, delay, 0.08, "sine", 0.025);
 }
 
-export const sfx = {
+/** Os sons sintetizados de antes: reserva enquanto os gravados carregam (ou se não carregarem). */
+const synth = {
   click: () => tone(660, 0, 0.06, "triangle", 0.06),
   plow: () => {
     noise(0, 0.18, 0.25, 700);
@@ -175,3 +285,242 @@ export const sfx = {
     }
   },
 };
+
+/** Qual gravação de bicho combina com cada tipo de animal ou abrigo. */
+export function animalSample(kind: string): string | null {
+  if (/pato|ganso/.test(kind)) return "pato";
+  if (/galinha|peru|avestruz|galinheiro|pavao|pavão/.test(kind)) return "galinha";
+  if (/vaca|boi|bezerr/.test(kind)) return "vaca";
+  if (/porco/.test(kind)) return "porco";
+  if (/ovelha|cabra/.test(kind)) return "ovelha";
+  if (/cavalo|potrinho|burro|jumento/.test(kind)) return "cavalo";
+  if (/cachorro/.test(kind)) return "cachorro";
+  if (/gato/.test(kind)) return "gato";
+  if (/colmeia|abelha/.test(kind)) return "abelhas";
+  if (/corvo/.test(kind)) return "corvo";
+  return null;
+}
+
+/** Leve variação de tom para o mesmo som não cansar. */
+const vary = () => 0.94 + Math.random() * 0.12;
+
+export const sfx = {
+  click: () => sample("clique") || synth.click(),
+  /** Janela ou loja abrindo. */
+  open: () => sample("abrir") || synth.click(),
+  plow: () => sample("arar", vary()) || synth.plow(),
+  plant: () => sample("plantar", vary()) || synth.plant(),
+  /** Colheita: o som da planta saindo e a moeda, que sobe de tom conforme a sequência cresce. */
+  harvest: (combo = 1) => {
+    const k = 2 ** (Math.min(12, combo - 1) / 12);
+    const a = sample("colher", vary());
+    const b = sample("moeda", k);
+    if (!a && !b) synth.harvest(combo);
+  },
+  golden: () => sample("dourada") || synth.golden(),
+  buy: () => sample("comprar") || synth.buy(),
+  place: () => sample("colocar", vary()) || synth.place(),
+  remove: () => sample("remover") || synth.remove(),
+  water: () => sample("regar", vary()) || synth.water(),
+  sickle: () => sample("foice", vary()) || synth.sickle(),
+  move: () => sample("clique", 1.15) || synth.move(),
+  error: () => sample("erro") || synth.error(),
+  mission: () => sample("missao") || synth.mission(),
+  levelUp: () => sample("nivel") || synth.levelUp(),
+  engine: () => sample("trator") || synth.engine(),
+  animal: (kind: string) => {
+    const name = animalSample(kind);
+    if (name && sample(name, vary())) return;
+    synth.animal(kind);
+  },
+};
+
+// ---------- Música e som de fundo ----------
+
+const MUSIC_KEY = "sitio-musica";
+/** Volumes baixos por padrão: a música fica de fundo, longe dos efeitos. */
+const MUSIC_VOLUME = 0.22;
+const AMBIENT_VOLUME = 0.16;
+const TRACKS = ["musica-1", "musica-2"];
+/** Silêncio entre uma música e outra (como uma pausa para ouvir a fazenda). */
+const GAP_MIN_MS = 90_000;
+const GAP_MAX_MS = 210_000;
+/** A primeira música começa pouco depois do primeiro toque. */
+const FIRST_DELAY_MS = 8_000;
+
+let musicOn = readMusicPref();
+let musicGain: GainNode | null = null;
+let ambientGain: GainNode | null = null;
+let ambientSrc: AudioBufferSourceNode | null = null;
+let ambientBuffer: AudioBuffer | null = null;
+let player: HTMLAudioElement | null = null;
+let nextTimer: number | null = null;
+let lastTrack = -1;
+let started = false;
+
+function readMusicPref(): boolean {
+  try {
+    return typeof localStorage === "undefined" || localStorage.getItem(MUSIC_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
+
+export function isMusicOn(): boolean {
+  return musicOn;
+}
+
+/** Liga ou desliga a música e o som de fundo (guardado neste aparelho). */
+export function setMusicOn(value: boolean): void {
+  musicOn = value;
+  try {
+    localStorage.setItem(MUSIC_KEY, value ? "1" : "0");
+  } catch {
+    // sem armazenamento: vale só nesta visita
+  }
+  if (!started) return;
+  if (value) startLoops();
+  else stopLoops();
+}
+
+function fade(g: GainNode | null, to: number, secs = 1.5): void {
+  if (!g || !ctx) return;
+  const t = ctx.currentTime;
+  g.gain.cancelScheduledValues(t);
+  g.gain.setValueAtTime(g.gain.value, t);
+  g.gain.linearRampToValueAtTime(to, t + secs);
+}
+
+function startAmbient(ac: AudioContext): void {
+  if (!ambientGain) {
+    ambientGain = ac.createGain();
+    ambientGain.gain.value = 0;
+    ambientGain.connect(ac.destination);
+  }
+  const play = (buffer: AudioBuffer) => {
+    if (ambientSrc || !musicOn) return;
+    ambientSrc = ac.createBufferSource();
+    ambientSrc.buffer = buffer;
+    ambientSrc.loop = true;
+    // Pula o silencinho que o mp3 põe nas pontas, para o loop não dar soluço.
+    ambientSrc.loopStart = Math.min(0.06, buffer.duration / 4);
+    ambientSrc.loopEnd = Math.max(ambientSrc.loopStart + 0.1, buffer.duration - 0.06);
+    ambientSrc.connect(ambientGain!);
+    ambientSrc.start();
+    fade(ambientGain, AMBIENT_VOLUME, 3);
+  };
+  if (ambientBuffer) play(ambientBuffer);
+  else
+    void loadBuffer(ac, "ambiente-1").then((b) => {
+      if (!b) return;
+      ambientBuffer = b;
+      play(b);
+    });
+}
+
+function scheduleNext(delay: number): void {
+  if (nextTimer !== null) window.clearTimeout(nextTimer);
+  nextTimer = window.setTimeout(playTrack, delay);
+}
+
+function playTrack(): void {
+  nextTimer = null;
+  const ac = context();
+  if (!ac || !musicOn) return;
+  if (!player) {
+    player = new Audio();
+    player.preload = "auto";
+    player.crossOrigin = "anonymous";
+    // Passa pela Web Audio para o volume funcionar também no iPhone.
+    try {
+      musicGain = ac.createGain();
+      musicGain.gain.value = MUSIC_VOLUME;
+      ac.createMediaElementSource(player).connect(musicGain).connect(ac.destination);
+    } catch {
+      musicGain = null;
+      player.volume = MUSIC_VOLUME;
+    }
+    player.addEventListener("ended", () =>
+      scheduleNext(GAP_MIN_MS + Math.random() * (GAP_MAX_MS - GAP_MIN_MS)),
+    );
+    player.addEventListener("error", () => scheduleNext(GAP_MAX_MS));
+  }
+  let i = Math.floor(Math.random() * TRACKS.length);
+  if (i === lastTrack && TRACKS.length > 1) i = (i + 1) % TRACKS.length;
+  lastTrack = i;
+  player.src = `${SOUND_BASE}${TRACKS[i]}.mp3`;
+  if (musicGain) musicGain.gain.value = MUSIC_VOLUME;
+  void player.play().catch(() => scheduleNext(GAP_MIN_MS));
+}
+
+function startLoops(): void {
+  const ac = context();
+  if (!ac) return;
+  if (ac.state === "suspended" && !forced) void ac.resume();
+  startAmbient(ac);
+  if (player && !player.paused) return;
+  if (player && player.currentTime > 0 && !player.ended) {
+    void player.play().catch(() => undefined);
+    return;
+  }
+  scheduleNext(lastTrack < 0 ? FIRST_DELAY_MS : GAP_MIN_MS / 3);
+}
+
+function stopLoops(): void {
+  if (nextTimer !== null) window.clearTimeout(nextTimer);
+  nextTimer = null;
+  player?.pause();
+  if (ambientSrc) {
+    const src = ambientSrc;
+    ambientSrc = null;
+    fade(ambientGain, 0, 0.6);
+    window.setTimeout(() => {
+      try {
+        src.stop();
+      } catch {
+        // já parado
+      }
+    }, 700);
+  }
+}
+
+/**
+ * Prepara a música e o som de fundo do Sítio. Eles começam no primeiro toque na tela
+ * (os navegadores não deixam tocar antes) e param quando a aba fica escondida.
+ * Devolve uma função que desliga tudo ao sair do jogo.
+ */
+export function startSoundtrack(): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  const begin = () => {
+    window.removeEventListener("pointerdown", begin);
+    window.removeEventListener("keydown", begin);
+    const ac = context();
+    if (!ac) return;
+    started = true;
+    if (!forced) void ac.resume();
+    loadSamples(ac);
+    if (musicOn) startLoops();
+  };
+  const onVisible = () => {
+    if (!ctx || !started) return;
+    if (document.hidden) {
+      player?.pause();
+      void ctx.suspend();
+    } else if (!forced) {
+      void ctx.resume();
+      if (musicOn && player && player.currentTime > 0 && !player.ended) {
+        void player.play().catch(() => undefined);
+      }
+    }
+  };
+  window.addEventListener("pointerdown", begin);
+  window.addEventListener("keydown", begin);
+  document.addEventListener("visibilitychange", onVisible);
+  return () => {
+    window.removeEventListener("pointerdown", begin);
+    window.removeEventListener("keydown", begin);
+    document.removeEventListener("visibilitychange", onVisible);
+    stopLoops();
+    started = false;
+  };
+}

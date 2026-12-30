@@ -17,6 +17,8 @@ interface Props {
   visitName?: string;
   onSettings: () => void;
   onToggleSound: () => void;
+  /** Tudo calado (efeitos e música); sem ele, vale só o botão de efeitos. */
+  silent?: boolean | undefined;
   /** Abre o mural de troféus (com quantos prêmios esperam resgate). */
   onTrophies?: (() => void) | undefined;
   /** Abre o Como jogar, com o Fazioni explicando. */
@@ -150,12 +152,14 @@ export function TopBar({
   visitName = "Fazenda do Zé",
   onSettings,
   onToggleSound,
+  silent,
   onTrophies,
   onHelp,
   trophyBadge = 0,
   classic = false,
   children,
 }: Props) {
+  const off = silent ?? state.muted;
   if (classic)
     return (
       <ClassicTop
@@ -166,6 +170,7 @@ export function TopBar({
         visitName={visitName}
         onSettings={onSettings}
         onToggleSound={onToggleSound}
+        silent={silent}
         onTrophies={onTrophies}
         onHelp={onHelp}
         trophyBadge={trophyBadge}
@@ -295,12 +300,12 @@ export function TopBar({
         <button
           type="button"
           onClick={onToggleSound}
-          aria-label={state.muted ? "Ligar som" : "Desligar som"}
-          title={state.muted ? "Som desligado" : "Som ligado"}
+          aria-label={off ? "Ligar som" : "Desligar som"}
+          title={off ? "Som desligado" : "Som ligado"}
           className={roundBtn}
         >
           <span aria-hidden="true" className="text-base leading-none">
-            {state.muted ? "🔇" : "🔊"}
+            {off ? "🔇" : "🔊"}
           </span>
         </button>
         <button type="button" onClick={onSettings} aria-label="Configurações" className={roundBtn}>
@@ -348,11 +353,13 @@ function ClassicTop({
   visitName = "Fazenda do Zé",
   onSettings,
   onToggleSound,
+  silent,
   onTrophies,
   onHelp,
   trophyBadge = 0,
   children,
 }: Omit<Props, "classic">) {
+  const off = silent ?? state.muted;
   const max = fuelMax(state.level);
   const base = xpForLevel(state.level);
   const need = xpForLevel(state.level + 1) - base;
@@ -493,12 +500,12 @@ function ClassicTop({
         <button
           type="button"
           onClick={onToggleSound}
-          aria-label={state.muted ? "Ligar som" : "Desligar som"}
-          title={state.muted ? "Som desligado" : "Som ligado"}
+          aria-label={off ? "Ligar som" : "Desligar som"}
+          title={off ? "Som desligado" : "Som ligado"}
           className={BLUE}
         >
           <img
-            src={state.muted ? HUD_ART.mudo : HUD_ART.som}
+            src={off ? HUD_ART.mudo : HUD_ART.som}
             alt=""
             className="size-5 object-contain sm:size-6"
           />

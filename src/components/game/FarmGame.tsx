@@ -18,7 +18,7 @@ import {
   type MachineId,
   type StructureId,
 } from "@/game/data";
-import { setMuted, sfx } from "@/game/audio";
+import { isMusicOn, setMuted, setMusicOn, sfx, startSoundtrack } from "@/game/audio";
 import { platform } from "@/game/platform";
 import {
   SAFETY_GIFT,
@@ -223,6 +223,7 @@ export function FarmGame({
   const [shopTab, setShopTab] = useState<ShopTab>("sementes");
   const [plantTarget, setPlantTarget] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [musicOn, setMusicOnState] = useState(isMusicOn);
   const [helpOpen, setHelpOpen] = useState(false);
   const [trophiesOpen, setTrophiesOpen] = useState(false);
   const [hudHidden, setHudHidden] = useState(false);
@@ -288,6 +289,9 @@ export function FarmGame({
     if (state) setSaveFailed(!saveGame(state));
   }, [state]);
 
+  // Música e som de fundo: começam no primeiro toque na tela.
+  useEffect(() => startSoundtrack(), []);
+
   // O que acontece sozinho: caixa-d'água regando, corvos, cachorro e medalhas do sítio.
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -302,6 +306,7 @@ export function FarmGame({
         if (e.kind === "caixa") continue;
         if (e.kind === "medalha") sfx.levelUp();
         else if (e.kind === "cachorro") sfx.animal("cachorro");
+        else if (e.kind === "corvo") sfx.animal("corvo");
         toast(e.text, { id: `fx-${e.kind}` });
       }
     }, 1000);
@@ -453,6 +458,7 @@ export function FarmGame({
     setPlantTarget(target);
     setShopTab(tab);
     setShopOpen(true);
+    sfx.open();
   }, []);
 
   const rotateMoving = useCallback(() => {
@@ -796,6 +802,7 @@ export function FarmGame({
     sfx.click();
   };
 
+  /** Só os efeitos (Configurações). */
   const toggleSound = () => {
     const cur = stateRef.current;
     if (!cur) return;
@@ -804,6 +811,27 @@ export function FarmGame({
     setState(next);
     setMuted(next.muted);
     if (!next.muted) sfx.click();
+  };
+
+  /** Música e som de fundo (Configurações), guardados neste aparelho. */
+  const toggleMusic = () => {
+    const on = !musicOn;
+    setMusicOn(on);
+    setMusicOnState(on);
+  };
+
+  /** Botão de som do topo: cala ou liga tudo de uma vez (efeitos, música e fundo). */
+  const toggleAllSound = () => {
+    const cur = stateRef.current;
+    if (!cur) return;
+    const anyOn = !cur.muted || musicOn;
+    const next = { ...cur, muted: anyOn };
+    stateRef.current = next;
+    setState(next);
+    setMuted(next.muted);
+    setMusicOn(!anyOn);
+    setMusicOnState(!anyOn);
+    if (!anyOn) sfx.click();
   };
 
   const reset = () => {
@@ -1383,9 +1411,16 @@ export function FarmGame({
           visitName={visitingId === "fazioni" ? "Fazenda do Fazioni" : "Fazenda do Zé"}
           fuel={fuelNow(state, now).fuel}
           fuelNextMs={fuelNextIn(state, now)}
-          onSettings={() => setSettingsOpen(true)}
-          onToggleSound={toggleSound}
-          onTrophies={() => setTrophiesOpen(true)}
+          onSettings={() => {
+            setSettingsOpen(true);
+            sfx.open();
+          }}
+          onToggleSound={toggleAllSound}
+          silent={state.muted && !musicOn}
+          onTrophies={() => {
+            setTrophiesOpen(true);
+            sfx.open();
+          }}
           onHelp={() => setHelpOpen(true)}
           trophyBadge={trophiesReady(state)}
           classic={classicHud}
@@ -1568,6 +1603,8 @@ export function FarmGame({
         onOpenChange={setSettingsOpen}
         muted={state.muted}
         onToggleSound={toggleSound}
+        musicOn={musicOn}
+        onToggleMusic={toggleMusic}
         animatedMap={engine === "phaser"}
         onToggleAnimatedMap={() => pickEngine(engine === "phaser" ? "dom" : "phaser")}
         onReset={reset}

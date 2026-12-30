@@ -17,6 +17,9 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   muted: boolean;
   onToggleSound: () => void;
+  /** Música calma e som de fundo da fazenda (sem estes dois, a opção não aparece). */
+  musicOn?: boolean | undefined;
+  onToggleMusic?: (() => void) | undefined;
   /** Mapa novo (animado) ligado; sem estes dois, a opção não aparece. */
   animatedMap?: boolean;
   onToggleAnimatedMap?: () => void;
@@ -35,6 +38,8 @@ export function SettingsDialog({
   onOpenChange,
   muted,
   onToggleSound,
+  musicOn,
+  onToggleMusic,
   animatedMap,
   onToggleAnimatedMap,
   onReset,
@@ -67,6 +72,17 @@ export function SettingsDialog({
           Efeitos sonoros
           <Switch checked={!muted} onCheckedChange={onToggleSound} aria-label="Efeitos sonoros" />
         </label>
+
+        {onToggleMusic && (
+          <label className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
+            Música e som da fazenda
+            <Switch
+              checked={!!musicOn}
+              onCheckedChange={onToggleMusic}
+              aria-label="Música e som da fazenda"
+            />
+          </label>
+        )}
 
         {language && (
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
