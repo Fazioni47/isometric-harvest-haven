@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { X } from "lucide-react";
 import { toast } from "sonner";
 import { CROPS, STRUCTURES } from "@/game/data";
 import { HYBRIDS } from "@/game/cross";
@@ -91,6 +92,9 @@ export function FazioniFarmView({ now, engine = "dom" }: Props) {
     );
   };
 
+  // O quadro de cima pode ser fechado no X (30/12/2026, pedido do Guilherme); volta na próxima visita.
+  const [infoOpen, setInfoOpen] = useState(true);
+
   return (
     <>
       <IsoMap
@@ -110,35 +114,45 @@ export function FazioniFarmView({ now, engine = "dom" }: Props) {
         looks={LOOKS}
         walker={FAZIONI_WALKER}
       />
-      <aside
-        aria-label="Fazenda do Fazioni"
-        className="pointer-events-none absolute left-2 top-[calc(124px+env(safe-area-inset-top))] z-20 w-56 sm:left-3 sm:top-[calc(100px+env(safe-area-inset-top))] sm:w-64"
-      >
-        <div className="glossy pointer-events-auto flex items-center gap-2 rounded-2xl border-2 border-wood-dark bg-card p-2 shadow-lg">
-          <img
-            src={BONECO_ROSTO}
-            alt="Fazioni"
-            draggable={false}
-            className="size-16 shrink-0 object-contain sm:size-20"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="font-display text-sm font-extrabold leading-tight sm:text-base">
-              Fazenda do Fazioni
-            </div>
-            <p className="text-[11px] font-bold leading-tight text-muted-foreground sm:text-xs">
-              A fazenda modelo do Sítio: terreno máximo e tudo da loja. Só para olhar!
-            </p>
-            <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-extrabold sm:text-[11px]">
-              <span className="rounded-full bg-muted px-1.5 py-0.5">
-                {FAZIONI_SIZE}x{FAZIONI_SIZE}
-              </span>
-              <span className="rounded-full bg-muted px-1.5 py-0.5">{STATS.plots} canteiros</span>
-              <span className="rounded-full bg-muted px-1.5 py-0.5">{STATS.animals} bichos</span>
-              <span className="rounded-full bg-muted px-1.5 py-0.5">{STATS.items} itens</span>
+      {infoOpen && (
+        <aside
+          aria-label="Fazenda do Fazioni"
+          className="pointer-events-none absolute left-2 top-[calc(124px+env(safe-area-inset-top))] z-20 w-56 sm:left-3 sm:top-[calc(100px+env(safe-area-inset-top))] sm:w-64"
+        >
+          <div className="glossy pointer-events-auto relative flex items-center gap-2 rounded-2xl border-2 border-wood-dark bg-card p-2 shadow-lg">
+            <button
+              type="button"
+              aria-label="Fechar o quadro da Fazenda do Fazioni"
+              onClick={() => setInfoOpen(false)}
+              className="absolute -right-2.5 -top-2.5 flex size-8 items-center justify-center rounded-full border-[3px] border-[#7a1f10] bg-gradient-to-b from-[#ff8a66] via-[#e8573a] to-[#b8381f] text-white shadow-[0_2px_0_rgba(0,0,0,0.45),inset_0_2px_0_rgba(255,255,255,0.45)] transition-transform hover:-translate-y-0.5 active:translate-y-0.5"
+            >
+              <X className="size-4" strokeWidth={3.5} />
+            </button>
+            <img
+              src={BONECO_ROSTO}
+              alt="Fazioni"
+              draggable={false}
+              className="size-16 shrink-0 object-contain sm:size-20"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="font-display text-sm font-extrabold leading-tight sm:text-base">
+                Fazenda do Fazioni
+              </div>
+              <p className="text-[11px] font-bold leading-tight text-muted-foreground sm:text-xs">
+                A fazenda modelo do Sítio: terreno máximo e tudo da loja. Só para olhar!
+              </p>
+              <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-extrabold sm:text-[11px]">
+                <span className="rounded-full bg-muted px-1.5 py-0.5">
+                  {FAZIONI_SIZE}x{FAZIONI_SIZE}
+                </span>
+                <span className="rounded-full bg-muted px-1.5 py-0.5">{STATS.plots} canteiros</span>
+                <span className="rounded-full bg-muted px-1.5 py-0.5">{STATS.animals} bichos</span>
+                <span className="rounded-full bg-muted px-1.5 py-0.5">{STATS.items} itens</span>
+              </div>
             </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
     </>
   );
 }
