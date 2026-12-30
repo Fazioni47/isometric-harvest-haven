@@ -190,7 +190,21 @@ export type CropId =
   | "tomate"
   | "abobora"
   | "girassol"
-  | "melancia";
+  | "melancia"
+  | "alface"
+  | "trevo_da_sorte"
+  | "margarida"
+  | "berinjela"
+  | "pimenta"
+  | "batata"
+  | "cebola"
+  | "rosa_vermelha"
+  | "repolho"
+  | "tulipa"
+  | "abacaxi"
+  | "lirio"
+  | "uva"
+  | "orquidea";
 export type StructureId = BaseStructureId | TreeId | AnimalId | BuildingId | DecorId;
 
 // Itens novos (folhas de arte de 27/12/2026), com preços, tempos e níveis do catálogo do Guilherme.
@@ -202,7 +216,9 @@ export type TreeId =
   | "coqueiro"
   | "mangueira"
   | "pessegueiro"
-  | "abacateiro";
+  | "abacateiro"
+  | "macieira"
+  | "jabuticabeira";
 export type AnimalId =
   | "galinha"
   | "coelho"
@@ -351,17 +367,48 @@ export const CROPS: Record<CropId, CropDef> = {
     xp: 240,
     level: 11,
   },
+  // Plantas novas (30/12/2026): ideias do catálogo da Mini Fazenda que o Guilherme colou,
+  // encaixadas nos tempos que faltavam na escada de 29/12 (que ficou igual). Lucro e XP por
+  // colheita sobem com o tempo; por hora, caem, como nas outras.
+  alface: { id: "alface", name: "Alface", growMs: 10 * MIN, cost: 8, coins: 22, xp: 3, level: 1 },
+  trevo_da_sorte: { id: "trevo_da_sorte", name: "Trevo da Sorte", growMs: 45 * MIN, cost: 28, coins: 75, xp: 20, level: 3 },
+  margarida: { id: "margarida", name: "Margarida", growMs: 90 * MIN, cost: 42, coins: 125, xp: 34, level: 4 },
+  berinjela: { id: "berinjela", name: "Berinjela", growMs: 3 * HOUR, cost: 65, coins: 200, xp: 57, level: 5 },
+  pimenta: { id: "pimenta", name: "Pimenta", growMs: 6 * HOUR, cost: 100, coins: 315, xp: 92, level: 6 },
+  batata: { id: "batata", name: "Batata", growMs: 10 * HOUR, cost: 150, coins: 455, xp: 131, level: 8 },
+  cebola: { id: "cebola", name: "Cebola", growMs: 16 * HOUR, cost: 220, coins: 640, xp: 185, level: 10 },
+  rosa_vermelha: { id: "rosa_vermelha", name: "Rosa Vermelha", growMs: 20 * HOUR, cost: 260, coins: 755, xp: 215, level: 10 },
+  repolho: { id: "repolho", name: "Repolho", growMs: 30 * HOUR, cost: 360, coins: 995, xp: 275, level: 12 },
+  tulipa: { id: "tulipa", name: "Tulipa", growMs: 36 * HOUR, cost: 420, coins: 1125, xp: 309, level: 13 },
+  abacaxi: { id: "abacaxi", name: "Abacaxi", growMs: 48 * HOUR, cost: 520, coins: 1340, xp: 364, level: 14 },
+  lirio: { id: "lirio", name: "Lírio", growMs: 60 * HOUR, cost: 620, coins: 1555, xp: 413, level: 15 },
+  uva: { id: "uva", name: "Uva", growMs: 72 * HOUR, cost: 720, coins: 1735, xp: 453, level: 16 },
+  orquidea: { id: "orquidea", name: "Orquídea", growMs: 96 * HOUR, cost: 900, coins: 2055, xp: 518, level: 18 },
 };
 export const CROP_ORDER: CropId[] = [
   "espinafre",
+  "alface",
   "trigo",
   "morango",
+  "trevo_da_sorte",
   "milho",
+  "margarida",
   "cenoura",
+  "berinjela",
   "tomate",
+  "pimenta",
   "abobora",
+  "batata",
   "girassol",
+  "cebola",
+  "rosa_vermelha",
   "melancia",
+  "repolho",
+  "tulipa",
+  "abacaxi",
+  "lirio",
+  "uva",
+  "orquidea",
 ];
 
 /** Estrelas de maestria: colheitas acumuladas de uma mesma cultura. */
@@ -645,6 +692,10 @@ const NEW_STRUCTURES: StructureDef[] = [
   tree("mangueira", "Mangueira", "Mangas", 500, 5, 125, 26, 95),
   tree("pessegueiro", "Pessegueiro", "Pêssegos", 550, 5, 140, 28, 100),
   tree("abacateiro", "Abacateiro", "Abacates", 600, 6, 150, 30, 110),
+  // Árvores novas (30/12/2026) do catálogo da Mini Fazenda que o Guilherme colou. A
+  // Jabuticabeira é paga em Notas Verdes (CASH_PRICE) e por isso tem as moedas fixas em TREE_COINS.
+  tree("macieira", "Macieira", "Maçãs", 180, 1, 45, 10, 48),
+  tree("jabuticabeira", "Jabuticabeira", "Jabuticabas", 0, 10, 450, 50, 48),
 
   animal("galinha", "Galinha Branca", "Ovos", 100, 1, 25, 6, 30),
   animal("galinha_marrom", "Galinha Marrom", "Ovos", 130, 1, 35, 8, 35),
@@ -860,6 +911,7 @@ export const CASH_PRICE: Partial<Record<StructureId, number>> = {
   pavao: 10,
   lhama: 12,
   bufalo: 15,
+  jabuticabeira: 10,
 };
 /** Abrigos e casas que produzem sozinhos seguem o mesmo relógio longo. */
 const SHELTER_HOURS: Partial<Record<StructureId, number>> = { galinheiro: 8, estabulo: 12 };
@@ -875,7 +927,11 @@ export const TREE_HOURS: Partial<Record<StructureId, number>> = {
   coqueiro: 72,
   mangueira: 72,
   abacateiro: 72,
+  macieira: 48,
+  jabuticabeira: 48,
 };
+/** Árvores pagas em Notas Verdes não têm preço em moedas: a colheita delas fica fixa aqui. */
+export const TREE_COINS: Partial<Record<StructureId, number>> = { jabuticabeira: 450 };
 /** Uma árvore se paga em 4 dias: cada colheita rende o preço x horas do ciclo / 96. */
 export const TREE_PAYBACK_HOURS = 96;
 /** Construções que produzem: uma coleta por dia (antes eram minutos), o Moinho a cada 8h. */
@@ -911,7 +967,8 @@ export const STRUCTURES = Object.fromEntries(
           produce: {
             ...def.produce,
             everyMs,
-            coins: Math.round((def.cost * treeHours) / TREE_PAYBACK_HOURS),
+            coins:
+              TREE_COINS[def.id] ?? Math.round((def.cost * treeHours) / TREE_PAYBACK_HOURS),
           },
         },
       ];

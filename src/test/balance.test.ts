@@ -1,10 +1,11 @@
-import { ANIMAL_PRODUCTION } from "@/game/data";
+import { ANIMAL_PRODUCTION, CASH_PRICE } from "@/game/data";
 import { describe, expect, it } from "vitest";
 import {
   CROPS,
   CROP_ORDER,
   type CropId,
   EGGS,
+  PLOW_COST,
   PLOW_XP,
   HELP_EVERY_MS,
   STRUCTURES,
@@ -20,6 +21,7 @@ import {
   createInitialState,
   helpNeighbor,
   helpsNow,
+  orderCrops,
   popBalloon,
   type GameState,
 } from "@/game/logic";
@@ -75,6 +77,7 @@ describe("revisão de equilíbrio", () => {
   it("árvores dão frutos a cada 48h a 72h e se pagam em 4 dias", () => {
     for (const [id, hours] of Object.entries(TREE_HOURS)) {
       const def = STRUCTURES[id as keyof typeof STRUCTURES];
+      if (CASH_PRICE[def.id]) continue;
       expect(def.produce!.everyMs, id).toBe(hours! * 3_600_000);
       expect(hours, id).toBeGreaterThanOrEqual(48);
       expect(hours, id).toBeLessThanOrEqual(72);
@@ -136,20 +139,61 @@ describe("escada de plantações (29/12/2026)", () => {
     }
   });
 
+  // Lucro de moedas por hora de canteiro, contando o preço de arar a cada plantio.
+  const coinsPerHour = (c: CropId) =>
+    ((CROPS[c].coins - CROPS[c].cost - PLOW_COST) * 3_600_000) / CROPS[c].growMs;
+
   it("as mais demoradas pagam mais moedas e XP por colheita, e menos XP por hora", () => {
     const paid = order.filter((c) => c !== "espinafre").map((c) => CROPS[c]);
+    // O XP por hora tem o pico no Morango; dali para frente, cada planta mais demorada rende menos.
+    const peak = paid.findIndex((c) => c.id === "morango");
     for (let i = 1; i < paid.length; i++) {
       const [a, b] = [paid[i - 1], paid[i]];
       if (!a || !b) throw new Error("sem planta");
       expect(b.xp, b.id).toBeGreaterThan(a.xp);
       expect(b.coins - b.cost, b.id).toBeGreaterThan(a.coins - a.cost);
-      if (i >= 2) expect(xpPerHour(b.id), b.id).toBeLessThan(xpPerHour(a.id));
+      if (i > peak) expect(xpPerHour(b.id), b.id).toBeLessThan(xpPerHour(a.id));
+      if (i > peak) expect(coinsPerHour(b.id), b.id).toBeLessThan(coinsPerHour(a.id));
     }
   });
 
-  it("o Espinafre não é o jeito mais rápido de subir de nível", () => {
-    for (const c of ["trigo", "morango", "milho"] as CropId[]) {
-      expect(xpPerHour(c), c).toBeGreaterThan(xpPerHour("espinafre"));
+  it("Espinafre e Alface não são o jeito mais rápido de subir de nível", () => {
+    for (const quick of ["espinafre", "alface"] as CropId[]) {
+      for (const c of ["trigo", "morango", "trevo_da_sorte", "milho"] as CropId[]) {
+        expect(xpPerHour(c), `${quick} x ${c}`).toBeGreaterThan(xpPerHour(quick));
+      }
     }
+  });
+
+  it("as plantas de 30/12 entram sem mudar a escada de 29/12", () => {
+    const ladder: [CropId, number, number][] = [
+      ["espinafre", 5, 1],
+      ["trigo", 20, 1],
+      ["morango", 30, 2],
+      ["milho", 60, 3],
+      ["cenoura", 120, 4],
+      ["tomate", 240, 5],
+      ["abobora", 480, 7],
+      ["girassol", 720, 9],
+      ["melancia", 1440, 11],
+    ];
+    for (const [id, minutes, level] of ladder) {
+      expect(CROPS[id].growMs, id).toBe(minutes * 60_000);
+      expect(CROPS[id].level, id).toBe(level);
+    }
+    expect(CROP_ORDER).toHaveLength(23);
+    expect(CROPS.orquidea).toMatchObject({ growMs: 96 * 3_600_000, level: 18 });
+  });
+
+  it("pedidos não pedem plantas de mais de 1 dia", () => {
+    expect(orderCrops(20)).toEqual(["girassol", "cebola", "rosa_vermelha", "melancia"]);
+    for (const c of orderCrops(20)) expect(CROPS[c].growMs, c).toBeLessThanOrEqual(24 * 3_600_000);
+  });
+
+  it("Macieira e Jabuticabeira entram nas árvores, a Jabuticabeira paga em Notas Verdes", () => {
+    expect(STRUCTURES.macieira).toMatchObject({ level: 1, cost: 180, tab: "arvores" });
+    expect(STRUCTURES.macieira.produce).toMatchObject({ everyMs: 48 * 3_600_000, coins: 90 });
+    expect(CASH_PRICE.jabuticabeira).toBe(10);
+    expect(STRUCTURES.jabuticabeira.produce).toMatchObject({ everyMs: 48 * 3_600_000, coins: 450 });
   });
 });

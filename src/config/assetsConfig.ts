@@ -52,7 +52,21 @@ export type CropAssetId =
   | "tomate"
   | "abobora"
   | "girassol"
-  | "melancia";
+  | "melancia"
+  | "alface"
+  | "trevo_da_sorte"
+  | "margarida"
+  | "berinjela"
+  | "pimenta"
+  | "batata"
+  | "cebola"
+  | "rosa_vermelha"
+  | "repolho"
+  | "tulipa"
+  | "abacaxi"
+  | "lirio"
+  | "uva"
+  | "orquidea";
 export type CropStage = 1 | 2 | 3 | 4;
 
 export type AssetKey =
@@ -87,6 +101,8 @@ export type AssetKey =
   | "icone_pa"
   | "icone_mover"
   | "icone_loja"
+  | "macieira"
+  | "jabuticabeira"
   | NewArtName;
 
 /**
@@ -174,6 +190,67 @@ export const ASSETS: Record<AssetKey, AssetDef> = {
   melancia_3: { imageUrl: img("melancia_3"), fallbackEmoji: "🍃", scale: 0.8, offsetY: -12, fallbackShape: "melancia_3" },
   melancia_4: { imageUrl: img("melancia_4"), fallbackEmoji: "🍉", scale: 0.88, offsetY: -12, fallbackShape: "melancia_4" },
 
+  // Plantas novas (30/12/2026): semente e broto aproveitam desenhos prontos.
+  alface_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  alface_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  alface_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  alface_4: { imageUrl: null, fallbackEmoji: "🥬", scale: 0.72, offsetY: -10 },
+  trevo_da_sorte_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  trevo_da_sorte_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  trevo_da_sorte_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  trevo_da_sorte_4: { imageUrl: null, fallbackEmoji: "☘️", scale: 0.72, offsetY: -10 },
+  margarida_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  margarida_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  margarida_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  margarida_4: { imageUrl: null, fallbackEmoji: "🌼", scale: 0.72, offsetY: -10 },
+  berinjela_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  berinjela_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  berinjela_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  berinjela_4: { imageUrl: null, fallbackEmoji: "🍆", scale: 0.72, offsetY: -10 },
+  pimenta_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  pimenta_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  pimenta_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  pimenta_4: { imageUrl: null, fallbackEmoji: "🌶️", scale: 0.72, offsetY: -10 },
+  batata_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  batata_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  batata_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  batata_4: { imageUrl: null, fallbackEmoji: "🥔", scale: 0.72, offsetY: -10 },
+  cebola_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  cebola_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  cebola_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  cebola_4: { imageUrl: null, fallbackEmoji: "🧅", scale: 0.72, offsetY: -10 },
+  rosa_vermelha_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  rosa_vermelha_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  rosa_vermelha_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  rosa_vermelha_4: { imageUrl: null, fallbackEmoji: "🌹", scale: 0.72, offsetY: -10 },
+  repolho_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  repolho_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  repolho_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  repolho_4: { imageUrl: null, fallbackEmoji: "🥬", scale: 0.72, offsetY: -10 },
+  tulipa_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  tulipa_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  tulipa_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  tulipa_4: { imageUrl: null, fallbackEmoji: "🌷", scale: 0.72, offsetY: -10 },
+  abacaxi_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  abacaxi_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  abacaxi_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  abacaxi_4: { imageUrl: null, fallbackEmoji: "🍍", scale: 0.72, offsetY: -10 },
+  lirio_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  lirio_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  lirio_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  lirio_4: { imageUrl: null, fallbackEmoji: "💮", scale: 0.72, offsetY: -10 },
+  uva_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  uva_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  uva_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  uva_4: { imageUrl: null, fallbackEmoji: "🍇", scale: 0.72, offsetY: -10 },
+  orquidea_1: { imageUrl: img("trigo_1"), fallbackEmoji: "🌰", scale: 0.5, offsetY: -11 },
+  orquidea_2: { imageUrl: null, fallbackEmoji: "🌱", scale: 0.55, offsetY: -12 },
+  orquidea_3: { imageUrl: null, fallbackEmoji: "🌿", scale: 0.62, offsetY: -10 },
+  orquidea_4: { imageUrl: null, fallbackEmoji: "🌸", scale: 0.72, offsetY: -10 },
+  // Árvores novas (30/12/2026)
+  macieira: { imageUrl: null, fallbackEmoji: "🍎", scale: 1, offsetY: -12 },
+  jabuticabeira: { imageUrl: null, fallbackEmoji: "🫐", scale: 1, offsetY: -12 },
+
   // Estruturas e decorações
   vaca: { imageUrl: img("vaca"), fallbackEmoji: "🐄", scale: 0.85, offsetY: -12, fallbackShape: "vaca" },
   vaca_leite: { imageUrl: img("vaca_leite"), fallbackEmoji: "🐄", scale: 0.85, offsetY: -12, fallbackShape: "vaca", fallbackBadge: "🥛" },
@@ -227,6 +304,20 @@ const NEW_ART_FOR: Partial<Record<AssetKey, NewArtName>> = {
   abobora_2: "planta_broto",
   girassol_2: "planta_broto",
   melancia_2: "planta_broto",
+  alface_2: "planta_broto",
+  trevo_da_sorte_2: "planta_broto",
+  margarida_2: "planta_broto",
+  berinjela_2: "planta_broto",
+  pimenta_2: "planta_broto",
+  batata_2: "planta_broto",
+  cebola_2: "planta_broto",
+  rosa_vermelha_2: "planta_broto",
+  repolho_2: "planta_broto",
+  tulipa_2: "planta_broto",
+  abacaxi_2: "planta_broto",
+  lirio_2: "planta_broto",
+  uva_2: "planta_broto",
+  orquidea_2: "planta_broto",
   cerca: "cerca",
   celeiro: "celeiro",
   galinheiro: "galinheiro",

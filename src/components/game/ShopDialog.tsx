@@ -70,9 +70,20 @@ const VEHICLES: StructureId[] = ["trator", "semeadeira", "colheitadeira"];
 /** Sub-filtros de cada aba: nome e quem entra. */
 const CROP_GROUPS: Record<string, CropId[]> = {
   Grãos: ["trigo", "milho"],
-  Frutas: ["morango", "melancia"],
-  Vegetais: ["espinafre", "cenoura", "tomate", "abobora"],
-  Flores: ["girassol"],
+  Frutas: ["morango", "melancia", "abacaxi", "uva"],
+  Vegetais: [
+    "espinafre",
+    "alface",
+    "cenoura",
+    "berinjela",
+    "tomate",
+    "pimenta",
+    "abobora",
+    "batata",
+    "cebola",
+    "repolho",
+  ],
+  Flores: ["trevo_da_sorte", "margarida", "girassol", "rosa_vermelha", "tulipa", "lirio", "orquidea"],
 };
 const ANIMAL_GROUPS: Record<string, (id: StructureId) => boolean> = {
   Aves: (id) => /galinha|pato|ganso|peru|avestruz|pavao|galinheiro/.test(id),

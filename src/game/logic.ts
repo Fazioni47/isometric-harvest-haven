@@ -233,10 +233,20 @@ function hash01(n: number): number {
   return x - Math.floor(x);
 }
 
+/**
+ * Culturas que vizinhos e fregueses podem pedir: as 4 mais recentes do nível, para o pedido
+ * acompanhar o jogo. As de mais de 1 dia (30/12/2026) ficam de fora, para nenhum pedido esperar
+ * dias por uma colheita.
+ */
+export function orderCrops(level: number): CropId[] {
+  return CROP_ORDER.filter(
+    (c) => CROPS[c].level <= level && CROPS[c].growMs <= ORDER_MAX_GROW_MS,
+  ).slice(-4);
+}
+const ORDER_MAX_GROW_MS = 24 * 3_600_000;
+
 export function makeOrder(id: number, level: number): Order {
-  const unlocked = CROP_ORDER.filter((c) => CROPS[c].level <= level);
-  // Só as culturas mais recentes, para o pedido acompanhar o nível.
-  const pool = unlocked.slice(-4);
+  const pool = orderCrops(level);
   const first = Math.floor(hash01(id) * pool.length);
   const picks = [pool[first] ?? "trigo"];
   if (pool.length > 1 && hash01(id + 0.5) > 0.45) {
@@ -1117,7 +1127,7 @@ function collectFx(state: GameState, obj: FarmObject, now: number, roll: number)
     }
     case "barraca_feira": {
       if (ex.customer) return fail("O freguês ainda está esperando as colheitas dele.");
-      const pool = CROP_ORDER.filter((c) => CROPS[c].level <= state.level).slice(-4);
+      const pool = orderCrops(state.level);
       const crop = pool[Math.floor(roll * pool.length) % pool.length] ?? "trigo";
       const res = done(
         { ...state, extras: { ...ex, customer: { crop, need: CUSTOMER_NEED, have: 0 } } },
