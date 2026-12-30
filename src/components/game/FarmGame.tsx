@@ -820,7 +820,6 @@ export function FarmGame({
     setMusicOnState(on);
   };
 
-
   const reset = () => {
     clearGame();
     const fresh = newGame(Date.now());

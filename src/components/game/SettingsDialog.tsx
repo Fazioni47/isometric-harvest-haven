@@ -85,7 +85,6 @@ export function SettingsDialog({
           <Switch checked={!muted} onCheckedChange={onToggleSound} aria-label="Efeitos sonoros" />
         </label>
 
-
         {language && (
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
             Idioma
