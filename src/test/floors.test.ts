@@ -68,3 +68,25 @@ describe("lagoa e canteiros emendados", () => {
     expect(j.get("plot-3-2")).toEqual([false, false, false, true]);
   });
 });
+
+describe("chão em imagens pequenas (iPhone)", () => {
+  it("um quadrado por imagem, sem nada do tamanho do mundo", async () => {
+    const { floorPieces } = await import("@/game/floorPaint");
+    const objs = Array.from({ length: 30 }, (_, c) => tile("caminho_terra", c, 15));
+    const { pieces } = floorPieces(floorShapes(objs));
+    expect(pieces).toHaveLength(30);
+    for (const p of pieces) {
+      expect(p.box.x1 - p.box.x0).toBeLessThan(110);
+      expect(p.box.y1 - p.box.y0).toBeLessThan(60);
+    }
+  });
+
+  it("o total de pixels tem teto, mesmo com a fazenda inteira de chão", async () => {
+    const { floorPieces, FLOOR_MAX_PIXELS } = await import("@/game/floorPaint");
+    const objs = Array.from({ length: 900 }, (_, i) => tile("piso_pedra", i % 30, Math.floor(i / 30)));
+    const { pieces, scale } = floorPieces(floorShapes(objs));
+    let px = 0;
+    for (const p of pieces) px += (p.box.x1 - p.box.x0) * scale * ((p.box.y1 - p.box.y0) * scale);
+    expect(px).toBeLessThanOrEqual(FLOOR_MAX_PIXELS * 1.001);
+  });
+});
