@@ -18,6 +18,7 @@ import {
   memo,
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -60,6 +61,8 @@ import { ThemeOverlay } from "./ThemeOverlay";
 import { NO_LOOKS, type Looks } from "@/game/specials";
 import type { Walker } from "@/game/fazioniFarm";
 import { WalkerDom } from "./WalkerDom";
+import { FloorLayer } from "./FloorLayer";
+import { isFloor } from "@/game/floors";
 
 /** Mapa desenhado pelo Phaser (só na versão de teste); carregado só quando usado. */
 const PhaserWorld = lazy(() => import("./PhaserWorld"));
@@ -1161,6 +1164,14 @@ export function IsoMap({
   };
 
   const sorted = [...state.objects].sort((a, b) => depthOf(a) - depthOf(b));
+  // Caminhos e pisos vão pintados no chão (FloorLayer), emendados entre vizinhos.
+  const floorSig = state.objects
+    .filter((o) => isFloor(o.kind))
+    .map((o) => `${o.kind}${o.col},${o.row}`)
+    .join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const floors = useMemo(() => state.objects.filter((o) => isFloor(o.kind)), [floorSig]);
+  const paintedFloor = (o: FarmObject) => isFloor(o.kind) && o.id !== selectedId;
   const rawSpot = hover ?? ghost?.at ?? null;
   // As máquinas não saem do mapa: perto da borda a área encosta nela.
   const spot =
@@ -1259,6 +1270,7 @@ export function IsoMap({
               sceneUrl={looks.theme?.scene}
               sceneFilter={looks.theme?.scene ? undefined : looks.theme?.filter}
             />
+            <FloorLayer objects={floors} />
 
             {/* Canteiros (chão) */}
             <svg
@@ -1317,7 +1329,7 @@ export function IsoMap({
 
             {/* Sombras projetadas, no chão, por baixo de todos os objetos */}
             {sorted.map((o) => {
-              if (o.kind === "plot") return null;
+              if (o.kind === "plot" || isFloor(o.kind)) return null;
               const base = assetFor(o, now, state.witherSince, state);
               if (!base) return null;
               const key = looks.kinds[o.kind]?.art ?? base;
@@ -1337,6 +1349,7 @@ export function IsoMap({
 
             {/* Objetos, do fundo para a frente */}
             {sorted.map((o) => {
+              if (paintedFloor(o)) return null;
               const base = assetFor(o, now, state.witherSince, state);
               if (!base) return null;
               const look = looks.kinds[o.kind];
