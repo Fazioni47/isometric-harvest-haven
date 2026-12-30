@@ -28,7 +28,9 @@ function Sitio() {
   const navigate = useNavigate();
   return (
     <FarmEntrance
-      engine="phaser"
+      // Mapa clássico como padrão (30/12/2026, pedido do Guilherme: o animado ficava vazio no
+      // iPhone em fazendas grandes). O animado continua nas Configurações e em ?mapa=novo.
+      engine="dom"
       itemFx
       classicHud
       through={porta === 1}

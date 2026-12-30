@@ -778,7 +778,14 @@ export function IsoMap({
   /** Menor zoom permitido: no mapa animado, o cenário (ou a mata) tem de cobrir a tela toda. */
   const minZoom = useCallback(() => {
     const { w, h } = sizeRef.current;
-    if (!smoothRef.current || w === 0) return MIN_Z;
+    if (w === 0) return MIN_Z;
+    if (!smoothRef.current) {
+      // Mapa clássico (30/12/2026): dá para afastar até ver o terreno inteiro, mesmo o de 30x30
+      // num celular em pé.
+      const size = centerRef.current.size;
+      const all = Math.min(w / (size * TILE_W * 1.08), h / (size * TILE_W * 0.54 + 260));
+      return Math.min(MIN_Z, all);
+    }
     return Math.min(
       MAX_Z,
       Math.max(MIN_Z, coverZoom(coverRectOf(centerRef.current.size, forestRef.current), w, h)),
@@ -808,11 +815,9 @@ export function IsoMap({
         setViewState(next);
         return;
       }
-      // O centro do mapa nunca sai da tela.
-      const c = centerRef.current;
-      const cx = clamp(v.x + z * c.x, 0, w);
-      const cy = clamp(v.y + z * c.y, 0, h);
-      const next = { x: cx - z * c.x, y: cy - z * c.y, z };
+      // O meio da tela pode ir até qualquer ponto do terreno (30/12/2026): antes o centro do
+      // mapa é que não podia sair da tela, e no celular os cantos do terreno grande não chegavam.
+      const next = clampView({ ...v, z }, viewRange(centerRef.current.size, z, w, h));
       viewRef.current = next;
       setViewState(next);
     },
