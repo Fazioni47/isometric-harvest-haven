@@ -643,7 +643,9 @@ html.sitio-font [data-sonner-toast] {
   isolation: isolate;
   background: #9ad8f7;
   color: #3a2410;
+  scrollbar-width: none;
 }
+.capa::-webkit-scrollbar { display: none; }
 .capa-entrando { overflow: hidden; pointer-events: none; }
 .capa-ceu {
   position: fixed;
@@ -725,19 +727,21 @@ html.sitio-font [data-sonner-toast] {
 .capa-catavento-gira { transform-origin: 60px 60px; animation: capa-gira 5s linear infinite; }
 
 .capa-cena { grid-area: cena; position: relative; width: min(100%, 520px); aspect-ratio: 4 / 3; margin-bottom: 4px; }
-.capa-morro { position: absolute; left: -8%; bottom: 3%; width: 116%; height: 42%; }
+.capa-morro { position: absolute; left: -22%; bottom: 0; width: 144%; height: 46%; -webkit-mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); mask: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent); }
 .capa-celeiro { position: absolute; left: 18%; bottom: 12%; width: 64%; aspect-ratio: 400 / 380; }
 .capa-celeiro-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 6px 0 rgba(60, 30, 10, .18)); }
 .capa-lampiao { animation: capa-lampiao 2.4s ease-in-out infinite; }
-.capa-porta { position: absolute; left: 35.75%; top: 57.63%; width: 28.5%; height: 33.95%; perspective: 520px; }
+.capa-porta { position: absolute; left: 35.75%; top: 57.63%; width: 28.5%; height: 33.95%; perspective: 900px; }
 .capa-luz { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 78%, #fffbe8 0%, #ffe08a 38%, #e8973a 74%, #7a3d16 100%); }
-.capa-folha { position: absolute; top: 0; width: 50%; height: 100%; transition: transform .75s cubic-bezier(.3, .7, .3, 1) .05s; }
+.capa-folha { position: absolute; top: 0; width: 50%; height: 100%; transition: transform .8s cubic-bezier(.3, .7, .3, 1) .05s; }
+.capa-folha::after { content: ""; position: absolute; inset: 0; background: rgba(60, 20, 8, 0); transition: background .8s; }
+.capa-entrando .capa-folha::after { background: rgba(60, 20, 8, .28); }
 .capa-folha svg { display: block; width: 100%; height: 100%; }
 .capa-folha-e { left: 0; transform-origin: left center; }
 .capa-folha-d { right: 0; transform-origin: right center; }
-.capa-entrando .capa-folha-e { transform: rotateY(-112deg); }
-.capa-entrando .capa-folha-d { transform: rotateY(112deg); }
-.capa-cerca { position: absolute; left: -3%; bottom: 0; width: 106%; height: auto; }
+.capa-entrando .capa-folha-e { transform: rotateY(-150deg); }
+.capa-entrando .capa-folha-d { transform: rotateY(150deg); }
+.capa-cerca { position: absolute; left: -3%; bottom: 0; width: 106%; height: auto; -webkit-mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); mask: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent); }
 
 .capa-bicho {
   --vira: 1;
@@ -748,7 +752,6 @@ html.sitio-font [data-sonner-toast] {
   filter: drop-shadow(0 4px 2px rgba(40, 60, 20, .25));
   animation: capa-respira 2.8s ease-in-out infinite;
 }
-.capa-feno { left: 74%; bottom: 22%; width: 15%; animation: none; --vira: 1; transform: none; }
 .capa-vaca { left: 0; bottom: 9%; width: 25%; --vira: -1; animation-delay: -.6s; }
 .capa-cavalo { left: 77%; bottom: 10%; width: 22%; animation-delay: -1.4s; }
 .capa-ovelha { left: 12%; bottom: -3%; width: 19%; --vira: -1; animation-delay: -2s; }

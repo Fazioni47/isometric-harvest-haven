@@ -62,21 +62,12 @@ export function SitioCover({ onEnter }: { onEnter: () => void }) {
 
         <div className="capa-cena" aria-hidden="true">
           <svg className="capa-morro" viewBox="0 0 600 200" preserveAspectRatio="none">
+            <path d="M0 200 C60 120 170 30 300 26 C430 30 540 120 600 200 Z" fill="#79c147" />
             <path
-              d="M0 80 C120 20 230 10 300 12 C380 14 480 30 600 76 L600 200 L0 200 Z"
-              fill="#79c147"
-            />
-            <path
-              d="M0 80 C120 20 230 10 300 12 C380 14 480 30 600 76 L600 92 C480 48 380 32 300 30 C220 30 120 38 0 96 Z"
+              d="M0 200 C60 120 170 30 300 26 C430 30 540 120 600 200 L586 200 C530 130 425 46 300 42 C175 46 70 130 14 200 Z"
               fill="#9bd65f"
             />
           </svg>
-          <img
-            className="capa-bicho capa-feno"
-            src="/sitio-arte/feno.webp"
-            alt=""
-            draggable={false}
-          />
           <div className="capa-celeiro">
             <Barn />
             <div ref={door} className="capa-porta">
