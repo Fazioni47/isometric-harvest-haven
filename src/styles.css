@@ -661,3 +661,17 @@
     transform: translateY(-3px);
   }
 }
+
+/*
+ * Sítio Pé de Vento: uma família só (Baloo 2) no jogo inteiro, também nos avisos (sonner),
+ * que trazem a fonte do sistema. A classe é posta no <html> por useSitioFont.
+ */
+html.sitio-font body,
+html.sitio-font .font-body,
+html.sitio-font .font-sans,
+html.sitio-font [data-sonner-toaster] {
+  font-family: "Baloo 2", "Trebuchet MS", system-ui, sans-serif !important;
+}
+html.sitio-font [data-sonner-toast] {
+  font-family: inherit !important;
+}

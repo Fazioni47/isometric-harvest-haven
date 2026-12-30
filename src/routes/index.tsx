@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { AccountPanel } from "@/components/account/AccountPanel";
 import { currentHost } from "@/lib/host";
 import { siteForHost, type Site } from "@/lib/site";
+import { useSitioFont } from "@/lib/sitioFont";
 
 const TEXT: Record<Site, { title: string; description: string }> = {
   todos: {
@@ -47,6 +48,7 @@ const cardBase =
 // scroll container and keeps clear of the phone's notch and the browser bars.
 function GamePicker() {
   const { site } = Route.useLoaderData();
+  useSitioFont(site === "sitio");
   const both = site === "todos";
   return (
     <main className="fixed inset-0 overflow-y-auto overscroll-contain bg-gradient-to-b from-sky-300 via-sky-200 to-lime-200">

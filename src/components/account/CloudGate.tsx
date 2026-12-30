@@ -11,6 +11,7 @@ import {
   type GameId,
 } from "@/lib/cloudSave";
 import { addBackup, dailyBackup } from "@/lib/saveBackups";
+import { useSitioFont } from "@/lib/sitioFont";
 
 const SYNC_EVERY_MS = 10_000;
 
@@ -23,6 +24,7 @@ type Phase = { kind: "loading" } | { kind: "conflict"; remote: string } | { kind
  */
 export function CloudGate({ game, children }: { game: GameId; children: ReactNode }) {
   const { ready, session } = useSession();
+  useSitioFont(game === "sitio");
   const userId = session?.user.id ?? null;
   const [phase, setPhase] = useState<Phase>({ kind: "loading" });
   const started = useRef(false);

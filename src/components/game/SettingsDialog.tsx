@@ -10,6 +10,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { REASON_LABEL, type BackupReason } from "@/lib/saveBackups";
 import type { Platform } from "@/game/platform";
+import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
 
 interface Props {
   open: boolean;
@@ -29,7 +30,20 @@ interface Props {
   language?: Platform["language"];
 }
 
-export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, animatedMap, onToggleAnimatedMap, onReset, onBackup, onRestore, backups = [], onRestoreBackup, language = null }: Props) {
+export function SettingsDialog({
+  open,
+  onOpenChange,
+  muted,
+  onToggleSound,
+  animatedMap,
+  onToggleAnimatedMap,
+  onReset,
+  onBackup,
+  onRestore,
+  backups = [],
+  onRestoreBackup,
+  language = null,
+}: Props) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
@@ -38,7 +52,10 @@ export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, anima
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] max-w-md overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card">
+      <DialogContent
+        className={`max-h-[90dvh] max-w-md overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card ${HIDE_DEFAULT_CLOSE}`}
+      >
+        <GameClose className="absolute right-3 top-3 z-10" />
         <DialogHeader>
           <DialogTitle className="font-display text-2xl font-extrabold">Configurações</DialogTitle>
           <DialogDescription className="font-bold">
@@ -78,7 +95,11 @@ export function SettingsDialog({ open, onOpenChange, muted, onToggleSound, anima
                 Desligue para voltar ao mapa antigo. Seu progresso não muda.
               </span>
             </span>
-            <Switch checked={!!animatedMap} onCheckedChange={onToggleAnimatedMap} aria-label="Mapa animado" />
+            <Switch
+              checked={!!animatedMap}
+              onCheckedChange={onToggleAnimatedMap}
+              aria-label="Mapa animado"
+            />
           </label>
         )}
 

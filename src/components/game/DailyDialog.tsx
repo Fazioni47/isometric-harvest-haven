@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { DAILY_REWARDS } from "@/game/data";
 import { CashIcon, CoinIcon } from "./icons";
+import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
 
 interface Props {
   open: boolean;
@@ -36,7 +37,10 @@ export function DailyDialog({
   const got = !available && count > 0 && count % size === 0 ? size : count % size;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg rounded-3xl border-4 border-wood-dark bg-card p-4 pt-10 sm:p-6 sm:pt-12">
+      <DialogContent
+        className={`max-w-lg rounded-3xl border-4 border-wood-dark bg-card p-4 pt-10 sm:p-6 sm:pt-12 ${HIDE_DEFAULT_CLOSE}`}
+      >
+        <GameClose className="absolute right-3 top-3 z-10" />
         <div className="awning" aria-hidden="true" />
         <DialogHeader>
           <DialogTitle className="font-display text-3xl font-extrabold">

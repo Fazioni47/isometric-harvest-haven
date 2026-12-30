@@ -1,12 +1,6 @@
-import { ChevronLeft, ChevronRight, Clock, Star, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Clock, Star } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import {
   CASH_PRICE,
   CROPS,
@@ -28,6 +22,7 @@ import { ShopArt } from "./ShopArt";
 import { describeItem, itemFxOn, produceOf } from "@/game/fx";
 import { hasRoomFor, shopRoomText } from "@/game/houses";
 import { CoinIcon } from "./icons";
+import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
 import { platform } from "@/game/platform";
 
 export type ShopTab = "sementes" | ShopSection | "veiculos" | "expansoes" | "especiais";
@@ -120,14 +115,14 @@ function ItemCard({ card, state }: { card: Card; state: GameState }) {
   const locked = state.level < card.level;
   const missing = card.cost - state.coins;
   return (
-    <li className="flex min-w-0 flex-col items-center rounded-2xl border-2 border-[#e2c88f] bg-[#fdf3d8] px-1 pb-1.5 pt-1 text-center text-[#3b2610] shadow-[0_3px_0_rgba(60,35,10,0.45)] sm:rounded-[18px] sm:px-1.5 sm:pb-2 sm:pt-1.5">
-      <h3 className="w-full truncate font-display text-[13px] font-black leading-tight sm:text-base">
+    <li className="flex h-full min-w-0 flex-col items-center rounded-2xl border-2 border-[#e2c88f] bg-[#fdf3d8] px-1 pb-1.5 pt-1 text-center text-[#3b2610] shadow-[0_3px_0_rgba(60,35,10,0.45)] sm:rounded-[18px] sm:px-1.5 sm:pb-2 sm:pt-1.5">
+      <h3 className="flex min-h-[2.1em] w-full items-center justify-center font-display text-[13px] font-extrabold leading-[1.05] [overflow-wrap:anywhere] sm:min-h-0 sm:text-base">
         {card.name}
       </h3>
-      <div className="flex h-16 w-full items-end justify-center overflow-hidden sm:h-20">
+      <div className="mt-0.5 flex h-16 w-full items-end justify-center overflow-hidden sm:h-20">
         <div className={locked ? "grayscale" : ""}>{card.preview}</div>
       </div>
-      <div className="min-h-[2rem] text-[10px] font-bold leading-tight sm:min-h-[2.4rem] sm:text-xs">
+      <div className="mt-1 text-[11px] font-semibold leading-tight text-[#5b3f1c] sm:text-xs">
         {(card.xp !== undefined || card.time !== undefined) && (
           <p className="flex items-center justify-center gap-1.5">
             {card.xp !== undefined && <span>XP: {card.xp}</span>}
@@ -142,41 +137,43 @@ function ItemCard({ card, state }: { card: Card; state: GameState }) {
         {card.sellFor !== undefined && <p>Vender por: {card.sellFor}</p>}
         {card.note}
       </div>
-      {locked ? (
-        <div className="mt-1 rounded-xl border-2 border-[#3a2412] bg-gradient-to-b from-[#7a5435] to-[#4e321c] px-2 py-1 font-display text-xs font-black leading-tight text-[#fdf3d8] shadow-inner">
-          Bloqueado
-          <br />
-          Nível {card.level}
-        </div>
-      ) : (
-        <>
-          {card.priceLabel ? (
-            <div className="mt-0.5 font-display text-lg font-black text-[#2f6d14]">
-              {card.priceLabel}
-            </div>
-          ) : (
-            <div className="mt-0.5 flex items-center gap-1 font-display text-base font-black sm:text-lg">
-              <CoinIcon className="size-4 sm:size-5" />
-              {card.cost.toLocaleString("pt-BR")}
-            </div>
-          )}
-          {card.status ? (
-            <div className="mt-1 rounded-lg bg-[#e8d6a8] px-2 py-0.5 text-xs font-extrabold text-[#6b5233]">
-              {card.status}
-            </div>
-          ) : (
-            <button
-              type="button"
-              disabled={missing > 0}
-              onClick={card.onPick}
-              aria-label={`${card.action} ${card.name}`}
-              className="mt-1 rounded-lg border-2 border-[#2f6d14] bg-gradient-to-b from-[#7fd34f] to-[#3e9a22] px-3 py-0.5 font-display text-xs font-black text-white shadow-[0_2px_0_#1f4d0c] [text-shadow:0_1px_0_#1f4d0c] transition-transform hover:-translate-y-0.5 disabled:from-[#c9bfa6] disabled:to-[#a99c7d] disabled:border-[#857a5e] disabled:shadow-none sm:text-sm"
-            >
-              {missing > 0 ? `Faltam ${missing}` : card.action}
-            </button>
-          )}
-        </>
-      )}
+      <div className="mt-auto flex flex-col items-center pt-1">
+        {locked ? (
+          <div className="mt-1 min-w-[5.5rem] rounded-xl border-2 border-[#3a2412] bg-gradient-to-b from-[#7a5435] to-[#4e321c] px-2 py-1 font-display text-xs font-black leading-tight text-[#fdf3d8] shadow-inner">
+            Bloqueado
+            <br />
+            Nível {card.level}
+          </div>
+        ) : (
+          <>
+            {card.priceLabel ? (
+              <div className="mt-0.5 font-display text-lg font-black text-[#2f6d14]">
+                {card.priceLabel}
+              </div>
+            ) : (
+              <div className="mt-0.5 flex items-center gap-1 font-display text-base font-black sm:text-lg">
+                <CoinIcon className="size-4 sm:size-5" />
+                {card.cost.toLocaleString("pt-BR")}
+              </div>
+            )}
+            {card.status ? (
+              <div className="mt-1 rounded-xl bg-[#e8d6a8] px-2.5 py-1 font-display text-[13px] font-extrabold leading-tight text-[#6b5233]">
+                {card.status}
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={missing > 0}
+                onClick={card.onPick}
+                aria-label={`${card.action} ${card.name}`}
+                className="mt-1 min-w-[5.5rem] rounded-xl border-2 border-[#2f6d14] bg-gradient-to-b from-[#7fd34f] to-[#3e9a22] px-3 py-1 font-display text-[13px] font-black text-white shadow-[0_2px_0_#1f4d0c] [text-shadow:0_1px_0_#1f4d0c] transition-transform hover:-translate-y-0.5 disabled:from-[#c9bfa6] disabled:to-[#a99c7d] disabled:border-[#857a5e] disabled:shadow-none sm:text-sm"
+              >
+                {missing > 0 ? `Faltam ${missing}` : card.action}
+              </button>
+            )}
+          </>
+        )}
+      </div>
     </li>
   );
 }
@@ -251,7 +248,7 @@ function Plaque({
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className={`shrink-0 rounded-xl border-2 font-display font-black shadow-[0_2px_0_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 ${small ? "px-2.5 py-0.5 text-xs sm:text-sm" : "px-3 py-1 text-sm sm:text-base"} ${
+      className={`shrink-0 rounded-xl border-2 font-display font-black shadow-[0_2px_0_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 ${small ? "px-3 py-0.5 text-[13px] sm:text-sm" : "px-2.5 py-1 text-[13px] sm:px-3 sm:text-base"} ${
         on
           ? "border-[#8a5a00] bg-gradient-to-b from-[#ffe58a] to-[#f5b92e] text-[#3b2610]"
           : "border-[#3a2412] bg-gradient-to-b from-[#a8743e] to-[#6e4521] text-[#fdf3d8] [text-shadow:0_1px_0_#000]"
@@ -302,13 +299,13 @@ export function ShopDialog({
             note: (
               <>
                 {itemFxOn() && (
-                  <p className="mt-0.5 text-[10px] font-bold leading-tight text-[#6b4a1e] sm:text-[11px]">
+                  <p className="mt-0.5 text-[11px] font-semibold leading-tight text-[#6b4a1e]">
                     {describeItem(id)}
                   </p>
                 )}
                 {room && (
                   <p
-                    className={`mt-0.5 text-[10px] font-extrabold leading-tight sm:text-[11px] ${full ? "text-[#b3261e]" : "text-[#2f6d14]"}`}
+                    className={`mt-0.5 text-[11px] font-extrabold leading-tight ${full ? "text-[#b3261e]" : "text-[#2f6d14]"}`}
                   >
                     {room}
                   </p>
@@ -430,7 +427,9 @@ export function ShopDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] w-[calc(100vw-1rem)] max-w-4xl grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden rounded-3xl [&>button:last-child]:hidden border-[5px] border-[#4e2f12] p-2 pt-3 shadow-2xl sm:p-4 [background:repeating-linear-gradient(0deg,#9a6232_0px,#9a6232_34px,#86532a_34px,#86532a_36px),#9a6232]">
+      <DialogContent
+        className={`max-h-[92dvh] w-[calc(100vw-1rem)] max-w-4xl grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden rounded-3xl ${HIDE_DEFAULT_CLOSE} border-[5px] border-[#4e2f12] p-2.5 pt-3 shadow-2xl sm:p-4 [background:repeating-linear-gradient(0deg,#9a6232_0px,#9a6232_34px,#86532a_34px,#86532a_36px),#9a6232]`}
+      >
         <DialogTitle className="sr-only">Loja do Sítio</DialogTitle>
         <DialogDescription className="sr-only">
           {plantMode
@@ -438,11 +437,8 @@ export function ShopDialog({
             : "Sementes, árvores, animais, construções, decorações, veículos, expansões e itens especiais."}
         </DialogDescription>
 
-        <div className="flex items-start gap-1.5">
-          <div
-            role="tablist"
-            className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-1 sm:flex-wrap"
-          >
+        <div className="flex items-start gap-2">
+          <div role="tablist" className="flex min-w-0 flex-1 flex-wrap gap-1.5 pb-1">
             {TABS.filter(([value]) => value !== "especiais" || platform().paidExtras).map(
               ([value, label]) => (
                 <Plaque key={value} on={tab === value} onClick={() => onTabChange(value)}>
@@ -451,15 +447,10 @@ export function ShopDialog({
               ),
             )}
           </div>
-          <DialogClose
-            aria-label="Fechar a loja"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full border-2 border-[#3a2412] bg-gradient-to-b from-[#e86a4a] to-[#b8381f] text-white shadow-[0_3px_0_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 sm:size-10"
-          >
-            <X className="size-5 sm:size-6" strokeWidth={3} />
-          </DialogClose>
+          <GameClose label="Fechar a loja" />
         </div>
         {groups.length > 0 && (
-          <div role="tablist" className="mt-1 flex gap-1.5 overflow-x-auto pb-1">
+          <div role="tablist" className="mt-1 flex flex-wrap gap-1.5 pb-1">
             {["Todos", ...groups].map((g) => (
               <Plaque key={g} small on={filter === g} onClick={() => setFilter(g)}>
                 {g}
@@ -485,7 +476,7 @@ export function ShopDialog({
             </p>
           ) : (
             <ul
-              className="grid gap-1.5 sm:gap-3"
+              className="grid gap-2 sm:gap-3"
               style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}
             >
               {shown.map((c) => (

@@ -11,6 +11,7 @@ import { cycleMs, produceProgress, yieldOf, type GameState } from "@/game/logic"
 import { HOUSES, capacity, headcount, isHouse, slotsOf, upgradeCost } from "@/game/houses";
 import { ShopArt } from "./ShopArt";
 import { CoinIcon, XpIcon } from "./icons";
+import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
 
 interface Props {
   state: GameState;
@@ -62,7 +63,10 @@ export function ShelterDialog({
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="max-h-[88dvh] max-w-lg overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card p-4 sm:p-6">
+      <DialogContent
+        className={`max-h-[88dvh] max-w-lg overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card p-4 sm:p-6 ${HIDE_DEFAULT_CLOSE}`}
+      >
+        <GameClose className="absolute right-3 top-3 z-10" />
         <DialogHeader>
           <DialogTitle className="font-display text-2xl font-extrabold">{name}</DialogTitle>
           <DialogDescription className="font-bold">
