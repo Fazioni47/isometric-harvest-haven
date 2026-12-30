@@ -109,7 +109,13 @@ describe("plantas murchas", () => {
 describe("construções que produzem", () => {
   it("todas as construções da loja nova dão coleta", () => {
     for (const def of Object.values(STRUCTURES)) {
-      if (def.tab === "construcoes" && def.id !== "celeiro" && !isHouse(def.id))
+      // A Estufa do Cruzamento rende pelas plantas híbridas (cross.ts), não por coleta.
+      if (
+        def.tab === "construcoes" &&
+        def.id !== "celeiro" &&
+        def.id !== "estufa" &&
+        !isHouse(def.id)
+      )
         expect(def.produce, def.id).toBeDefined();
     }
   });

@@ -234,6 +234,7 @@ export type BuildingId =
   | "trator"
   | "semeadeira"
   | "colheitadeira"
+  | "estufa"
   | HouseId;
 /** Casas dos bichos (28/12/2026): cada animal só entra no sítio se tiver vaga na casa dele. */
 export type HouseId = "coelheira" | "casa_gato" | "aprisco" | "chiqueiro" | "curral";
@@ -716,6 +717,19 @@ const NEW_STRUCTURES: StructureDef[] = [
     240,
     2,
   ),
+  // Estufa do Cruzamento (30/12/2026): sem produção própria; cruza plantas (ver cross.ts).
+  {
+    id: "estufa",
+    name: "Estufa do Cruzamento",
+    description:
+      "Ocupa 2x2. Cruza duas plantas que você já colheu e cria plantas híbridas, que rendem mais. Só 1 por sítio.",
+    cost: 1200,
+    level: 4,
+    w: 2,
+    h: 2,
+    tab: "construcoes",
+    asset: "estufa",
+  },
   house("coelheira", "Coelheira", "Casa dos coelhos.", 150, 1, 1),
   house("casa_gato", "Casa do Gato", "Casinha para o gato.", 200, 2, 1),
   house("aprisco", "Aprisco", "Ocupa 2x2. Casa das ovelhas e da cabra.", 350, 2, 2),

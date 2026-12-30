@@ -107,12 +107,15 @@ export function freeSlots(state: GameState, house: HouseKind): number {
 
 /** Pode comprar mais um deste bicho? (Itens que não são bichos sempre podem.) */
 export function hasRoomFor(state: GameState, kind: StructureId): boolean {
+  // Estufa do Cruzamento: só 1 por sítio.
+  if (kind === "estufa") return !state.objects.some((o) => o.kind === "estufa");
   const house = houseOf(kind);
   return !house || freeSlots(state, house) > 0;
 }
 
 /** O que dizer quando falta vaga. */
 export function noRoomText(kind: StructureId): string {
+  if (kind === "estufa") return "Você já tem uma Estufa do Cruzamento.";
   const house = houseOf(kind);
   if (!house) return "";
   return `Sem vaga: construa ou amplie ${article(house)} ${STRUCTURES[house].name}.`;
@@ -120,6 +123,7 @@ export function noRoomText(kind: StructureId): string {
 
 /** Texto curto para a loja: "Precisa de Coelheira" ou "Vagas: 2 de 4". */
 export function shopRoomText(state: GameState, kind: StructureId): string | null {
+  if (kind === "estufa") return "Só 1 por sítio";
   const house = houseOf(kind);
   if (!house) return null;
   const cap = capacity(state, house);

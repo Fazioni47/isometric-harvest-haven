@@ -318,7 +318,9 @@ export function ShopDialog({
       ...(CASH_PRICE[id] && state.cash < CASH_PRICE[id] && state.level >= def.level
         ? { status: `Faltam ${CASH_PRICE[id]! - state.cash} notas` }
         : {}),
-      ...(full && state.level >= def.level ? { status: "Sem vaga" } : {}),
+      ...(full && state.level >= def.level
+        ? { status: id === "estufa" ? "Já tem" : "Sem vaga" }
+        : {}),
       cost: def.cost,
       level: def.level,
       action: "Comprar",

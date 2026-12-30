@@ -55,6 +55,7 @@ import {
   type ObjKind,
 } from "@/game/logic";
 import { Sprite } from "./Sprite";
+import { readyFruit } from "./crossArt";
 import { ThemeOverlay } from "./ThemeOverlay";
 import { NO_LOOKS, type Looks } from "@/game/specials";
 
@@ -397,7 +398,8 @@ export const hasCrow = (state: GameState, id: string) =>
 
 /** Item que mostra o caixote de pronto: construções e, com as funções novas, os enfeites. */
 export const showsCrate = (kind: StructureId) =>
-  STRUCTURES[kind].tab === "construcoes" || (itemFxOn() && STRUCTURES[kind].tab === "decoracoes");
+  kind !== "estufa" &&
+  (STRUCTURES[kind].tab === "construcoes" || (itemFxOn() && STRUCTURES[kind].tab === "decoracoes"));
 
 const tilesOf = (size: number) =>
   Array.from({ length: size * size }, (_, i) => ({
@@ -1466,11 +1468,12 @@ export function IsoMap({
                 o.kind !== "plot" && isReady(o, now, state.witherSince, state)
                   ? ANIMAL_PRODUCTION[o.kind]?.icon
                   : undefined;
+              const fruit = readyFruit(o, isReady(o, now, state.witherSince, state));
               const url = eggs
                 ? ASSETS.ovo_ouro.imageUrl
                 : crate
                   ? ASSETS.i_caixa.imageUrl
-                  : (product ?? null);
+                  : (product ?? fruit ?? null);
               if (!url) return null;
               const { w, h } = sizeOf(o.kind);
               const b = tileTop(o.col + w, o.row + h);

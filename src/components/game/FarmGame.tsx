@@ -27,6 +27,7 @@ import {
   boost,
   boostCost,
   canCollect,
+  startCross,
   reviveCost,
   canClaimDaily,
   buyExpansion,
@@ -101,6 +102,7 @@ import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
 import { LevelUpBanner } from "./LevelUpBanner";
 import { NeighborView } from "./NeighborView";
 import { ShelterDialog } from "./ShelterDialog";
+import { EstufaDialog } from "./EstufaDialog";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type ShopTab } from "./ShopDialog";
@@ -206,6 +208,8 @@ export function FarmGame({
   const [visiting, setVisiting] = useState(false);
   /** Galinheiro ou Estábulo com a janela de gestão aberta. */
   const [shelterId, setShelterId] = useState<string | null>(null);
+  /** Estufa do Cruzamento com a janela aberta. */
+  const [estufaId, setEstufaId] = useState<string | null>(null);
   const [missionsOpen, setMissionsOpen] = useState(false);
   const [missionsTab, setMissionsTab] = useState<"missoes" | "pedidos">("missoes");
   useEffect(() => setMissionsOpen(window.innerWidth >= 768), []);
@@ -607,6 +611,10 @@ export function FarmGame({
         return;
       } else if (stateRef.current && canCollect(stateRef.current, obj, t)) {
         gather(obj, clientX, clientY);
+        return;
+      } else if (obj.kind === "estufa") {
+        sfx.click();
+        setEstufaId(obj.id);
         return;
       } else if (itemFxOn() && obj.kind === "carrinho_mao") {
         const res = apply((s) => cartHarvest(s, obj.id, t, Math.random()));
@@ -1512,6 +1520,19 @@ export function FarmGame({
         }}
         onExpand={() => {
           if (shelterId && apply((s) => expandHouse(s, shelterId)).ok) sfx.place();
+        }}
+      />
+      <EstufaDialog
+        state={state}
+        estufaId={estufaId}
+        now={now}
+        onClose={() => setEstufaId(null)}
+        onStart={(a, b) => {
+          if (estufaId && apply((s) => startCross(s, estufaId, a, b, Date.now())).ok) sfx.plant();
+        }}
+        onCollect={(x, y) => {
+          const estufa = stateRef.current?.objects.find((o) => o.id === estufaId);
+          if (estufa) gather(estufa, x, y);
         }}
       />
       <Floaters items={fx} onDone={removeFx} />

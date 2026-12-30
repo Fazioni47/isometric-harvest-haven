@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type * as PhaserNS from "phaser";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { MATA } from "@/config/sitioArt";
+import { readyFruit } from "./crossArt";
 import { ANIMAL_PRODUCTION } from "@/game/data";
 import { HH, HW, TILE_W, farmCenter, inBounds, tileTop } from "@/game/iso";
 import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from "@/game/logic";
@@ -812,7 +813,12 @@ function makeScene(Phaser: typeof PhaserNS) {
           o.kind !== "plot" && isReady(o, s.now, s.state.witherSince, s.state)
             ? ANIMAL_PRODUCTION[o.kind]?.icon
             : undefined;
-        const url = eggs ? urlOf("ovo_ouro") : crate ? urlOf("i_caixa") : (product ?? null);
+        const fruit = readyFruit(o, isReady(o, s.now, s.state.witherSince, s.state));
+        const url = eggs
+          ? urlOf("ovo_ouro")
+          : crate
+            ? urlOf("i_caixa")
+            : (product ?? fruit ?? null);
         if (url) icon(o.id, url, b.x, b.y - (liftOf(o.kind) + HH * w), product && !crate ? 28 : 34);
       }
       for (const [id, img] of this.icons)

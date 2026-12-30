@@ -1,3 +1,4 @@
+import { parseCrossBook, parseCrossSlot } from "./cross";
 import { parseLooks } from "./specials";
 import { COUNT_KEYS, GOODS, HOPPER_SIZE, emptyExtras, type Extras, type GoodId } from "./fx";
 import { addBackup, backupCurrent } from "@/lib/saveBackups";
@@ -74,6 +75,9 @@ function parseObject(raw: unknown): FarmObject | null {
     watered: !!validCrop && o["watered"] === true,
     ...(shelter && housed.length ? { housed } : {}),
     ...(typeof o["up"] === "number" && o["up"] > 0 ? { up: Math.min(5, Math.floor(o["up"])) } : {}),
+    ...(kind === "estufa" && parseCrossSlot(o["cross"])
+      ? { cross: parseCrossSlot(o["cross"])! }
+      : {}),
   };
 }
 
@@ -239,6 +243,7 @@ export function parseSave(text: string): GameState | null {
       fencesCleared: true,
       looks: parseLooks(raw["looks"]),
       ...(raw["extras"] ? { extras: parseExtras(raw["extras"], objects) } : {}),
+      ...(raw["cross"] ? { cross: parseCrossBook(raw["cross"]) } : {}),
     });
   } catch {
     return null;

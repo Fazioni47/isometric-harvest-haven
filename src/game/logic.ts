@@ -60,6 +60,17 @@ import {
   type Stats,
   type StructureId,
 } from "./data";
+import {
+  HYBRIDS,
+  emptyCrossBook,
+  isHybrid,
+  parentName,
+  recipeFor,
+  type CrossBook,
+  type CrossSlot,
+  type HybridId,
+  type ParentId,
+} from "./cross";
 import { TIER_NAMES, TIER_PRIZES, TROPHIES, trophyClaimed, trophyTier } from "./trophies";
 import {
   BEE_CHANCE,
@@ -105,6 +116,8 @@ export interface FarmObject {
   housed?: StructureId[];
   /** Casas dos bichos: quantas vezes a casa foi ampliada. */
   up?: number;
+  /** Estufa do Cruzamento: a planta híbrida que está crescendo dentro dela. */
+  cross?: CrossSlot;
 }
 
 export interface OrderItem {
@@ -163,6 +176,8 @@ export interface GameState {
   looks: string[];
   /** Despensa, moinho, silo, corvos, freguês e medalhas das funções novas dos itens (fx.ts). */
   extras?: Extras;
+  /** Álbum da Estufa do Cruzamento (saves antigos não têm e começam vazios). */
+  cross?: CrossBook;
 }
 
 export interface NeighborVisit {
@@ -789,6 +804,7 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
  */
 export function collect(state: GameState, id: string, now: number, roll = 1): Result {
   const obj = find(state, id);
+  if (obj?.kind === "estufa") return collectCross(state, id, now);
   if (!itemFxOn() || !obj || obj.kind === "plot") return collectBase(state, id, now, roll);
   if (produceProgress(obj, now) >= 1) {
     const special = collectFx(state, obj, now, roll);
@@ -942,6 +958,7 @@ export const CAKE_NEEDS = { farinha: 1, ovo: 3 } as const;
  * o Poço precisa de um canteiro seco por perto; sem isso eles não aparecem como prontos.
  */
 export function canCollect(state: GameState, obj: FarmObject, now: number): boolean {
+  if (obj.kind === "estufa") return crossReady(obj, now);
   if (obj.kind === "plot" || !produceOf(obj.kind) || produceProgress(obj, now) < 1) return false;
   if (!itemFxOn()) return true;
   if (obj.kind === "casa") {
@@ -1693,4 +1710,95 @@ export function tutorialStep(state: GameState): TutorialStep | null {
   const plots = state.objects.filter((o) => o.kind === "plot");
   if (plots.length === 0) return "arar";
   return plots.some((o) => o.crop) ? "colher" : "plantar";
+}
+
+// ---------- Estufa do Cruzamento (cross.ts) ----------
+
+export const crossBookOf = (state: GameState): CrossBook => state.cross ?? emptyCrossBook();
+
+/** Quantas vezes a planta (comum ou híbrida) já foi colhida. */
+export function timesHarvested(state: GameState, id: ParentId): number {
+  return isHybrid(id) ? (crossBookOf(state).harvested[id] ?? 0) : state.stats.harvested[id];
+}
+
+/** Plantas que já dá para levar à Estufa: as que o jogador colheu pelo menos uma vez. */
+export function crossParents(state: GameState): ParentId[] {
+  const crops = CROP_ORDER.filter((c) => state.stats.harvested[c] > 0);
+  const hybrids = (Object.keys(HYBRIDS) as HybridId[]).filter(
+    (h) => (crossBookOf(state).harvested[h] ?? 0) > 0,
+  );
+  return [...crops, ...hybrids];
+}
+
+export function crossProgress(obj: FarmObject, now: number): number {
+  if (!obj.cross) return 0;
+  const p = (now - obj.cross.startedAt) / HYBRIDS[obj.cross.hybrid].growMs;
+  return Math.min(1, Math.max(0, p));
+}
+
+export const crossReady = (obj: FarmObject, now: number) =>
+  obj.kind === "estufa" && !!obj.cross && crossProgress(obj, now) >= 1;
+
+/** Coloca duas plantas para cruzar na Estufa (as duas precisam já ter sido colhidas). */
+export function startCross(
+  state: GameState,
+  estufaId: string,
+  a: ParentId,
+  b: ParentId,
+  now: number,
+): Result {
+  const obj = find(state, estufaId);
+  if (!obj || obj.kind !== "estufa") return fail("Use a Estufa do Cruzamento.");
+  if (obj.cross) return fail("A Estufa já está cruzando uma planta.");
+  if (a === b) return fail("Escolha duas plantas diferentes.");
+  for (const p of [a, b]) {
+    if (timesHarvested(state, p) <= 0)
+      return fail(`Colha ${parentName(p)} pelo menos uma vez antes de cruzar.`);
+  }
+  const recipe = recipeFor(a, b);
+  if (!recipe) return fail("Essas duas não cruzam. Veja as dicas no álbum.");
+  if (state.level < recipe.level) return fail(`Esse cruzamento libera no nível ${recipe.level}.`);
+  if (state.coins < recipe.cost)
+    return fail(`Faltam ${recipe.cost - state.coins} moedas para cruzar.`);
+  return reward(
+    {
+      ...state,
+      objects: replace(state, estufaId, { cross: { hybrid: recipe.id, startedAt: now } }),
+    },
+    -recipe.cost,
+    0,
+  );
+}
+
+/** Colhe a planta híbrida pronta. A primeira de cada uma entra no álbum. */
+export function collectCross(state: GameState, estufaId: string, now: number): Result {
+  const obj = find(state, estufaId);
+  if (!obj || obj.kind !== "estufa" || !obj.cross) return fail("A Estufa está vazia.");
+  if (crossProgress(obj, now) < 1) return fail("O cruzamento ainda não terminou.");
+  const def = HYBRIDS[obj.cross.hybrid];
+  const book = crossBookOf(state);
+  const isNew = !book.found.includes(def.id);
+  const res = reward(
+    {
+      ...state,
+      objects: state.objects.map((o) => {
+        if (o.id !== estufaId) return o;
+        const { cross: _done, ...rest } = o;
+        return rest;
+      }),
+      cross: {
+        found: isNew ? [...book.found, def.id] : book.found,
+        harvested: { ...book.harvested, [def.id]: (book.harvested[def.id] ?? 0) + 1 },
+      },
+    },
+    def.coins,
+    def.xp,
+  );
+  if (!res.ok) return res;
+  return {
+    ...res,
+    note: isNew
+      ? `Descoberta nova: ${def.name}! Ela foi para o álbum da Estufa.`
+      : `${def.name} colhida na Estufa.`,
+  };
 }
