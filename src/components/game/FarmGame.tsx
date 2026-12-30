@@ -189,6 +189,11 @@ const FRIENDS: Friend[] = [
   { id: "lia", name: "Lia", level: 5, points: 1_260, emoji: "👧" },
 ];
 
+/** Bicho ou abrigo de bichos (aba Animais da loja). */
+function isAnimal(obj: FarmObject): boolean {
+  return obj.kind !== "plot" && STRUCTURES[obj.kind]?.tab === "animais";
+}
+
 export function FarmGame({
   engine: startEngine = "dom",
   itemFx = false,
@@ -674,7 +679,8 @@ export function FarmGame({
       } else if (SHELTERS[obj.kind]) {
         if (produceProgress(obj, t) >= 1) gather(obj, clientX, clientY);
         else {
-          sfx.click();
+          if (isAnimal(obj)) sfx.animal(obj.kind);
+          else sfx.click();
           setShelterId(obj.id);
         }
         return;
@@ -694,8 +700,10 @@ export function FarmGame({
         }
         return;
       }
+      // Bicho tocado sem nada pronto: faz o barulho dele (pedido do Guilherme).
+      if (isAnimal(obj)) sfx.animal(obj.kind);
       if (wasOpen !== obj.id) {
-        sfx.click();
+        if (!isAnimal(obj)) sfx.click();
         setPopup({ id: obj.id, mode: "info" });
       }
     },
