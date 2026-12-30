@@ -55,7 +55,7 @@ function trimTransparent(url: string): Promise<string> {
 /** Proporção da caixa da arte (88x64 no celular, 104x80 no PC). */
 const BOX = 88 / 64;
 /** Quanto da caixa cada arte ocupa em área, para um bicho, um canteiro e um celeiro pesarem igual. */
-const FILL = 0.6;
+const FILL = 0.75;
 
 /**
  * Tamanho da arte dentro da caixa, em % da largura e da altura: todas ocupam a mesma área,
