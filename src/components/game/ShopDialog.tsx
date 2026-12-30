@@ -124,7 +124,7 @@ function ItemCard({ card, state }: { card: Card; state: GameState }) {
       <h3 className="w-full truncate font-display text-[13px] font-black leading-tight sm:text-base">
         {card.name}
       </h3>
-      <div className="flex h-12 w-full items-end justify-center overflow-hidden sm:h-20">
+      <div className="flex h-16 w-full items-end justify-center overflow-hidden sm:h-20">
         <div className={locked ? "grayscale" : ""}>{card.preview}</div>
       </div>
       <div className="min-h-[2rem] text-[10px] font-bold leading-tight sm:min-h-[2.4rem] sm:text-xs">

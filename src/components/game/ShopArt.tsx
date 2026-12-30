@@ -83,7 +83,7 @@ export function ShopArt({
         src={src ?? url}
         alt=""
         draggable={false}
-        className="block h-16 w-[88px] select-none object-contain object-bottom sm:h-20 sm:w-[104px]"
+        className="block h-16 w-[88px] max-w-full select-none object-contain object-bottom sm:h-20 sm:w-[104px]"
         style={tint ? { filter: tint } : undefined}
       />
     );

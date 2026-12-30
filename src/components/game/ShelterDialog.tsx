@@ -9,7 +9,7 @@ import {
 import { EGGS, FOAL_CHANCE, SHELTERS, STRUCTURES, formatTime, type StructureId } from "@/game/data";
 import { cycleMs, produceProgress, yieldOf, type GameState } from "@/game/logic";
 import { HOUSES, capacity, headcount, isHouse, slotsOf, upgradeCost } from "@/game/houses";
-import { Sprite } from "./Sprite";
+import { ShopArt } from "./ShopArt";
 import { CoinIcon, XpIcon } from "./icons";
 
 interface Props {
@@ -101,11 +101,9 @@ export function ShelterDialog({
                 key={i}
                 className="flex flex-col items-center gap-1 rounded-2xl border-2 border-border bg-secondary p-2 text-center"
               >
-                <div className="flex h-14 items-end justify-center overflow-hidden">
+                <div className="flex h-16 w-full items-end justify-center overflow-hidden">
                   {kind ? (
-                    <div style={{ zoom: 0.55 }}>
-                      <Sprite assetKey={STRUCTURES[kind].asset} />
-                    </div>
+                    <ShopArt assetKey={STRUCTURES[kind].asset} zoom={0.55} />
                   ) : (
                     <span className="text-xs font-bold text-muted-foreground">Vaga livre</span>
                   )}
