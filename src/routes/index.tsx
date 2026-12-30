@@ -1,5 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AccountPanel } from "@/components/account/AccountPanel";
+import { SitioCover } from "@/components/game/SitioCover";
 import { currentHost } from "@/lib/host";
 import { siteForHost, type Site } from "@/lib/site";
 import { useSitioFont } from "@/lib/sitioFont";
@@ -48,6 +49,14 @@ const cardBase =
 // scroll container and keeps clear of the phone's notch and the browser bars.
 function GamePicker() {
   const { site } = Route.useLoaderData();
+  const navigate = useNavigate();
+  // No endereço do Sítio a página inicial é a capa do celeiro (com login e cadastro).
+  if (site === "sitio")
+    return <SitioCover onEnter={() => navigate({ to: "/sitio", search: { porta: 1 } })} />;
+  return <Picker site={site} />;
+}
+
+function Picker({ site }: { site: Site }) {
   useSitioFont(site === "sitio");
   const both = site === "todos";
   return (

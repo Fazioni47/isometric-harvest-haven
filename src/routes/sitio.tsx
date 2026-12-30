@@ -1,13 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { FarmEntrance } from "@/components/game/FarmEntrance";
-import { CloudGate } from "@/components/account/CloudGate";
 
 const TITLE = "Sítio Pé de Vento — jogo de fazenda no navegador";
 const DESCRIPTION =
-  "Are a terra, plante trigo, morango, milho, tomate e abóbora, colha moedas e decore sua fazenda isométrica. Sem cadastro: o progresso fica salvo no seu navegador.";
+  "Are a terra, plante trigo, morango, milho, tomate e abóbora, colha moedas e decore sua fazenda isométrica. Jogue sem cadastro ou entre na sua conta para salvar o progresso.";
 
 export const Route = createFileRoute("/sitio")({
   staticData: { sitemap: true },
+  // ?porta=1: o jogador já passou pela porta do celeiro na capa; abre direto a fazenda.
+  validateSearch: (search: Record<string, unknown>): { porta?: 1 } =>
+    search["porta"] === 1 || search["porta"] === "1" ? { porta: 1 } : {},
   head: () => ({
     meta: [
       { title: TITLE },
@@ -22,9 +24,15 @@ export const Route = createFileRoute("/sitio")({
 });
 
 function Sitio() {
+  const { porta } = Route.useSearch();
+  const navigate = useNavigate();
   return (
-    <CloudGate game="sitio">
-      <FarmEntrance engine="phaser" itemFx classicHud />
-    </CloudGate>
+    <FarmEntrance
+      engine="phaser"
+      itemFx
+      classicHud
+      through={porta === 1}
+      onEnter={() => navigate({ to: "/sitio", search: { porta: 1 } })}
+    />
   );
 }

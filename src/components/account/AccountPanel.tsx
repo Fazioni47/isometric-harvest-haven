@@ -7,8 +7,21 @@ import type { Site } from "@/lib/site";
 
 type Mode = "entrar" | "criar";
 
-/** Sign in, create an account or sign out, so progress is kept in the player's account. */
-export function AccountPanel({ site = "todos" }: { site?: Site }) {
+/**
+ * Sign in, create an account or sign out, so progress is kept in the player's account.
+ * `look="capa"` is the wooden-board look of the Sítio cover (tabs Entrar / Criar conta);
+ * `onSignedIn` runs once a sign-in (or a sign-up that already logs in) works, so the cover
+ * can open the barn door. How the account works is the same in both looks.
+ */
+export function AccountPanel({
+  site = "todos",
+  look = "padrao",
+  onSignedIn,
+}: {
+  site?: Site;
+  look?: "padrao" | "capa";
+  onSignedIn?: () => void;
+}) {
   const { ready, session } = useSession();
   const [mode, setMode] = useState<Mode>("entrar");
   const [email, setEmail] = useState("");
@@ -32,6 +45,7 @@ export function AccountPanel({ site = "todos" }: { site?: Site }) {
   }, [userId]);
 
   if (!cloudConfigured || !ready) return null;
+  const capa = look === "capa";
 
   if (session) {
     const signOut = async () => {
@@ -41,8 +55,14 @@ export function AccountPanel({ site = "todos" }: { site?: Site }) {
       setBusy(false);
     };
     return (
-      <section className="w-full max-w-3xl rounded-3xl bg-white/85 px-5 py-4 text-center shadow-lg">
-        <p className="font-body text-sm font-bold text-sky-950">
+      <section
+        className={
+          capa
+            ? "capa-tabua w-full max-w-sm px-5 py-3 text-center"
+            : "w-full max-w-3xl rounded-3xl bg-white/85 px-5 py-4 text-center shadow-lg"
+        }
+      >
+        <p className={`font-body text-sm font-bold ${capa ? "text-[#5b3417]" : "text-sky-950"}`}>
           Você entrou como <span className="font-extrabold">{session.user.email}</span>.{" "}
           {site === "todos" ? "O progresso dos dois jogos" : "O progresso"} fica salvo na sua conta.
         </p>
@@ -66,7 +86,7 @@ export function AccountPanel({ site = "todos" }: { site?: Site }) {
           type="button"
           onClick={signOut}
           disabled={busy}
-          className="mt-2 block w-full font-body text-sm font-extrabold text-sky-800 underline disabled:opacity-60"
+          className={`mt-2 block w-full font-body text-sm font-extrabold underline disabled:opacity-60 ${capa ? "text-[#7a4a22]" : "text-sky-800"}`}
         >
           {busy ? "Saindo…" : "Sair"}
         </button>
@@ -85,12 +105,14 @@ export function AccountPanel({ site = "todos" }: { site?: Site }) {
     if (mode === "entrar") {
       const { error: err } = await sb.auth.signInWithPassword(creds);
       if (err) setError(authErrorMessage(err));
+      else onSignedIn?.();
     } else {
       const { data, error: err } = await sb.auth.signUp({
         ...creds,
         options: { emailRedirectTo: window.location.origin },
       });
       if (err) setError(authErrorMessage(err));
+      else if (data.session) onSignedIn?.();
       else if (!data.session)
         setNotice(
           "Conta criada. Abra o link que enviamos para o seu e-mail e depois toque em Entrar.",
@@ -99,19 +121,50 @@ export function AccountPanel({ site = "todos" }: { site?: Site }) {
     setBusy(false);
   };
 
-  const field =
-    "w-full rounded-xl border-2 border-sky-200 bg-white px-4 py-2.5 font-body text-base font-bold text-sky-950 outline-none focus:border-sky-500";
+  const field = capa
+    ? "w-full rounded-xl border-2 border-[#d9b98a] bg-white px-4 py-2.5 font-body text-base font-bold text-[#4a2a12] outline-none focus:border-[#3fa535]"
+    : "w-full rounded-xl border-2 border-sky-200 bg-white px-4 py-2.5 font-body text-base font-bold text-sky-950 outline-none focus:border-sky-500";
+  const labelText = capa ? "text-[#5b3417]" : "text-sky-950";
+  const switchMode = (next: Mode) => {
+    setMode(next);
+    setError("");
+    setNotice("");
+  };
 
   return (
-    <section className="w-full max-w-sm rounded-3xl bg-white/90 p-4 shadow-lg sm:p-5">
-      <h2 className="text-center font-display text-xl font-extrabold text-sky-950">
-        {mode === "entrar" ? "Entre para salvar seu progresso" : "Crie sua conta"}
-      </h2>
-      <p className="mt-1 text-center font-body text-xs font-bold text-sky-900/75">
+    <section
+      className={
+        capa
+          ? "capa-tabua w-full max-w-sm p-4 sm:p-5"
+          : "w-full max-w-sm rounded-3xl bg-white/90 p-4 shadow-lg sm:p-5"
+      }
+    >
+      {capa ? (
+        <div role="tablist" aria-label="Conta" className="capa-abas">
+          {(["entrar", "criar"] as const).map((m) => (
+            <button
+              key={m}
+              type="button"
+              role="tab"
+              aria-selected={mode === m}
+              onClick={() => switchMode(m)}
+            >
+              {m === "entrar" ? "Entrar" : "Cadastrar-se"}
+            </button>
+          ))}
+        </div>
+      ) : (
+        <h2 className="text-center font-display text-xl font-extrabold text-sky-950">
+          {mode === "entrar" ? "Entre para salvar seu progresso" : "Crie sua conta"}
+        </h2>
+      )}
+      <p
+        className={`mt-1 text-center font-body text-xs font-bold ${capa ? "mt-2 text-[#6b4423]" : "text-sky-900/75"}`}
+      >
         Com a conta, você continua o jogo em qualquer aparelho.
       </p>
       <form onSubmit={submit} className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3">
-        <label className="grid gap-1 font-body text-sm font-extrabold text-sky-950">
+        <label className={`grid gap-1 font-body text-sm font-extrabold ${labelText}`}>
           E-mail
           <input
             type="email"
@@ -122,7 +175,7 @@ export function AccountPanel({ site = "todos" }: { site?: Site }) {
             className={field}
           />
         </label>
-        <label className="grid gap-1 font-body text-sm font-extrabold text-sky-950">
+        <label className={`grid gap-1 font-body text-sm font-extrabold ${labelText}`}>
           Senha
           <input
             type="password"
@@ -147,22 +200,24 @@ export function AccountPanel({ site = "todos" }: { site?: Site }) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-2xl bg-green-600 px-5 py-3 font-display text-lg font-extrabold text-white shadow-[0_4px_0_rgba(0,0,0,0.18)] active:translate-y-0.5 disabled:opacity-60"
+          className={
+            capa
+              ? "capa-botao-verde"
+              : "rounded-2xl bg-green-600 px-5 py-3 font-display text-lg font-extrabold text-white shadow-[0_4px_0_rgba(0,0,0,0.18)] active:translate-y-0.5 disabled:opacity-60"
+          }
         >
           {busy ? "Aguarde…" : mode === "entrar" ? "Entrar" : "Criar conta"}
         </button>
       </form>
-      <button
-        type="button"
-        onClick={() => {
-          setMode(mode === "entrar" ? "criar" : "entrar");
-          setError("");
-          setNotice("");
-        }}
-        className="mt-3 w-full text-center font-body text-sm font-extrabold text-sky-800 underline"
-      >
-        {mode === "entrar" ? "Ainda não tem conta? Criar conta" : "Já tem conta? Entrar"}
-      </button>
+      {!capa && (
+        <button
+          type="button"
+          onClick={() => switchMode(mode === "entrar" ? "criar" : "entrar")}
+          className="mt-3 w-full text-center font-body text-sm font-extrabold text-sky-800 underline"
+        >
+          {mode === "entrar" ? "Ainda não tem conta? Criar conta" : "Já tem conta? Entrar"}
+        </button>
+      )}
     </section>
   );
 }

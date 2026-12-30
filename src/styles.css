@@ -378,54 +378,6 @@
   }
 }
 
-/* A viagem é uma ilustração local: nenhuma imagem ou mapa externo. */
-.journey-screen {
-  --journey-space: oklch(0.2 0.055 255);
-  --journey-horizon: oklch(0.35 0.075 235);
-  --journey-soft: oklch(0.8 0.035 225);
-  position: fixed; inset: 0; overflow-x: hidden; overflow-y: auto;
-  background: radial-gradient(ellipse at 50% 43%, var(--journey-horizon), var(--journey-space) 72%);
-  color: var(--bar-foreground); isolation: isolate;
-}
-.journey-stars { position: absolute; inset: 0; z-index: -1; opacity: .35; background-image: radial-gradient(circle, var(--bar-foreground) 1px, transparent 1.5px), radial-gradient(circle, var(--bar-foreground) 1px, transparent 1.5px); background-size: 89px 113px, 167px 191px; background-position: 12px 35px, 75px 19px; }
-.journey-topline { display: flex; justify-content: space-between; gap: 16px; padding: 26px 36px; font-size: 11px; font-weight: 800; letter-spacing: .18em; color: var(--journey-soft); }
-.journey-topline span:last-child { font-weight: 500; letter-spacing: .03em; }
-.journey-content { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; min-height: calc(100dvh - 78px); justify-content: center; padding: 20px 20px 40px; text-align: center; }
-.journey-eyebrow { display: flex; gap: 8px; align-items: center; font-size: 10px; letter-spacing: .21em; font-weight: 800; color: var(--gold); }
-.journey-eyebrow span { width: 5px; height: 5px; background: var(--gold); border-radius: 50%; }
-.journey-content h1 { margin: 16px 0 10px; font-family: var(--font-display); font-size: clamp(30px, 4vw, 52px); font-weight: 800; line-height: 1.08; }
-.journey-subtitle { color: var(--journey-soft); font-size: 14px; line-height: 1.6; max-width: 430px; }
-.journey-planet-window { position: relative; width: min(440px, 90vw); height: 355px; display: grid; place-items: center; overflow: hidden; margin: 6px 0 8px; }
-.journey-planet { width: 420px; max-width: 100%; transform-origin: center; will-change: transform; }
-.journey-globe { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 25px color-mix(in oklab, var(--sky-top) 25%, transparent)); }
-.journey-orbit-label { position: absolute; bottom: 12px; font-size: 9px; letter-spacing: .15em; font-weight: 800; color: var(--journey-soft); }
-.journey-controls { display: flex; flex-direction: column; align-items: center; gap: 10px; width: 100%; max-width: 390px; }
-.journey-controls button { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 44px; cursor: pointer; font-weight: 800; font-size: 13px; }
-.journey-controls button:focus-visible { outline: 3px solid var(--gold); outline-offset: 4px; }
-.journey-primary { width: 100%; padding: 13px 18px; border-radius: 16px; border: 1px solid var(--gold); background: var(--gold); color: var(--ink); box-shadow: 0 5px 25px color-mix(in oklab, var(--gold) 15%, transparent); }
-.journey-primary:disabled { opacity: .6; cursor: default; }
-.journey-secondary { color: var(--bar-foreground); padding: 4px 14px; border-radius: 10px; border: 1px solid color-mix(in oklab, var(--bar-foreground) 20%, transparent); background: color-mix(in oklab, var(--bar-foreground) 5%, transparent); }
-.journey-skip { color: var(--journey-soft); text-decoration: underline; text-underline-offset: 4px; }
-.journey-privacy { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 10px; color: var(--journey-soft); max-width: 420px; margin-top: 14px; }
-.journey-privacy svg { flex-shrink: 0; }
-.journey-status { font-size: 12px; line-height: 1.5; color: var(--journey-soft); }
-.journey-progress { width: 180px; height: 4px; border-radius: 10px; background: color-mix(in oklab, var(--bar-foreground) 15%, transparent); overflow: hidden; }
-.journey-progress span { display: block; height: 100%; background: var(--gold); }
-.journey-clouds { position: fixed; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 25% 70%, var(--bar-foreground) 5%, transparent 65%), radial-gradient(ellipse at 80% 40%, var(--bar-foreground) 15%, transparent 70%); }
-.journey-arriving { background: var(--sky-top); }
-@media (max-width: 600px) {
-  .journey-topline { padding: 19px 20px 8px; justify-content: center; }
-  .journey-topline span:last-child { display: none; }
-  .journey-content { min-height: calc(100dvh - 42px); padding: 18px 20px 24px; }
-  .journey-content h1 { margin-top: 12px; }
-  .journey-subtitle { font-size: 12px; max-width: 300px; }
-  .journey-planet-window { height: 235px; width: 300px; max-width: 90vw; margin: 0 0 6px; }
-  .journey-planet { width: 285px; }
-  .journey-orbit-label { bottom: 3px; font-size: 8px; }
-  .journey-controls { gap: 6px; max-width: 320px; }
-  .journey-privacy { font-size: 9px; margin-top: 8px; }
-}
-
 @utility animate-nudge {
   outline: 4px solid var(--gold);
   outline-offset: 0;
@@ -674,4 +626,234 @@ html.sitio-font [data-sonner-toaster] {
 }
 html.sitio-font [data-sonner-toast] {
   font-family: inherit !important;
+}
+
+/*
+ * Capa do Sítio Pé de Vento (SitioCover): céu, celeiro com portas que abrem, cerca com os bichos
+ * e o login. Ao entrar, as portas abrem (.75 s), o palco cresce para dentro da porta e a luz do
+ * celeiro (.capa-brilho) toma a tela; a fazenda começa com a mesma luz se apagando (.capa-chegada).
+ */
+.capa {
+  --capa-luz: radial-gradient(circle at 50% 55%, #fffdf2 0%, #fff1c2 45%, #ffd780 100%);
+  position: fixed;
+  inset: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  isolation: isolate;
+  background: #9ad8f7;
+  color: #3a2410;
+}
+.capa-entrando { overflow: hidden; pointer-events: none; }
+.capa-ceu {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: linear-gradient(#58b8ef 0%, #94d5f6 42%, #cdeefb 68%, #e9f8d6 100%);
+  transition: transform 1.2s ease-in .4s;
+}
+.capa-entrando .capa-ceu { transform: scale(1.25); }
+.capa-sol {
+  position: absolute;
+  top: 5%;
+  right: 7%;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fffbe0 0%, #ffe36b 55%, #ffc93c 100%);
+  box-shadow: 0 0 50px 24px rgba(255, 228, 120, .55);
+}
+.capa-sol::before {
+  content: "";
+  position: absolute;
+  inset: -60px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 240, 170, .35) 0 8deg, transparent 8deg 22deg);
+  -webkit-mask: radial-gradient(circle, transparent 38%, #000 40%, transparent 72%);
+  mask: radial-gradient(circle, transparent 38%, #000 40%, transparent 72%);
+  animation: capa-gira 40s linear infinite;
+}
+.capa-nuvem { position: absolute; left: 0; height: auto; filter: drop-shadow(0 6px 0 rgba(120, 180, 220, .25)); animation: capa-nuvem linear infinite; }
+.capa-nuvem-1 { top: 6%; width: 170px; animation-duration: 80s; animation-delay: -20s; }
+.capa-nuvem-2 { top: 19%; width: 120px; animation-duration: 105s; animation-delay: -70s; opacity: .9; }
+.capa-nuvem-3 { top: 31%; width: 210px; animation-duration: 130s; animation-delay: -40s; opacity: .85; }
+.capa-colinas { position: absolute; left: 0; bottom: 0; width: 100%; height: 44vh; }
+
+.capa-palco {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-areas: "logo" "cena" "acoes";
+  justify-items: center;
+  align-content: center;
+  row-gap: 8px;
+  min-height: 100%;
+  padding: max(14px, env(safe-area-inset-top)) 16px max(22px, calc(env(safe-area-inset-bottom) + 14px));
+  transition: transform 1s cubic-bezier(.55, 0, .85, .35) .5s;
+  will-change: transform;
+}
+.capa-entrando .capa-palco { transform: scale(9); }
+.capa-brilho {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0;
+  background: var(--capa-luz);
+  transition: opacity .45s ease-in 1s;
+}
+.capa-entrando .capa-brilho { opacity: 1; }
+.capa-chegada {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 55%, #fffdf2 0%, #fff1c2 45%, #ffd780 100%);
+  animation: capa-chegada 1.1s ease-out .35s both;
+}
+
+.capa-logo { grid-area: logo; display: flex; align-items: center; gap: 8px; text-align: center; }
+.capa-logo h1 { display: flex; flex-direction: column; align-items: center; line-height: .92; margin: 0; font-family: var(--font-display); font-weight: 800; color: #fff; }
+.capa-logo-sitio, .capa-logo-nome {
+  text-shadow: 0 3px 0 #5b2d12, 3px 0 0 #5b2d12, -3px 0 0 #5b2d12, 0 -3px 0 #5b2d12, 2px 2px 0 #5b2d12, -2px 2px 0 #5b2d12, 2px -2px 0 #5b2d12, -2px -2px 0 #5b2d12, 0 7px 0 rgba(91, 45, 18, .35);
+}
+.capa-logo-sitio { font-size: 26px; color: #ffe27a; letter-spacing: .02em; }
+.capa-logo-nome { font-size: 44px; }
+.capa-logo p { display: none; }
+.capa-catavento { width: 46px; height: auto; flex-shrink: 0; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .15)); }
+.capa-catavento-gira { transform-origin: 60px 60px; animation: capa-gira 5s linear infinite; }
+
+.capa-cena { grid-area: cena; position: relative; width: min(100%, 520px); aspect-ratio: 4 / 3; margin-bottom: 4px; }
+.capa-morro { position: absolute; left: -8%; bottom: 3%; width: 116%; height: 42%; }
+.capa-celeiro { position: absolute; left: 18%; bottom: 12%; width: 64%; aspect-ratio: 400 / 380; }
+.capa-celeiro-svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 6px 0 rgba(60, 30, 10, .18)); }
+.capa-lampiao { animation: capa-lampiao 2.4s ease-in-out infinite; }
+.capa-porta { position: absolute; left: 35.75%; top: 57.63%; width: 28.5%; height: 33.95%; perspective: 520px; }
+.capa-luz { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 78%, #fffbe8 0%, #ffe08a 38%, #e8973a 74%, #7a3d16 100%); }
+.capa-folha { position: absolute; top: 0; width: 50%; height: 100%; transition: transform .75s cubic-bezier(.3, .7, .3, 1) .05s; }
+.capa-folha svg { display: block; width: 100%; height: 100%; }
+.capa-folha-e { left: 0; transform-origin: left center; }
+.capa-folha-d { right: 0; transform-origin: right center; }
+.capa-entrando .capa-folha-e { transform: rotateY(-112deg); }
+.capa-entrando .capa-folha-d { transform: rotateY(112deg); }
+.capa-cerca { position: absolute; left: -3%; bottom: 0; width: 106%; height: auto; }
+
+.capa-bicho {
+  --vira: 1;
+  position: absolute;
+  height: auto;
+  user-select: none;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 4px 2px rgba(40, 60, 20, .25));
+  animation: capa-respira 2.8s ease-in-out infinite;
+}
+.capa-feno { left: 74%; bottom: 22%; width: 15%; animation: none; --vira: 1; transform: none; }
+.capa-vaca { left: 0; bottom: 9%; width: 25%; --vira: -1; animation-delay: -.6s; }
+.capa-cavalo { left: 77%; bottom: 10%; width: 22%; animation-delay: -1.4s; }
+.capa-ovelha { left: 12%; bottom: -3%; width: 19%; --vira: -1; animation-delay: -2s; }
+.capa-galinha { left: 41%; bottom: -4%; width: 9.5%; animation: capa-bica 3.2s ease-in-out infinite; }
+.capa-porco { left: 65%; bottom: -5%; width: 19%; animation-delay: -1s; }
+
+.capa-acoes { grid-area: acoes; display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 384px); }
+.capa-jogar, .capa-botao-verde {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  border: 4px solid #23661a;
+  border-radius: 22px;
+  background: linear-gradient(#8be060, #3fa535);
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+  text-shadow: 0 2px 0 #23661a;
+  box-shadow: 0 6px 0 #23661a, 0 10px 18px rgba(0, 0, 0, .18);
+  cursor: pointer;
+  transition: transform .1s, box-shadow .1s;
+}
+.capa-jogar { min-height: 64px; font-size: 25px; animation: capa-chama 2.2s ease-in-out infinite; }
+.capa-botao-verde { min-height: 52px; font-size: 21px; }
+.capa-jogar:active, .capa-botao-verde:active { transform: translateY(4px); box-shadow: 0 2px 0 #23661a; }
+.capa-botao-verde:disabled, .capa-jogar:disabled { opacity: .7; cursor: default; }
+.capa-jogar:focus-visible, .capa-botao-verde:focus-visible, .capa-sem-conta:focus-visible, .capa-abas button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.capa-sem-conta {
+  min-height: 44px;
+  padding: 8px 24px;
+  border-radius: 999px;
+  background: rgba(70, 42, 18, .62);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.capa-tabua {
+  position: relative;
+  border: 5px solid #8a5a2b;
+  border-radius: 24px;
+  background: #fff7e3;
+  box-shadow: 0 6px 0 #5e3a19, inset 0 0 0 3px #f2dcaf, 0 12px 22px rgba(0, 0, 0, .16);
+}
+.capa-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 15px; background: #ecd5a8; }
+.capa-abas button {
+  min-height: 40px;
+  border-radius: 11px;
+  color: #7a4a22;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.capa-abas button[aria-selected="true"] { background: #fff; color: #2f7a1c; box-shadow: 0 2px 0 rgba(94, 58, 25, .25); }
+
+@media (min-width: 900px) {
+  .capa-palco {
+    grid-template-columns: minmax(0, 1.3fr) minmax(340px, .7fr);
+    grid-template-areas: "cena logo" "cena acoes";
+    align-items: center;
+    column-gap: 48px;
+    row-gap: 18px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 48px 36px;
+  }
+  .capa-logo { align-self: end; flex-direction: column; gap: 4px; }
+  .capa-logo h1 { line-height: .9; }
+  .capa-logo-sitio { font-size: 40px; }
+  .capa-logo-nome { font-size: 68px; }
+  .capa-logo p { display: block; margin: 8px 0 0; padding: 4px 16px; border-radius: 999px; background: rgba(255, 255, 255, .7); color: #2d5a2a; font-size: 17px; font-weight: 800; }
+  .capa-catavento { width: 74px; }
+  .capa-cena { width: min(100%, 720px); align-self: center; margin-bottom: 0; }
+  .capa-acoes { align-self: start; }
+  .capa-sol { width: 130px; height: 130px; }
+}
+@media (max-height: 700px) and (max-width: 899px) {
+  .capa-logo-nome { font-size: 36px; }
+  .capa-logo-sitio { font-size: 22px; }
+  .capa-cena { width: min(100%, 360px); }
+}
+
+@keyframes capa-gira { to { transform: rotate(360deg); } }
+@keyframes capa-nuvem { from { transform: translateX(-260px); } to { transform: translateX(calc(100vw + 40px)); } }
+@keyframes capa-lampiao { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes capa-respira {
+  0%, 100% { transform: scaleX(var(--vira)) scaleY(1); }
+  50% { transform: scaleX(var(--vira)) scaleY(1.035) translateY(-1px); }
+}
+@keyframes capa-bica {
+  0%, 60%, 100% { transform: rotate(0); }
+  68% { transform: rotate(-14deg); }
+  74% { transform: rotate(0); }
+  80% { transform: rotate(-14deg); }
+  86% { transform: rotate(0); }
+}
+@keyframes capa-chama { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes capa-chegada { from { opacity: 1; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .capa-nuvem, .capa-sol::before, .capa-catavento-gira, .capa-bicho, .capa-lampiao, .capa-jogar { animation: none; }
+  .capa-bicho { transform: scaleX(var(--vira)); }
+  .capa-chegada { animation-duration: .2s; animation-delay: 0s; }
 }

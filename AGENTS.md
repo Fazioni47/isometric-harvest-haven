@@ -51,6 +51,8 @@ use the editor.
 - Items without a painted sprite are drawn in `src/components/game/FarmArt.tsx`; adding `<assetKey>.asset.json` replaces the drawing.
 - Sound is synthesized in `src/game/audio.ts` with Web Audio; no audio files.
 
+- Entrance cover (2026-12-30, Guilherme didn't like the old planet trip that asked for the location): `SitioCover` (`src/components/game/SitioCover.tsx`, styles `.capa-*` at the end of `styles.css`) is the home page at sitiopedevento.online and what `/sitio` and `/sitio-beta` show first. A red barn drawn in SVG with HTML door leaves, a fence with a gap in front of the door, the game's own animal art (cow, horse, sheep, chicken, pig, hay), the title with a spinning pinwheel, and the login/sign-up on the cover (`AccountPanel look="capa"`: tabs Entrar / Cadastrar-se, `onSignedIn` opens the door; how accounts work is unchanged) or "Jogar sem conta". Entering opens the doors, scales the stage into the doorway until the barn light (`.capa-brilho`) fills the screen (`DOOR_MS`), then goes to `/sitio?porta=1`, which mounts `CloudGate` and the game under `DoorArrival` (the same light fading out). `CloudGate` mounts only after the cover so a login made on it counts when the account save is fetched. Nothing asks for the location any more; the old trip (`JourneyGlobe`, `lib/journey`) was removed.
+
 ## Sitemap architecture
 - Derive sitemap paths from router decisions with `src/lib/sitemap.ts`; every route must set `staticData.sitemap`. Why: public pages stay discoverable without manual URL inventories or exposing game saves.
 
