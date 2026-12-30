@@ -46,3 +46,25 @@ describe("chão emendado (caminhos e pisos)", () => {
     expect(s.corners.some((c) => c.x === v.x && c.y === v.y)).toBe(true);
   });
 });
+
+describe("lagoa e canteiros emendados", () => {
+  it("lagoa ao lado de ponte não faz margem desse lado e ganha água por baixo da ponte", () => {
+    const s = floorShapes([tile("lagoa", 2, 2), tile("ponte", 3, 2)]);
+    expect(s.tiles.map((t) => `${t.kind}${t.col}`).sort()).toEqual(["lagoa2", "lagoa3"]);
+    // Só a lagoa faz margem (a figura da ponte cobre o quadrado dela): 3 lados.
+    expect(s.bites).toHaveLength(3);
+    expect(s.pads.length).toBeGreaterThan(0);
+  });
+
+  it("ponte longe da água continua só com a figura", () => {
+    const s = floorShapes([tile("ponte", 5, 5)]);
+    expect(s.tiles).toHaveLength(0);
+  });
+
+  it("canteiros vizinhos sabem de que lado têm outro canteiro", async () => {
+    const { plotJoins } = await import("@/components/game/IsoMap");
+    const j = plotJoins([tile("plot", 2, 2), tile("plot", 3, 2), tile("plot", 2, 3)]);
+    expect(j.get("plot-2-2")).toEqual([false, true, true, false]);
+    expect(j.get("plot-3-2")).toEqual([false, false, false, true]);
+  });
+});

@@ -613,40 +613,85 @@ export const SOIL_COLORS: Record<Soil, { base: string; furrow: string; shade: st
 /** Planta murcha: o mesmo desenho, sem cor e mais escuro. */
 export const WITHER_TINT = "grayscale(0.75) sepia(0.45) brightness(0.78)";
 
-function PlotGround({ obj, ready, soil }: { obj: FarmObject; ready: boolean; soil: Soil }) {
+/** Lados do canteiro com outro canteiro encostado: [cima-direita, direita-baixo, baixo-esquerda, esquerda-cima]. */
+export type PlotJoin = [boolean, boolean, boolean, boolean];
+
+export function plotJoins(objects: FarmObject[]): Map<string, PlotJoin> {
+  const plots = new Set(objects.filter((o) => o.kind === "plot").map((o) => `${o.col},${o.row}`));
+  const has = (c: number, r: number) => plots.has(`${c},${r}`);
+  const out = new Map<string, PlotJoin>();
+  for (const o of objects) {
+    if (o.kind !== "plot") continue;
+    out.set(o.id, [
+      has(o.col, o.row - 1),
+      has(o.col + 1, o.row),
+      has(o.col, o.row + 1),
+      has(o.col - 1, o.row),
+    ]);
+  }
+  return out;
+}
+
+const NO_JOIN: PlotJoin = [false, false, false, false];
+
+function PlotGround({
+  obj,
+  ready,
+  soil,
+  join = NO_JOIN,
+  readyJoin = NO_JOIN,
+}: {
+  obj: FarmObject;
+  ready: boolean;
+  soil: Soil;
+  join?: PlotJoin | undefined;
+  readyJoin?: PlotJoin | undefined;
+}) {
   const c = SOIL_COLORS[soil];
   const t = tileTop(obj.col, obj.row);
   const lerp = (a: { x: number; y: number }, b: { x: number; y: number }, k: number) => ({
     x: a.x + (b.x - a.x) * k,
     y: a.y + (b.y - a.y) * k,
   });
-  const top = { x: t.x, y: t.y + 3 };
-  const right = { x: t.x + HW - 6, y: t.y + HH };
-  const bottom = { x: t.x, y: t.y + HH * 2 - 3 };
-  const left = { x: t.x - HW + 6, y: t.y + HH };
-  const pts = diamondPoints(obj.col, obj.row, 1, 1, 1);
+  // Vértices do losango inteiro: canteiros vizinhos se emendam numa roça só, sem grama no meio.
+  const T = t;
+  const R = tileTop(obj.col + 1, obj.row);
+  const B = tileTop(obj.col + 1, obj.row + 1);
+  const L = tileTop(obj.col, obj.row + 1);
+  const V = [T, R, B, L];
+  const pts = diamondPoints(obj.col, obj.row, 1, 1, -0.5);
+  const sides = [0, 1, 2, 3].map((i) => ({ a: V[i]!, b: V[(i + 1) % 4]!, joined: join[i]! }));
+  const toward = (p: { x: number; y: number }, k: number) => lerp(p, { x: t.x, y: t.y + HH }, k);
   return (
     <g>
       <polygon points={pts} fill={c.base} />
-      {/* Sombra do lado de cima: a terra fica mais funda que a grama */}
-      <polygon
-        points={`${top.x},${top.y} ${right.x},${right.y} ${t.x},${t.y + HH + 5} ${left.x},${left.y}`}
-        fill={c.shade}
-        opacity="0.35"
-      />
-      {[0.2, 0.4, 0.6, 0.8].map((k) => {
-        const a = lerp(top, left, k);
-        const b = lerp(right, bottom, k);
+      {/* Sombra nas paredes de cima (a terra fica mais funda que a grama), só onde não há vizinho */}
+      {sides.slice(0, 1).concat(sides.slice(3)).map((s, i) =>
+        s.joined ? null : (
+          <polygon
+            key={`sombra${i}`}
+            points={`${s.a.x},${s.a.y} ${s.b.x},${s.b.y} ${toward(s.b, 0.22).x},${toward(s.b, 0.22).y} ${toward(s.a, 0.22).x},${toward(s.a, 0.22).y}`}
+            fill={c.shade}
+            opacity="0.45"
+          />
+        ),
+      )}
+      {[0.1, 0.3, 0.5, 0.7, 0.9].map((k) => {
+        const a = lerp(T, L, k);
+        const b = lerp(R, B, k);
+        // Sulco encosta na borda quando há vizinho daquele lado, senão para antes da grama.
+        const a2 = join[3] ? a : lerp(a, b, 0.07);
+        const b2 = join[1] ? b : lerp(b, a, 0.07);
         return (
           <line
             key={k}
-            x1={a.x}
-            y1={a.y}
-            x2={b.x}
-            y2={b.y}
+            x1={a2.x}
+            y1={a2.y}
+            x2={b2.x}
+            y2={b2.y}
             stroke={c.furrow}
             strokeWidth="2.5"
-            strokeLinecap="round"
+            strokeLinecap={join[1] && join[3] ? "butt" : "round"}
             opacity="0.8"
           />
         );
@@ -655,8 +700,8 @@ function PlotGround({ obj, ready, soil }: { obj: FarmObject; ready: boolean; soi
       {soil === "semeada" &&
         [0.3, 0.5, 0.7].flatMap((k) =>
           [0.25, 0.5, 0.75].map((j) => {
-            const a = lerp(top, left, k);
-            const b = lerp(right, bottom, k);
+            const a = lerp(T, L, k);
+            const b = lerp(R, B, k);
             const p = lerp(a, b, j);
             return (
               <ellipse
@@ -681,24 +726,38 @@ function PlotGround({ obj, ready, soil }: { obj: FarmObject; ready: boolean; soi
           strokeLinecap="round"
         />
       )}
-      <polygon
-        points={pts}
-        fill="none"
-        stroke="#9fd04d"
-        strokeWidth="5"
-        strokeLinejoin="round"
-        opacity="0.9"
-        style={{ filter: "blur(1.5px)" }}
-      />
-      {ready && (
-        <polygon
-          points={diamondPoints(obj.col, obj.row, 1, 1, 2)}
-          fill="none"
-          stroke="var(--gold)"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
+      {/* Beirada de grama só nos lados sem canteiro vizinho */}
+      {sides.map((s, i) =>
+        s.joined ? null : (
+          <line
+            key={`beira${i}`}
+            x1={s.a.x}
+            y1={s.a.y}
+            x2={s.b.x}
+            y2={s.b.y}
+            stroke="#9fd04d"
+            strokeWidth="7"
+            strokeLinecap="round"
+            opacity="0.9"
+            style={{ filter: "blur(1.5px)" }}
+          />
+        ),
       )}
+      {ready &&
+        sides.map((s, i) =>
+          readyJoin[i] ? null : (
+            <line
+              key={`pronto${i}`}
+              x1={toward(s.a, 0.04).x}
+              y1={toward(s.a, 0.04).y}
+              x2={toward(s.b, 0.04).x}
+              y2={toward(s.b, 0.04).y}
+              stroke="var(--gold)"
+              strokeWidth="3"
+              strokeLinecap="round"
+            />
+          ),
+        )}
     </g>
   );
 }
@@ -1166,11 +1225,26 @@ export function IsoMap({
   const sorted = [...state.objects].sort((a, b) => depthOf(a) - depthOf(b));
   // Caminhos e pisos vão pintados no chão (FloorLayer), emendados entre vizinhos.
   const floorSig = state.objects
-    .filter((o) => isFloor(o.kind))
+    .filter((o) => isFloor(o.kind) || o.kind === "ponte")
     .map((o) => `${o.kind}${o.col},${o.row}`)
     .join("|");
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const floors = useMemo(() => state.objects.filter((o) => isFloor(o.kind)), [floorSig]);
+  const floors = useMemo(
+    () => state.objects.filter((o) => isFloor(o.kind) || o.kind === "ponte"),
+    [floorSig],
+  );
+  const plotSig = state.objects
+    .filter((o) => o.kind === "plot")
+    .map((o) => `${o.id}${o.col},${o.row}`)
+    .join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const joins = useMemo(() => plotJoins(state.objects), [plotSig]);
+  // Canteiros prontos: o contorno dourado vai em volta do grupo, não de cada quadrado.
+  const readyPlots = new Set(
+    state.objects
+      .filter((o) => o.kind === "plot" && isReady(o, now, state.witherSince, state))
+      .map((o) => `${o.col},${o.row}`),
+  );
   const paintedFloor = (o: FarmObject) => isFloor(o.kind) && o.id !== selectedId;
   const rawSpot = hover ?? ghost?.at ?? null;
   // As máquinas não saem do mapa: perto da borda a área encosta nela.
@@ -1296,7 +1370,14 @@ export function IsoMap({
                   <PlotGround
                     key={o.id}
                     obj={o}
-                    ready={isReady(o, now, state.witherSince, state)}
+                    join={joins.get(o.id)}
+                    ready={readyPlots.has(`${o.col},${o.row}`)}
+                    readyJoin={[
+                      readyPlots.has(`${o.col},${o.row - 1}`),
+                      readyPlots.has(`${o.col + 1},${o.row}`),
+                      readyPlots.has(`${o.col},${o.row + 1}`),
+                      readyPlots.has(`${o.col - 1},${o.row}`),
+                    ]}
                     soil={soilOf(o, now, state.witherSince)}
                   />
                 ))}
