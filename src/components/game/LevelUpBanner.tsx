@@ -4,6 +4,7 @@ import type { AssetKey } from "@/config/assetsConfig";
 import { CROPS, STRUCTURES, titleForLevel } from "@/game/data";
 import { ShopArt } from "./ShopArt";
 import { CashIcon } from "./icons";
+import { GuideParty } from "./FazioniGuide";
 
 const COLORS = ["var(--gold)", "var(--barn)", "var(--cash)", "var(--xp)", "var(--tool-move)"];
 
@@ -46,6 +47,7 @@ export function LevelUpBanner({ level, onClose }: { level: number; onClose: () =
         onClick={onClose}
         className="animate-banner pointer-events-auto relative max-w-sm rounded-3xl border-4 border-wood-dark bg-card px-6 pb-4 pt-12 text-center shadow-2xl"
       >
+        <GuideParty className="absolute -left-8 -top-16 h-28 sm:-left-14 sm:-top-20 sm:h-36" />
         <span className="ribbon glossy font-display text-2xl font-extrabold">
           <span className="text-outline">Nível {level}!</span>
         </span>

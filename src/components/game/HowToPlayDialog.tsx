@@ -50,7 +50,7 @@ export function HowToPlayDialog({
         </div>
 
         <div className="mt-1 flex items-end gap-2" role="tabpanel" aria-label={topic.title}>
-          <GuideFaceBadge face={topic.face} size="lg" />
+          <GuideFaceBadge face={topic.face} size="lg" talk={topic.lines[0]} />
           <div className="relative mb-4 min-w-0 flex-1 rounded-2xl border-[3px] border-[#a85b0c] bg-white px-3 py-2 text-[#3b2610] shadow-[0_3px_0_#6b3a05]">
             <span
               aria-hidden="true"
