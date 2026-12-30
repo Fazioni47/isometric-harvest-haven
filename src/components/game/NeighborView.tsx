@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { ASSETS } from "@/config/assetsConfig";
 import {
   CROPS,
@@ -52,6 +52,8 @@ function neighborState(now: number, helped: string[]): GameState {
 }
 
 export function NeighborView({ state, now, onHelp, engine = "dom" }: Props) {
+  // Se o mapa animado falhar neste aparelho, a visita cai no mapa clássico em vez de ficar vazia.
+  const [engineFailed, setEngineFailed] = useState(false);
   const helped = state.neighbor.helpedIds;
   // O relógio anda a cada meio segundo; a fazenda só muda quando alguém ajuda.
   const minute = Math.floor(now / 60_000);
@@ -97,7 +99,8 @@ export function NeighborView({ state, now, onHelp, engine = "dom" }: Props) {
   return (
     <>
       <IsoMap
-        engine={engine}
+        engine={engineFailed ? "dom" : engine}
+        onEngineError={() => setEngineFailed(true)}
         state={farm}
         now={now}
         ghost={null}

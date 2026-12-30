@@ -22,6 +22,7 @@ import { fruitUrl } from "./crossArt";
 
 interface Props {
   now: number;
+  /** Não é usado: a Fazenda do Fazioni sempre abre no mapa clássico. */
   engine?: "dom" | "phaser";
 }
 
@@ -70,7 +71,7 @@ function label(p: FazioniPiece): string {
   return "Da Fazenda do Fazioni. Só para olhar.";
 }
 
-export function FazioniFarmView({ now, engine = "dom" }: Props) {
+export function FazioniFarmView({ now }: Props) {
   // O relógio anda a cada meio segundo; a fazenda é montada de novo só a cada minuto.
   const minute = Math.floor(now / 60_000);
   const farm = useMemo(() => fazioniState(minute * 60_000), [minute]);
@@ -98,7 +99,9 @@ export function FazioniFarmView({ now, engine = "dom" }: Props) {
   return (
     <>
       <IsoMap
-        engine={engine}
+        // Sempre o mapa clássico (30/12/2026): no iPhone o mapa animado ficava vazio nesta
+        // fazenda de 30x30 com tudo da loja, e ela é só para olhar.
+        engine="dom"
         state={farm}
         now={now}
         ghost={null}
