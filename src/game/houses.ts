@@ -107,8 +107,9 @@ export function freeSlots(state: GameState, house: HouseKind): number {
 
 /** Pode comprar mais um deste bicho? (Itens que não são bichos sempre podem.) */
 export function hasRoomFor(state: GameState, kind: StructureId): boolean {
-  // Estufa do Cruzamento: só 1 por sítio.
-  if (kind === "estufa") return !state.objects.some((o) => o.kind === "estufa");
+  // Estufa do Cruzamento: só 1 por sítio (contando a que estiver guardada no baú).
+  if (kind === "estufa")
+    return ![...state.objects, ...(state.stored ?? [])].some((o) => o.kind === "estufa");
   const house = houseOf(kind);
   return !house || freeSlots(state, house) > 0;
 }

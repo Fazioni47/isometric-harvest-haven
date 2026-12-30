@@ -178,6 +178,11 @@ export interface GameState {
   extras?: Extras;
   /** Álbum da Estufa do Cruzamento (saves antigos não têm e começam vazios). */
   cross?: CrossBook;
+  /**
+   * Baú (inventário): itens tirados do terreno sem vender, guardados inteiros (ampliações,
+   * estufa com híbrida) para voltar depois. Saves antigos não têm e começam vazios.
+   */
+  stored?: FarmObject[];
 }
 
 export interface NeighborVisit {
@@ -1399,6 +1404,63 @@ export function remove(state: GameState, id: string): Result {
       return fail("Os bichos ficariam sem casa. Venda ou tire alguns bichos antes.");
   }
   return reward({ ...state, objects: state.objects.filter((o) => o.id !== id) }, refundOf(obj), 0);
+}
+
+/** Itens guardados no baú. */
+export const storedOf = (state: GameState): FarmObject[] => state.stored ?? [];
+
+/** O que há no baú, agrupado por tipo, na ordem em que foi guardado. */
+export function storedKinds(state: GameState): { kind: StructureId; count: number }[] {
+  const out: { kind: StructureId; count: number }[] = [];
+  for (const o of storedOf(state)) {
+    if (o.kind === "plot") continue;
+    const row = out.find((r) => r.kind === o.kind);
+    if (row) row.count++;
+    else out.push({ kind: o.kind, count: 1 });
+  }
+  return out;
+}
+
+/** Tira um item do terreno e guarda no baú, sem vender. */
+export function store(state: GameState, id: string): Result {
+  const obj = find(state, id);
+  if (!obj) return fail("Nada para guardar aqui.");
+  if (obj.kind === "plot") return fail("Canteiros não vão para o baú. Use a Pá para remover.");
+  if ((obj.housed?.length ?? 0) > 0) return fail("Solte os bichos de dentro antes de guardar.");
+  if (isHouse(obj.kind)) {
+    const left = capacity(state, obj.kind) - slotsOf(obj);
+    if (headcount(state, obj.kind) > left)
+      return fail("Os bichos ficariam sem casa. Guarde ou venda alguns bichos antes.");
+  }
+  return reward(
+    {
+      ...state,
+      objects: state.objects.filter((o) => o.id !== id),
+      stored: [...storedOf(state), obj],
+    },
+    0,
+    0,
+  );
+}
+
+/** Tira um item do baú e coloca de volta no terreno. */
+export function placeStored(state: GameState, kind: StructureId, col: number, row: number): Result {
+  const obj = storedOf(state).find((o) => o.kind === kind);
+  if (!obj) return fail(`Não há ${STRUCTURES[kind].name} no baú.`);
+  const roomy =
+    kind === "estufa" ? !state.objects.some((o) => o.kind === "estufa") : hasRoomFor(state, kind);
+  if (!roomy) return fail(noRoomText(kind));
+  const { w, h } = sizeOf(kind);
+  if (!canOccupy(state, col, row, w, h)) return fail("Não cabe aqui.");
+  return reward(
+    {
+      ...state,
+      objects: [...state.objects, { ...obj, col, row }],
+      stored: storedOf(state).filter((o) => o.id !== obj.id),
+    },
+    0,
+    0,
+  );
 }
 
 export function claimMission(state: GameState, missionId: string): Result {

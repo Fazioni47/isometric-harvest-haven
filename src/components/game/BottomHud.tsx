@@ -1,10 +1,11 @@
 import { Lock } from "lucide-react";
 import { HUD_ART, type HudArt } from "./hudArt";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { MACHINES, MACHINE_ORDER, type MachineId } from "@/game/data";
 
-export type Tool = "select" | "hoe" | "water" | "shovel" | "move" | MachineId;
+/** "store" guarda no baú o item tocado no terreno. */
+export type Tool = "select" | "hoe" | "water" | "shovel" | "move" | "store" | MachineId;
 
 /** Vizinhos da barra de amigos. Só a fazenda do Zé abre por enquanto; os outros são de mentirinha. */
 export interface Friend {
@@ -45,6 +46,11 @@ interface Props {
   onMissions: () => void;
   onGift: () => void;
   onFriend: (id: string) => void;
+  /** Baú (inventário): abre a janela dos itens guardados. */
+  onInventory: () => void;
+  inventoryOpen?: boolean;
+  /** Quantos itens estão guardados no baú. */
+  inventoryCount?: number;
   /** Visual da época: moldura dourada, cartas de vizinho, Loja e ferramentas verdes brilhantes. */
   classic?: boolean;
 }
@@ -86,6 +92,31 @@ export function BottomHud(props: Props) {
   const greenCls = classic ? GREEN_CLASSIC : GREEN;
   const [toolsOpen, setToolsOpen] = useState(false);
   const moreActive = tool === "move" || tool === "water" || tool in MACHINES;
+  const gridRef = useRef<HTMLDivElement>(null);
+  // O leque da seta fecha ao tocar fora dele (no mapa ou em outro botão).
+  useEffect(() => {
+    if (!toolsOpen) return;
+    const close = (e: PointerEvent) => {
+      if (!gridRef.current?.contains(e.target as Node)) setToolsOpen(false);
+    };
+    window.addEventListener("pointerdown", close, true);
+    return () => window.removeEventListener("pointerdown", close, true);
+  }, [toolsOpen]);
+  /**
+   * A seta abre o leque de Mover, Regador e máquinas. Com uma delas escolhida, a seta mostra a
+   * ferramenta e um toque volta para a seta comum.
+   */
+  const tapArrow = () => {
+    if (moreActive) {
+      setToolsOpen(false);
+      props.onTool("select");
+    } else if (tool === "select") {
+      setToolsOpen((o) => !o);
+    } else {
+      props.onTool("select");
+      setToolsOpen(true);
+    }
+  };
   // No HUD clássico o destaque fica dentro do botão (sem subir nem vazar), para não cobrir
   // os botões de zoom logo acima.
   const ring = (on: boolean, nudge = false) =>
@@ -138,6 +169,45 @@ export function BottomHud(props: Props) {
     ) : (
       img(key, cls)
     );
+
+  const gift = green(
+    "presente",
+    props.giftReady ? "Presente do dia disponível" : "Presente do dia",
+    icon("i_presente", "presente"),
+    props.onGift,
+    false,
+    props.giftReady,
+    props.giftReady && (
+      <span className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-white bg-destructive" />
+    ),
+  );
+  const chestOpen = !!props.inventoryOpen || tool === "store";
+  const stored = props.inventoryCount ?? 0;
+  const chest = green(
+    "bau",
+    "Baú: guardar itens sem vender",
+    <img
+      src={chestOpen ? HUD_ART.bauAberto : HUD_ART.bau}
+      alt=""
+      draggable={false}
+      className={
+        classic
+          ? "size-10 object-contain drop-shadow-[0_1px_0_rgba(0,0,0,0.35)] sm:size-[52px]"
+          : ICON
+      }
+    />,
+    () => {
+      setToolsOpen(false);
+      props.onInventory();
+    },
+    chestOpen,
+    false,
+    stored > 0 && (
+      <span className="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full border border-white bg-[#7a4f22] px-0.5 text-[9px] font-black text-white">
+        {stored}
+      </span>
+    ),
+  );
 
   const pick = (fn: () => void) => () => {
     setToolsOpen(false);
@@ -225,14 +295,23 @@ export function BottomHud(props: Props) {
             </span>
           </button>
 
-          {/* Grade verde 3x2 */}
-          <div className="pointer-events-auto relative grid shrink-0 grid-cols-3 gap-1 sm:gap-1.5">
+          {/* Grade verde 3x2: a seta abre o leque de ferramentas; o baú guarda itens */}
+          <div
+            ref={gridRef}
+            className="pointer-events-auto relative grid shrink-0 grid-cols-3 gap-1 sm:gap-1.5"
+          >
             {green(
               "colher",
               "Seta: colher, plantar e interagir (1)",
-              icon("icone_seta", "seta"),
-              () => props.onTool("select"),
-              tool === "select",
+              !moreActive
+                ? icon("icone_seta", "seta")
+                : tool === "water"
+                  ? icon("i_regador", "regador")
+                  : tool === "move"
+                    ? icon("icone_mover", "mover")
+                    : img(tool as AssetKey, ICON),
+              tapArrow,
+              tool === "select" || moreActive || toolsOpen,
               attention === "select",
               undefined,
               true,
@@ -259,40 +338,8 @@ export function BottomHud(props: Props) {
             )}
             {classic ? (
               <>
-                {green(
-                  "mais",
-                  "Mover, regador e máquinas",
-                  classic && !moreActive
-                    ? icon("icone_mover", "bauAberto")
-                    : classic && tool === "water"
-                      ? icon("i_regador", "regador")
-                      : classic && tool === "move"
-                        ? icon("icone_mover", "mover")
-                        : img(
-                            tool in MACHINES
-                              ? (tool as AssetKey)
-                              : tool === "water"
-                                ? "i_regador"
-                                : "icone_mover",
-                            ICON,
-                          ),
-                  () => setToolsOpen((o) => !o),
-                  moreActive || toolsOpen,
-                  false,
-                  undefined,
-                  true,
-                )}
-                {green(
-                  "presente",
-                  props.giftReady ? "Presente do dia disponível" : "Presente do dia",
-                  icon("i_presente", "presente"),
-                  props.onGift,
-                  false,
-                  props.giftReady,
-                  props.giftReady && (
-                    <span className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-white bg-destructive" />
-                  ),
-                )}
+                {chest}
+                {gift}
                 {green(
                   "celeiro",
                   "Celeiro: pedidos e despensa",
@@ -322,40 +369,8 @@ export function BottomHud(props: Props) {
                     </span>
                   ),
                 )}
-                {green(
-                  "presente",
-                  props.giftReady ? "Presente do dia disponível" : "Presente do dia",
-                  icon("i_presente", "presente"),
-                  props.onGift,
-                  false,
-                  props.giftReady,
-                  props.giftReady && (
-                    <span className="absolute -right-1 -top-1 size-3.5 rounded-full border-2 border-white bg-destructive" />
-                  ),
-                )}
-                {green(
-                  "mais",
-                  "Mover, regador e máquinas",
-                  classic && !moreActive
-                    ? icon("icone_mover", "bauAberto")
-                    : classic && tool === "water"
-                      ? icon("i_regador", "regador")
-                      : classic && tool === "move"
-                        ? icon("icone_mover", "mover")
-                        : img(
-                            tool in MACHINES
-                              ? (tool as AssetKey)
-                              : tool === "water"
-                                ? "i_regador"
-                                : "icone_mover",
-                            ICON,
-                          ),
-                  () => setToolsOpen((o) => !o),
-                  moreActive || toolsOpen,
-                  false,
-                  undefined,
-                  true,
-                )}
+                {gift}
+                {chest}
               </>
             )}
 

@@ -189,6 +189,13 @@ export function parseSave(text: string): GameState | null {
         ? Math.min(GRID_SIZE, Math.max(START_SIZE, Math.floor(raw["size"])))
         : LEGACY_SIZE;
     const objects = fitGrownObjects(kept, savedSize);
+    // Baú: só itens da loja (canteiro não se guarda), sem repetir id de algo que está no terreno.
+    const onMap = new Set(objects.map((o) => o.id));
+    const stored = Array.isArray(raw["stored"])
+      ? raw["stored"]
+          .map(parseObject)
+          .filter((o): o is FarmObject => o !== null && o.kind !== "plot" && !onMap.has(o.id))
+      : [];
     const fenceRefund = loose.length * STRUCTURES.cerca.cost;
     const stats = emptyStats();
     const rawStats = (raw["stats"] ?? {}) as Record<string, unknown>;
@@ -228,7 +235,7 @@ export function parseSave(text: string): GameState | null {
       xp,
       level: levelForXp(xp),
       objects,
-      nextId: Math.max(num(raw["nextId"], 1), objects.length + 1),
+      nextId: Math.max(num(raw["nextId"], 1), objects.length + stored.length + 1),
       stats,
       claimed,
       muted: raw["muted"] === true,
@@ -252,6 +259,7 @@ export function parseSave(text: string): GameState | null {
       looks: parseLooks(raw["looks"]),
       ...(raw["extras"] ? { extras: parseExtras(raw["extras"], objects) } : {}),
       ...(raw["cross"] ? { cross: parseCrossBook(raw["cross"]) } : {}),
+      ...(stored.length ? { stored } : {}),
     });
   } catch {
     return null;

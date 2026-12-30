@@ -78,6 +78,9 @@ import {
   type GameState,
   type Result,
   expandHouse,
+  placeStored,
+  store,
+  storedOf,
 } from "@/game/logic";
 import { HOUSES, capacity, headcount, isHouse, slotsOf, upgradeCost } from "@/game/houses";
 import { clearGame, deliverBackup, loadGame, parseSave, saveGame } from "@/game/storage";
@@ -104,6 +107,7 @@ import { NeighborView } from "./NeighborView";
 import { FazioniFarmView } from "./FazioniFarmView";
 import { BONECO_ROSTO } from "@/game/fazioniFarm";
 import { ShelterDialog } from "./ShelterDialog";
+import { InventoryDialog } from "./InventoryDialog";
 import { EstufaDialog } from "./EstufaDialog";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
@@ -200,6 +204,9 @@ export function FarmGame({
   const [coarse, setCoarse] = useState(false);
   useEffect(() => setCoarse(window.matchMedia("(pointer: coarse)").matches), []);
   const [placing, setPlacing] = useState<StructureId | null>(null);
+  /** Item do baú que está sendo colocado de volta no terreno. */
+  const [placingStored, setPlacingStored] = useState<StructureId | null>(null);
+  const [inventoryOpen, setInventoryOpen] = useState(false);
   const [movingId, setMovingId] = useState<string | null>(null);
   const [popup, setPopup] = useState<Popup | null>(null);
   const [shopOpen, setShopOpen] = useState(false);
@@ -372,11 +379,12 @@ export function FarmGame({
 
   const cancelModes = useCallback(() => {
     setPlacing(null);
+    setPlacingStored(null);
     setMovingId(null);
     setPopup(null);
     setActiveSeed(null);
     setMachineAt(null);
-    setTool((t) => (isMachine(t) ? "select" : t));
+    setTool((t) => (isMachine(t) || t === "store" ? "select" : t));
   }, []);
 
   const chooseTool = useCallback(
@@ -501,6 +509,16 @@ export function FarmGame({
       const wasOpen = popup?.id;
       setPopup(null);
 
+      if (placingStored) {
+        if (!info.inBounds) return;
+        const res = apply((s) => placeStored(s, placingStored, col, row));
+        if (res.ok) {
+          sfx.place();
+          if (!storedOf(res.state).some((o) => o.kind === placingStored)) setPlacingStored(null);
+        }
+        return;
+      }
+
       if (placing) {
         if (!info.inBounds) return;
         const res = apply((s) => place(s, placing, col, row, t));
@@ -557,6 +575,16 @@ export function FarmGame({
         if (obj) {
           sfx.click();
           setMovingId(obj.id);
+        }
+        return;
+      }
+
+      if (tool === "store") {
+        if (!obj) return;
+        const res = apply((s) => store(s, obj.id));
+        if (res.ok && obj.kind !== "plot") {
+          sfx.remove();
+          toast(`${STRUCTURES[obj.kind].name} foi para o baú.`, { id: "aviso" });
         }
         return;
       }
@@ -647,6 +675,7 @@ export function FarmGame({
       movingId,
       openShop,
       placing,
+      placingStored,
       popup,
       rotateMoving,
       spawnGain,
@@ -922,6 +951,10 @@ export function FarmGame({
   );
 
   const ghost = useMemo<Ghost | null>(() => {
+    if (placingStored) {
+      const def = STRUCTURES[placingStored];
+      return { w: def.w, h: def.h, ignoreId: null, assetKey: def.asset };
+    }
     if (placing) {
       const def = STRUCTURES[placing];
       return { w: def.w, h: def.h, ignoreId: null, assetKey: def.asset };
@@ -947,7 +980,7 @@ export function FarmGame({
       };
     }
     return null;
-  }, [activeSeed, machineAt, movingObj, placing, state, tool]);
+  }, [activeSeed, machineAt, movingObj, placing, placingStored, state, tool]);
 
   if (!state) {
     return (
@@ -1178,7 +1211,17 @@ export function FarmGame({
   };
 
   let hint: ReactNode = null;
-  if (placing) {
+  if (placingStored) {
+    hint = (
+      <>
+        Colocando do baú: <strong>{STRUCTURES[placingStored].name}</strong> (
+        {storedOf(state).filter((o) => o.kind === placingStored).length} guardados) — toque no
+        terreno
+      </>
+    );
+  } else if (tool === "store") {
+    hint = <>Toque nos itens do terreno para guardar no baú</>;
+  } else if (placing) {
     hint = (
       <>
         Colocando: <strong>{STRUCTURES[placing].name}</strong> ({STRUCTURES[placing].cost} moedas) —
@@ -1196,6 +1239,20 @@ export function FarmGame({
         >
           <RotateCw className="size-3.5" /> Girar
         </button>
+        {movingObj.kind !== "plot" && (
+          <button
+            type="button"
+            onClick={() => {
+              if (apply((s) => store(s, movingObj.id)).ok) {
+                sfx.remove();
+                setMovingId(null);
+              }
+            }}
+            className={`${smallBtn} ml-1 bg-[#c98a3a] text-white`}
+          >
+            Guardar no baú
+          </button>
+        )}
       </>
     ) : (
       <>Clique em um objeto para mover ou girar</>
@@ -1260,7 +1317,12 @@ export function FarmGame({
             }
           : null;
   const canCancel =
-    !!placing || !!movingObj || isMachine(tool) || (tool === "select" && !!activeSeed);
+    !!placing ||
+    !!placingStored ||
+    tool === "store" ||
+    !!movingObj ||
+    isMachine(tool) ||
+    (tool === "select" && !!activeSeed);
 
   const giftReady = canClaimDaily(state, now);
   const missionsBadge =
@@ -1290,7 +1352,11 @@ export function FarmGame({
           selectedId={movingId}
           pinnedId={popup?.id ?? null}
           pickSprites={
-            !placing && tool !== "hoe" && !isMachine(tool) && !(tool === "move" && !!movingId)
+            !placing &&
+            !placingStored &&
+            tool !== "hoe" &&
+            !isMachine(tool) &&
+            !(tool === "move" && !!movingId)
           }
           onTileClick={handleTile}
           canSweep={canSweep}
@@ -1410,6 +1476,12 @@ export function FarmGame({
           attention={tutorial && !placing && tutorial.tool !== tool ? tutorial.tool : null}
           onTool={chooseTool}
           onMachine={chooseMachine}
+          inventoryOpen={inventoryOpen}
+          inventoryCount={storedOf(state).length}
+          onInventory={() => {
+            sfx.click();
+            setInventoryOpen(true);
+          }}
           onShop={() => {
             sfx.click();
             openShop(shopTab, null);
@@ -1497,6 +1569,20 @@ export function FarmGame({
         backups={backupList}
         onRestoreBackup={restoreBackup}
         language={platform().language}
+      />
+      <InventoryDialog
+        open={inventoryOpen}
+        state={state}
+        onOpenChange={setInventoryOpen}
+        onStoreMode={() => {
+          setInventoryOpen(false);
+          chooseTool("store");
+        }}
+        onPlace={(kind) => {
+          setInventoryOpen(false);
+          cancelModes();
+          setPlacingStored(kind);
+        }}
       />
       <ShelterDialog
         state={state}

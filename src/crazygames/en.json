@@ -785,5 +785,20 @@
 "Aves": "Birds",
 "Gado": "Livestock",
 "Cavalos": "Horses",
-"Outros": "Others"
+"Outros": "Others",
+"Baú": "Chest",
+"Baú: guardar itens sem vender": "Chest: store items without selling",
+"Guarde itens da fazenda sem vender e coloque de volta quando quiser.": "Store farm items without selling and place them back whenever you want.",
+"Guardar itens da fazenda": "Store farm items",
+"O baú está vazio. Toque em Guardar itens da fazenda e depois no item do terreno.": "The chest is empty. Tap Store farm items and then the item on your land.",
+"Colocar": "Place",
+"Guardar no baú": "Store in chest",
+"Toque nos itens do terreno para guardar no baú": "Tap items on your land to store them in the chest",
+"Colocando do baú:": "Placing from chest:",
+" guardados) — toque no terreno": " stored) — tap the land",
+"{0} foi para o baú.": "{0} went to the chest.",
+"Nada para guardar aqui.": "Nothing to store here.",
+"Canteiros não vão para o baú. Use a Pá para remover.": "Plots don't go in the chest. Use the Shovel to remove them.",
+"Solte os bichos de dentro antes de guardar.": "Release the animals inside before storing it.",
+"Os bichos ficariam sem casa. Guarde ou venda alguns bichos antes.": "The animals would be homeless. Store or sell some animals first."
 }
