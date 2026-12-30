@@ -264,7 +264,11 @@ export function walkerAt(path: WalkPath, t: number): WalkPose {
   return { col: first.col, row: first.row, flip: lastFlip, frame: 0 };
 }
 
-/** Desenhos do bonequinho do Guilherme (provisórios, feitos no código). */
+/**
+ * Desenhos do bonequinho do Guilherme: a opção 4 que ele escolheu (30/12/2026), feita no ElevenLabs
+ * (Nano Banana 3) com o Zé de referência, fundo branco tirado. O segundo passo é o mesmo desenho
+ * um pouco achatado, para o pulinho da caminhada.
+ */
 export const BONECO_FRAMES: [string, string, string] = [
   "/sitio-arte/fazioni/boneco.webp",
   "/sitio-arte/fazioni/boneco_a.webp",
@@ -280,12 +284,12 @@ export interface Walker {
   scale: number;
 }
 
-export const FAZIONI_WALKER: Walker = { frames: BONECO_FRAMES, path: FAZIONI_WALK, scale: 0.55 };
+export const FAZIONI_WALKER: Walker = { frames: BONECO_FRAMES, path: FAZIONI_WALK, scale: 0.5 };
 
-/** Proporção dos desenhos do bonequinho (240x392). */
-export const WALKER_RATIO = 392 / 240;
+/** Proporção dos desenhos do bonequinho (380x740). */
+export const WALKER_RATIO = 740 / 380;
 /** O pé fica um pouco acima da base do desenho (a sombra embaixo dele). */
-export const WALKER_FOOT = 8 / 196;
+export const WALKER_FOOT = 24 / 740;
 
 /** Onde e como desenhar o bonequinho no instante t: pé no centro do quadrado. */
 export function walkerPlacement(walker: Walker, t: number) {
