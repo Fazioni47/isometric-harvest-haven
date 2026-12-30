@@ -10,7 +10,8 @@
 :root{color-scheme:light;--ink:#2b1d0e;--soft:#7a6650;--o:#f28a1a;--g:#1d8a3a;--p:#7c4dd8;--panel:rgba(255,250,240,.95);--line:#efe4cf}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html,body{margin:0;height:100%;overflow:hidden;background:#bfe3a5;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe3a5;color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea{-webkit-user-select:text;user-select:text}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #top{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:6px;align-items:center;z-index:5;pointer-events:none;flex-wrap:wrap}
@@ -459,12 +460,64 @@ const r3=v=>Math.round(v*1000)/1000;const ctr=it=>{const [fw,fd]=dims(it);return
 function rotBy(it,deg){const c=ctr(it);const t=((((it.r||0)*90+(it.a||0)+deg)%360)+360)%360;const r=Math.floor((t+45)/90)%4;let a=t-r*90;if(a>=180)a-=360;it.r=r;it.a=Math.round(a*10)/10;setCtr(it,c);delete it.g;delete it.cells;delete it.sl;}
 const angOf=it=>Math.round(((((it.r||0)*90+(it.a||0))%360)+360)%360);
 function turn(it,q){rotBy(it,q*90);}
+// ---------- encaixe (30/12, vídeo do Guilherme): a borda do item, e não só o canto, cai na grade; perto de parede ou de outro item ele encosta;
+// em cima de parede ou de outro item a área fica vermelha e, ao soltar, o item volta para o último lugar que cabia
+const angR=it=>((it.r||0)*90+(it.a||0))*Math.PI/180;
+const NOCOL=new Set(['pantog','quadro','pessoa','balloons','sign']);
+const WTH={ext:.3,int:.16,vidro:.1,baixa:.16,porta:.34,portam:.3,portab:.3,grade:.36,vpreto:.1};
+function obbOf(it,c){const t=angR(it);return {c:c||ctr(it),u:[Math.cos(t),Math.sin(t)],hx:it.w/2,hy:it.h/2};}
+// meia largura e meia profundidade da área que o item ocupa no chão, já girado
+function ext(it){const t=angR(it),co=Math.abs(Math.cos(t)),si=Math.abs(Math.sin(t));return [Math.round((co*it.w/2+si*it.h/2)*1e4)/1e4,Math.round((si*it.w/2+co*it.h/2)*1e4)/1e4];}
+function wallObb(w){const [x1,y1,x2,y2,t]=w,len=Math.hypot(x2-x1,y2-y1),th=WTH[t]||.16;return {c:[(x1+x2)/2,(y1+y2)/2],u:[(x2-x1)/len,(y2-y1)/len],hx:len/2+th*.3,hy:th/2};}
+// dois retângulos girados se cruzam? (teste dos eixos separadores) tol: quanto pode encostar sem contar
+function obbHit(A,B,tol){const ax=[A.u,[-A.u[1],A.u[0]],B.u,[-B.u[1],B.u[0]]],d=[B.c[0]-A.c[0],B.c[1]-A.c[1]];
+ const r=(O,n)=>Math.abs(O.hx*(O.u[0]*n[0]+O.u[1]*n[1]))+Math.abs(O.hy*(-O.u[1]*n[0]+O.u[0]*n[1]));
+ for(const n of ax){if(Math.abs(d[0]*n[0]+d[1]*n[1])>=r(A,n)+r(B,n)-tol)return false;}return true;}
+function hitsWall(it,c){if(NOCOL.has(it.k))return false;const A=obbOf(it,c);if(A.hx<.06||A.hy<.06)return false;
+ for(const w of L.walls){if(Math.hypot(w[2]-w[0],w[3]-w[1])<.01)continue;if(obbHit(A,wallObb(w),.06))return true;}return false;}
+function hits(it,c){if(NOCOL.has(it.k))return false;if(hitsWall(it,c))return true;const A=obbOf(it,c);if(A.hx<.06||A.hy<.06)return false;
+ for(const o of L.items){if(o===it||NOCOL.has(o.k))continue;if(obbHit(A,obbOf(o),.06))return true;}return false;}
+// a parede segura o item: se o dedo passa da parede, o item fica encostado e só escorrega ao longo dela
+function wallStop(it,o,c){if(!hitsWall(it,c)||hitsWall(it,o))return c;const F=frameOf(it),P=(q,a)=>q[0]*a[0]+q[1]*a[1],du=P(c,F.u)-P(o,F.u),dv=P(c,F.v)-P(o,F.v);
+ for(const q of [[o[0]+du*F.u[0],o[1]+du*F.u[1]],[o[0]+dv*F.v[0],o[1]+dv*F.v[1]]]){const r=[r3(q[0]),r3(q[1])];if(!hitsWall(it,r))return r;}return o;}
+// onde o centro do item fica. Tudo é feito no "esquadro" do item: se ele está reto, é a grade da loja; se está inclinado, como os
+// fatiados junto da parede torta, o esquadro gira junto e o item anda ao longo da parede. Bordas na grade, ímã de 35 cm em paredes
+// paralelas (encosta) e em itens no mesmo ângulo (encosta ao lado e alinha a frente)
+const MAG=.35,PAR=2.5;
+const md=(a,m)=>((a%m)+m)%m;
+function frameOf(it){const deg=((it.r||0)*90+(it.a||0));let f=md(deg,90);if(f>45)f-=90;const q=Math.round((deg-f)/90);const t=f*Math.PI/180;
+ return {f,u:[Math.cos(t),Math.sin(t)],v:[-Math.sin(t),Math.cos(t)],e:q%2?[it.h/2,it.w/2]:[it.w/2,it.h/2]};}
+function snapPos(it,raw,solto,org){if(solto)return clampC(it,[Math.round(raw[0]*100)/100,Math.round(raw[1]*100)/100]);
+ const F=frameOf(it),reto=Math.abs(F.f)<.05,P=(q,a)=>q[0]*a[0]+q[1]*a[1],[eu,ev]=F.e;
+ const ru=P(raw,F.u),rv=P(raw,F.v),o=org||ctr(it),ou=P(o,F.u),ov0=P(o,F.v);
+ const grd=(v,e,o0)=>{if(!STEP)return Math.round(v*100)/100;if(!reto)return o0+Math.round((v-o0)/STEP)*STEP;const a=SN(v-e)+e,b=SN(v+e)-e;return Math.abs(a-v)<=Math.abs(b-v)?a:b;};
+ const cu=[],cv=[],ov=(a0,a1,b0,b1,m)=>a0<b1+m&&b0<a1+m,ur=[ru-eu,ru+eu],vr=[rv-ev,rv+ev];
+ for(const w of L.walls){const [x1,y1,x2,y2,t]=w,len=Math.hypot(x2-x1,y2-y1);if(len<.3)continue;const wd=Math.atan2(y2-y1,x2-x1)*180/Math.PI,dd=md(wd-F.f,90);if(Math.min(dd,90-dd)>PAR)continue;
+  const h=(WTH[t]||.16)/2,mid=[(x1+x2)/2,(y1+y2)/2],wu=P(mid,F.u),wv=P(mid,F.v),al=Math.abs(P([(x2-x1)/len,(y2-y1)/len],F.u))>.7;
+  if(al){if(ov(ur[0],ur[1],wu-len/2,wu+len/2,.2))cv.push([wv+h+ev,1],[wv-h-ev,1]);}else{if(ov(vr[0],vr[1],wv-len/2,wv+len/2,.2))cu.push([wu+h+eu,1],[wu-h-eu,1]);}}
+ for(const o2 of L.items){if(o2===it||NOCOL.has(o2.k))continue;const G=frameOf(o2),dd=md(G.f-F.f,90);if(Math.min(dd,90-dd)>PAR)continue;
+  const deg2=((o2.r||0)*90+(o2.a||0)),q2=Math.round((deg2-F.f)/90),c2=ctr(o2),pu=P(c2,F.u),pv=P(c2,F.v),[e2u,e2v]=q2%2?[o2.h/2,o2.w/2]:[o2.w/2,o2.h/2];
+  const a0=pu-e2u,a1=pu+e2u,b0=pv-e2v,b1=pv+e2v;
+  if(ov(vr[0],vr[1],b0,b1,.3))cu.push([a1+eu,1],[a0-eu,1]);if(ov(vr[0],vr[1],b0,b1,2))cu.push([a0+eu,0],[a1-eu,0]);
+  if(ov(ur[0],ur[1],a0,a1,.3))cv.push([b1+ev,1],[b0-ev,1]);if(ov(ur[0],ur[1],a0,a1,2))cv.push([b0+ev,0],[b1-ev,0]);}
+ // encostar (em parede ou ao lado de item) vale mais que só alinhar a frente com outro item
+ const pick=(x,cs,e,o0)=>{let b=null,bd=MAG;for(const [q,enc] of cs){const d=Math.abs(q-x)-(enc?.12:0);if(d<bd&&(enc||d<MAG*.6)){bd=d;b=q;}}return b==null?grd(x,e,o0):b;};
+ const su=pick(ru,cu,eu,ou),sv=pick(rv,cv,ev,ov0);
+ return clampC(it,[r3(su*F.u[0]+sv*F.v[0]),r3(su*F.u[1]+sv*F.v[1])]);}
+// depois de girar, se a ponta entrou na parede, empurra o item para fora pelo caminho mais curto
+function unstick(it,c){if(!hitsWall(it,c))return c;const F=frameOf(it);for(let k=1;k<=150;k++){const d=k*.01;for(const a of [F.u,F.v])for(const sg of [1,-1]){const q=clampC(it,[c[0]+a[0]*d*sg,c[1]+a[1]*d*sg]);if(!hitsWall(it,q))return q;}}return c;}
+function clampC(it,c){const [ex,ey]=ext(it);return [r3(Math.max(ex,Math.min(L.W-ex,c[0]))),r3(Math.max(ey,Math.min(L.H-ey,c[1])))];}
+function placeG(i){const it=L.items[i],g=itemG.children[i];if(!g)return;const c=ctr(it);g.position.set(c[0],0,c[1]);g.rotation.y=-angR(it);}
 // ferramentas do modo Mexer, como no modo construir dos jogos de casa: mão (pegar e mover), conta-gotas (copiar) e marreta (apagar)
 let TOOL='mao',COPY=null,WMODE=0;const WNOMES=['Paredes altas','Paredes baixas','Sem paredes'],WESC=[1,.14,.03];
 let STEP=(()=>{try{const v=localStorage.getItem('montar-grade');return v==null?1:+v;}catch(e){return 1;}})();const SN=v=>STEP?Math.round(v/STEP)*STEP:Math.round(v*100)/100;
 let WSTART=null;let MODE='mexer',SEL=-1,PICK=null,CATI=0,PSH=SHKEYS[0],FMAT='madeira',WTYPE='ext',ERASE=false;
-const selBox=new THREE.Box3Helper(new THREE.Box3(),'#7c4dd8');helpG.add(selBox);selBox.visible=false;
-function drawSel(){if(SEL<0||!L.items[SEL]){selBox.visible=false;return;}const it=L.items[SEL],[fw,fd]=dims(it);selBox.box.set(new THREE.Vector3(it.x,0,it.y),new THREE.Vector3(it.x+fw,HM(it.ht)+.1,it.y+fd));selBox.visible=true;}
+// contorno do item selecionado: gira junto com o item e tem a altura real; no chão, a área que ele ocupa (vermelha quando bate em parede ou em outro item)
+const selG=new THREE.Group();helpG.add(selG);selG.visible=false;
+const selBox=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),new THREE.LineBasicMaterial({color:'#7c4dd8'}));selBox.position.y=.5;selG.add(selBox);
+const selFoot=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({color:'#7c4dd8',transparent:true,opacity:.28,depthWrite:false}));selFoot.rotation.x=-Math.PI/2;selFoot.position.y=.03;selFoot.renderOrder=2;selG.add(selFoot);
+function drawSel(){if(SEL<0||!L.items[SEL]){selG.visible=false;return;}const it=L.items[SEL],c=ctr(it),hh=HIT(it)+.1;selG.position.set(c[0],0,c[1]);selG.rotation.y=-angR(it);selBox.scale.set(it.w+.04,hh,it.h+.04);selBox.position.y=hh/2;selFoot.scale.set(it.w,it.h,1);
+ const bad=!!(drag&&drag.k==='move'&&drag.moved)&&hits(it,c);selBox.material.color.set(bad?'#d9452f':'#7c4dd8');selFoot.material.color.set(bad?'#d9452f':'#7c4dd8');selG.visible=true;}
 const nm=it=>it.n||KN[it.k]||it.k;
 function panel(){const p=$('panel');const tabs=[['mexer','Mexer'],['comprar','Comprar'],['paredes','Paredes'],['piso','Piso'],['terreno','Terreno']];
  let h=`<div class="tabs">${tabs.map(([k,n])=>`<button class="tab ${MODE===k?'on':''}" data-a="mode:${k}">${n}</button>`).join('')}</div>`;
@@ -508,6 +561,7 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
  else if(a==='pfech'&&SEL>=0){snap();const it=L.items[SEL];if(it.fech)delete it.fech;else it.fech=1;save();buildItems();}
  else if(SEL>=0&&['rot','rl','rr','r180','ra','mv','dup','del','hup','hdn'].includes(a)){snap();const it=L.items[SEL];
   if(a==='rot'||a==='rr')turn(it,1);else if(a==='rl')turn(it,3);else if(a==='r180')turn(it,2);else if(a==='ra')rotBy(it,+v);
+  if(['rot','rr','rl','r180','ra'].includes(a)){if(angOf(it)%90===0&&STEP)setCtr(it,snapPos(it,ctr(it)));setCtr(it,unstick(it,ctr(it)));}
   else if(a==='mv'){const [dx,dy]=v.split(',').map(Number),st=STEP||.05;const c=ctr(it);setCtr(it,[c[0]+dx*st,c[1]+dy*st]);}
   else if(a==='del'){L.items.splice(SEL,1);SEL=-1;}else if(a==='dup'){const n={...clone(it),id:'n'+Date.now()};delete n.gid;delete n.g;delete n.cells;delete n.sl;delete n.spt;delete n.cs;const [fw,fd]=dims(it);if(fw>=fd)n.x=r3(it.x+fw);else n.y=r3(it.y+fd);L.items.push(n);SEL=L.items.length-1;}
   else if(a==='hup')it.ht=Math.min(110,it.ht+5);else if(a==='hdn')it.ht=Math.max(8,it.ht-5);save();buildItems();}
@@ -515,7 +569,9 @@ $('panel').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(
  else if(a==='reset'){if(confirm('Voltar a loja para a planta original? O que você mudou aqui se perde.')){snap();L=clone(BASE);L.items.forEach((it,i)=>{it.r=0;it.id='i'+i;});SEL=-1;save();rebuild();fit(topo);}}
  panel();});
 new MutationObserver(()=>fillThumbs()).observe($('panel'),{childList:true});
-$('panel').addEventListener('input',e=>{if(e.target.id!=='ang'||SEL<0)return;const it=L.items[SEL];if(!e.target.dataset.snap){snap();e.target.dataset.snap=1;}rotBy(it,+e.target.value-angOf(it));const g=itemG.children[SEL];if(g){const [fw,fd]=dims(it);g.position.set(it.x+fw/2,0,it.y+fd/2);g.rotation.y=-((it.r||0)*90+(it.a||0))*Math.PI/180;}drawSel();});
+$('panel').addEventListener('input',e=>{if(e.target.id!=='ang'||SEL<0)return;const it=L.items[SEL];if(!e.target.dataset.snap){snap();e.target.dataset.snap=1;}let v=+e.target.value;const m=Math.round(v/45)*45;if(Math.abs(v-m)<=5)v=m%360;rotBy(it,v-angOf(it));if(e.target.nextElementSibling)e.target.nextElementSibling.textContent=angOf(it)+'°';placeG(SEL);drawSel();});
+// ao soltar o giro livre num ângulo reto, a borda volta para a grade
+$('panel').addEventListener('change',e=>{if(e.target.id!=='ang'||SEL<0)return;const it=L.items[SEL];if(angOf(it)%90===0&&STEP)setCtr(it,snapPos(it,ctr(it)));setCtr(it,unstick(it,ctr(it)));placeG(SEL);drawSel();save();});
 $('panel').addEventListener('change',e=>{if(e.target.id!=='ang'||SEL<0)return;save();buildItems();panel();});
 // teclado no computador: os mesmos comandos do modo construir dos jogos de casa
 addEventListener('keydown',e=>{if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)&&e.target.type!=='range')return;const k=e.key,lk=k.toLowerCase(),ctrl=e.ctrlKey||e.metaKey;
@@ -565,32 +621,36 @@ function wPrev(b){wallPrev.geometry.setFromPoints([new THREE.Vector3(WSTART[0],.
 function wEnd(){WSTART=null;wDot.visible=false;wallPrev.visible=false;}
 const free=(x,y,w,d,ign)=>x>=0&&y>=0&&x+w<=L.W&&y+d<=L.H;
 cv.addEventListener('pointerdown',e=>{pts++;if(pts>1){drag=null;ctl.enabled=true;return;}
- if(MODE==='mexer'){const i=hitItem(e);if(i>=0&&i===SEL&&TOOL==='mao'){const p=groundPt(e),it=L.items[SEL];drag={k:'move',ox:p.x-it.x,oy:p.z-it.y,moved:false};snap();ctl.enabled=false;}
-  else drag={k:'tap',x:e.clientX,y:e.clientY,i};}
+ if((MODE==='mexer'&&TOOL==='mao')||(MODE==='comprar'&&(PICK!=null||COPY))){const i=hitItem(e),p=groundPt(e);const sg=SEL>=0?itemG.children[SEL]:null;if(SEL>=0&&L.items[SEL]&&p&&(i===SEL||(sg&&ray.intersectObject(sg,true).length)||inFoot(L.items[SEL],p))){const it=L.items[SEL],c=ctr(it);drag={k:'move',foot:inFoot(L.items[SEL],p),ox:p.x-c[0],oy:p.z-c[1],x:e.clientX,y:e.clientY,moved:false,ok:hits(it,c)?null:c,c0:c,gv:grid.visible,i};snap();ctl.enabled=false;return;}}
+ if(MODE==='mexer'){const i=hitItem(e);drag={k:'tap',x:e.clientX,y:e.clientY,i};}
  else if(MODE==='comprar'||MODE==='paredes')drag={k:'tap',x:e.clientX,y:e.clientY};
  else if(MODE==='piso'){snap();drag={k:'paint'};ctl.enabled=false;paint(e);}
 },{capture:true});
+// o dedo está na área do item no chão (com 30 cm de folga)?
+function inFoot(it,p){const o=obbOf(it),dx=p.x-o.c[0],dy=p.z-o.c[1];return Math.abs(dx*o.u[0]+dy*o.u[1])<=o.hx+.3&&Math.abs(-dx*o.u[1]+dy*o.u[0])<=o.hy+.3;}
 function paint(e){const p=groundPt(e);if(!p)return;const x=Math.floor(p.x),y=Math.floor(p.z);if(x<0||y<0||x>=L.W||y>=L.H)return;if(L.floor[y*L.W+x]===FMAT)return;L.floor[y*L.W+x]=FMAT;buildFloor();}
 cv.addEventListener('pointermove',e=>{if(MODE==='paredes'&&WSTART&&!drag&&e.pointerType==='mouse'){const p=groundPt(e);if(p)wPrev([Math.round(p.x),Math.round(p.z)]);}if(!drag)return;
- if(drag.k==='move'){const p=groundPt(e);if(!p)return;const it=L.items[SEL],[fw,fd]=dims(it);const sn=v=>e.altKey?Math.round(v*100)/100:SN(v);const nx=r3(sn(p.x-drag.ox)),ny=r3(sn(p.z-drag.oy));
-  if((nx!==it.x||ny!==it.y)&&free(nx,ny,fw,fd)){it.x=nx;it.y=ny;delete it.g;delete it.cells;delete it.sl;drag.moved=true;const g=itemG.children[SEL];g.position.set(nx+fw/2,0,ny+fd/2);drawSel();}}
+ if(drag.k==='move'){if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;const p=groundPt(e);if(!p)return;const it=L.items[SEL];if(!drag.moved){drag.moved=true;if(STEP)grid.visible=true;}
+  const o=ctr(it),c=wallStop(it,o,snapPos(it,[p.x-drag.ox,p.z-drag.oy],e.altKey,drag.c0));if(c[0]!==o[0]||c[1]!==o[1]){setCtr(it,c);delete it.g;delete it.cells;delete it.sl;placeG(SEL);}if(drag.ok&&!hits(it,c))drag.ok=c;drawSel();}
  else if(drag.k==='wall'){const p=groundPt(e);if(!p)return;drag.b=[Math.round(p.x),Math.round(p.z)];wallPrev.geometry.setFromPoints([new THREE.Vector3(drag.a[0],.05,drag.a[1]),new THREE.Vector3(drag.b[0],.05,drag.b[1])]);wallPrev.visible=true;}
  else if(drag.k==='paint')paint(e);});
 function up(e){pts=Math.max(0,pts-1);const d=drag;drag=null;ctl.enabled=true;if(!WSTART)wallPrev.visible=false;if(!d)return;
- if(d.k==='move'){if(d.moved)save();else undo.pop();}
+ // toque sem arrastar: no próprio item não faz nada; fora dele vale como toque comum (escolher outro item, tirar a seleção ou colocar da loja)
+ if(d.k==='move'&&!d.moved){grid.visible=d.gv;undo.pop();if(d.i===SEL||d.foot)return;d.k='tap';}
+ if(d.k==='move'){grid.visible=d.gv;const it=L.items[SEL];if(it){const c=ctr(it);if(d.ok&&hits(it,c)){setCtr(it,d.ok);placeG(SEL);toast('Aí não cabe: bate na parede ou em outro item. Voltou para o último lugar livre.');}drawSel();save();}}
  else if(d.k==='wall'){if(Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1])>=1){snap();L.walls.push([d.a[0],d.a[1],d.b[0],d.b[1],WTYPE]);save();buildWalls();}}
  else if(d.k==='paint')save();
  else if(d.k==='tap'&&Math.hypot(e.clientX-d.x,e.clientY-d.y)<8){
   if(MODE==='mexer'&&TOOL==='marreta'){if(d.i>=0){snap();L.items.splice(d.i,1);SEL=-1;save();buildItems();toast('Apagado. Ctrl+Z ou Desfazer volta.');}}
   else if(MODE==='mexer'&&TOOL==='conta'){if(d.i>=0){COPY=clone(L.items[d.i]);MODE='comprar';PICK=null;grid.visible=true;toast('Toque no chão para colocar a cópia.');panel();}}
   else if(MODE==='mexer'){SEL=d.i;drawSel();panel();}
-  else if(MODE==='comprar'&&COPY){const p=groundPt(e);if(!p)return;const n=clone(COPY);n.id='n'+Date.now();delete n.gid;delete n.g;delete n.cells;delete n.sl;delete n.spt;delete n.cs;delete n.ed;setCtr(n,[SN(p.x),SN(p.z)]);snap();L.items.push(n);save();itemG.add(buildItem(n,L.items.length-1));toast('Cópia colocada.');}
+  else if(MODE==='comprar'&&COPY){const p=groundPt(e);if(!p)return;const n=clone(COPY);n.id='n'+Date.now();delete n.gid;delete n.g;delete n.cells;delete n.sl;delete n.spt;delete n.cs;delete n.ed;setCtr(n,snapPos(n,[p.x,p.z]));if(hits(n,ctr(n))){toast('Aí não cabe: bate na parede ou em outro item.');return;}snap();L.items.push(n);save();itemG.add(buildItem(n,L.items.length-1));SEL=L.items.length-1;drawSel();toast('Cópia colocada. Arraste para ajustar.');}
   else if(MODE==='paredes'&&ERASE){const w=hitWall(e);if(w>=0){snap();L.walls.splice(w,1);save();buildWalls();}}
   else if(MODE==='paredes'){const p=groundPt(e);if(!p)return;const b=[clampI(Math.round(p.x),0,L.W),clampI(Math.round(p.z),0,L.H)];
    if(!WSTART){WSTART=b;wMark(b);panel();}else if(b[0]!==WSTART[0]||b[1]!==WSTART[1]){snap();L.walls.push([WSTART[0],WSTART[1],b[0],b[1],WTYPE]);save();buildWalls();WSTART=b;wMark(b);wallPrev.visible=false;}else wEnd();}
-  else if(MODE==='comprar'&&PICK!=null){const p=groundPt(e);if(!p)return;const [,k,n,w,dd,hh,ex]=CATALOG[PICK];const x=r3(SN(p.x-w/2)),y=r3(SN(p.z-dd/2));
-   if(!free(x,y,w,dd)){toast('Fora do terreno. Aumente o terreno na aba Terreno.');return;}snap();const it={k,n,x,y,w,h:dd,hm:hh,r:0,id:'n'+Date.now(),...clone(ex)};if((k==='shelf'||k==='gfridge')&&!it.ctr)it.sh=PSH;
-   L.items.push(it);save();itemG.add(buildItem(it,L.items.length-1));toast(n+' colocado.');}}}
+  else if(MODE==='comprar'&&PICK!=null){const p=groundPt(e);if(!p)return;const [,k,n,w,dd,hh,ex]=CATALOG[PICK];if(w>L.W||dd>L.H){toast('Fora do terreno. Aumente o terreno na aba Terreno.');return;}const it={k,n,x:0,y:0,w,h:dd,hm:hh,r:0,id:'n'+Date.now(),...clone(ex)};setCtr(it,snapPos(it,[p.x,p.z]));
+   if(hits(it,ctr(it))){toast('Aí não cabe: bate na parede ou em outro item.');return;}snap();if((k==='shelf'||k==='gfridge')&&!it.ctr)it.sh=PSH;
+   L.items.push(it);save();itemG.add(buildItem(it,L.items.length-1));SEL=L.items.length-1;drawSel();toast(n+' colocado. Arraste para ajustar.');}}}
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 
 // ---------- começar
