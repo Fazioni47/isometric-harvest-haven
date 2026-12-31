@@ -26,6 +26,7 @@ import { describeItem, itemFxOn, produceOf } from "@/game/fx";
 import { hasRoomFor, shopRoomText } from "@/game/houses";
 import { CoinIcon } from "./icons";
 import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
+import { ShopTabIcon } from "./ShopTabIcon";
 import { platform } from "@/game/platform";
 
 export type ShopTab =
@@ -74,8 +75,8 @@ const TABS: [ShopTab, string][] = [
   ["decoracoes", "Decorações"],
   ["veiculos", "Veículos"],
   ["expansoes", "Expansão"],
-  ["ajudas", "🛡️ Ajudas"],
-  ["especiais", "✨ Especiais"],
+  ["ajudas", "Ajudas"],
+  ["especiais", "Especiais"],
 ];
 
 /** Máquinas da loja ficam na aba Veículos, e não em Construções. */
@@ -364,7 +365,7 @@ function Plaque({
       role="tab"
       aria-selected={on}
       onClick={onClick}
-      className={`shrink-0 rounded-xl border-2 font-display font-black shadow-[0_2px_0_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 ${small ? "px-3 py-0.5 text-[13px] sm:text-sm" : "px-2.5 py-1 text-[13px] sm:px-3 sm:text-base"} ${
+      className={`inline-flex shrink-0 items-center gap-[3px] rounded-xl border-2 align-top font-display font-black shadow-[0_2px_0_rgba(0,0,0,0.45)] transition-transform hover:-translate-y-0.5 sm:gap-1 ${small ? "px-3 py-0.5 text-[13px] sm:text-sm" : "px-[7px] py-1 text-[13px] sm:px-3 sm:text-base"} ${
         on
           ? "border-[#8a5a00] bg-gradient-to-b from-[#ffe58a] to-[#f5b92e] text-[#3b2610]"
           : "border-[#3a2412] bg-gradient-to-b from-[#a8743e] to-[#6e4521] text-[#fdf3d8] [text-shadow:0_1px_0_#000]"
@@ -558,17 +559,22 @@ export function ShopDialog({
             : "Sementes, árvores, animais, construções, decorações, veículos, expansões, ajudas e itens especiais."}
         </DialogDescription>
 
-        <div className="flex items-start gap-2">
-          <div role="tablist" className="flex min-w-0 flex-1 flex-wrap gap-1.5 pb-1">
-            {TABS.filter(([value]) => value !== "especiais" || platform().paidExtras).map(
-              ([value, label]) => (
-                <Plaque key={value} on={tab === value} onClick={() => onTabChange(value)}>
-                  {label}
-                </Plaque>
-              ),
-            )}
+        {/* O X flutua à direita só na altura da 1ª linha: as outras abas usam a largura toda. */}
+        <div
+          role="tablist"
+          className="flow-root pb-0.5 [&>[role=tab]]:mr-1 [&>[role=tab]]:mb-1.5"
+        >
+          <div className="float-right ml-2 h-8">
+            <GameClose label="Fechar a loja" className="-mt-1.5" />
           </div>
-          <GameClose label="Fechar a loja" />
+          {TABS.filter(([value]) => value !== "especiais" || platform().paidExtras).map(
+            ([value, label]) => (
+              <Plaque key={value} on={tab === value} onClick={() => onTabChange(value)}>
+                <ShopTabIcon tab={value} />
+                {label}
+              </Plaque>
+            ),
+          )}
         </div>
         {groups.length > 0 && (
           <div role="tablist" className="mt-1 flex flex-wrap gap-1.5 pb-1">

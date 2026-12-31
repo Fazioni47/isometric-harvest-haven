@@ -71,13 +71,13 @@ describe("loja nova", () => {
 
   it("itens especiais: sem login pede para entrar, sem chave mostra em breve", () => {
     const { unmount } = render(<Harness />);
-    fireEvent.click(screen.getByRole("tab", { name: "✨ Especiais" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Especiais" }));
     expect(screen.getByText("Fazenda de Inverno")).toBeTruthy();
     expect(screen.getAllByText("R$ 9,90").length).toBe(3);
     expect(screen.getAllByText("Entre na conta para comprar").length).toBeGreaterThan(0);
     unmount();
     render(<Harness specials={{ ...noSpecials, signedIn: true }} />);
-    fireEvent.click(screen.getByRole("tab", { name: "✨ Especiais" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Especiais" }));
     expect(screen.getAllByText("Pagamento em breve").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: /Comprar com Pix/ })).toBeNull();
   });
@@ -97,7 +97,7 @@ describe("loja nova", () => {
         }}
       />,
     );
-    fireEvent.click(screen.getByRole("tab", { name: "✨ Especiais" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Especiais" }));
     fireEvent.click(screen.getByRole("tab", { name: "Temas" }));
     fireEvent.click(screen.getByRole("button", { name: "Usar Fazenda de Inverno" }));
     expect(onToggle).toHaveBeenCalledWith("tema_inverno");
