@@ -563,6 +563,16 @@ html.sitio-font [data-sonner-toast] {
 }
 
 /*
+ * No celular, campo de texto com letra menor que 16 px faz o iPhone dar zoom na página ao tocar
+ * nele, e o zoom fica depois de fechar o teclado: o HUD inteiro passava da tela (31/12/2026).
+ */
+@media (pointer: coarse) {
+  :root :is(input, textarea, select) {
+    font-size: 16px;
+  }
+}
+
+/*
  * Capa do Sítio Pé de Vento (SitioCover): céu, celeiro com portas que abrem, cerca com os bichos
  * e o login. Ao entrar, as portas abrem (.75 s), o palco cresce para dentro da porta e a luz do
  * celeiro (.capa-brilho) toma a tela; a fazenda começa com a mesma luz se apagando (.capa-chegada).
