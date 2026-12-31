@@ -106,7 +106,7 @@ const FishingSign = memo(function FishingSign({
     <button
       type="button"
       onClick={onOpen}
-      className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full border-2 border-wood-dark bg-card px-3 py-1 font-display text-sm font-extrabold text-foreground shadow-md"
+      className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full border-4 border-wood-dark bg-card px-5 py-2 font-display text-[30px] font-extrabold leading-none text-foreground shadow-lg"
       style={{ left: s.x, top: s.y - s.ry * 0.8 }}
     >
       🎣 Pescar

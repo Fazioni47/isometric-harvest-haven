@@ -251,8 +251,8 @@ export function PescariaDialog({ state, now, onClose, onCast, onLand }: Props) {
           <>
             <Album book={book} />
             <p className="text-center text-xs font-bold text-muted-foreground">
-              De dia saem lambari, tilápia e tucunaré; das 18h às 6h, bagre, traíra e pintado. Cada
-              peixe novo no álbum dá +{FISH_FIRST_XP} XP.
+              Os peixes do dia saem das 6h às 18h, e os da noite, das 18h às 6h. Cada peixe novo no
+              álbum dá +{FISH_FIRST_XP} XP.
             </p>
           </>
         ) : (
