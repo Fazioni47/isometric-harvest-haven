@@ -1,5 +1,6 @@
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { TILE_W } from "@/game/iso";
+import { useBaked } from "@/game/artBake";
 import { PlaceholderArt } from "./PlaceholderArt";
 
 interface SpriteProps {
@@ -14,21 +15,8 @@ interface SpriteProps {
   sunken?: boolean;
   /** Filtro de cor dos itens especiais (ex.: celeiro azul, vaca dourada). */
   tint?: string | undefined;
-  /** Luz do jogo: escurece aos poucos para baixo e para a direita (ver LIGHT no IsoMap). */
+  /** Luz do jogo: escurece aos poucos para baixo e para a direita (ver LIGHT em worldLook). */
   lit?: boolean;
-}
-
-/** Degradê da luz do alto à esquerda, aplicado só onde a arte tem pintura (máscara). */
-function lightOverlay(url: string, flip: boolean) {
-  // No desenho espelhado o degradê também espelha: 225° vira 135° na tela.
-  const angle = flip ? 225 : 135;
-  return {
-    background: `linear-gradient(${angle}deg, rgba(255,244,214,0.14) 0%, rgba(255,244,214,0) 32%, rgba(24,20,50,0) 42%, rgba(24,20,50,0.24) 100%)`,
-    WebkitMaskImage: `url(${url})`,
-    maskImage: `url(${url})`,
-    WebkitMaskSize: "100% 100%",
-    maskSize: "100% 100%",
-  } as const;
 }
 
 const EMOJI_BASE = 42;
@@ -58,27 +46,18 @@ export function Sprite({
   const asset = ASSETS[assetKey];
   const transform = `translateY(${asset.offsetY}px) scaleX(${flip ? -1 : 1})`;
   const width = TILE_W * tiles * asset.scale;
-
-  // A máscara precisa de imagem do próprio site (as artes antigas vêm de outro endereço).
-  if (asset.imageUrl && lit && asset.imageUrl.startsWith("/sitio-arte/")) {
-    return (
-      <div className="relative" style={{ width, transform, ...color }}>
-        <img
-          src={asset.imageUrl}
-          alt=""
-          draggable={false}
-          className="block max-w-none select-none"
-          style={{ width, height: "auto" }}
-        />
-        <div className="absolute inset-0" style={lightOverlay(asset.imageUrl, flip)} />
-      </div>
-    );
-  }
+  // A luz vem pintada na própria imagem (artBake); só para artes do próprio site, que o canvas
+  // consegue ler. Até ficar pronta, aparece a arte sem a luz.
+  const baked = useBaked(
+    lit && asset.imageUrl?.startsWith("/sitio-arte/")
+      ? { kind: "luz", url: asset.imageUrl, flip }
+      : null,
+  );
 
   if (asset.imageUrl) {
     return (
       <img
-        src={asset.imageUrl}
+        src={baked?.url ?? asset.imageUrl}
         alt=""
         draggable={false}
         className="block max-w-none select-none"

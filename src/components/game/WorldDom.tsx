@@ -36,6 +36,7 @@ import { readyFruit } from "./crossArt";
 import { FloorLayer } from "./FloorLayer";
 import { Sprite } from "./Sprite";
 import { WalkerDom } from "./WalkerDom";
+import { useBaked } from "@/game/artBake";
 
 /** Mata em volta e o cenário pintado do Guilherme por baixo do terreno. */
 const Ground = memo(function Ground({
@@ -231,7 +232,14 @@ const PlotGround = memo(function PlotGround({
   );
 });
 
-/** Sombra projetada no estilo DOM: a mesma imagem, preta, achatada e inclinada para a direita. */
+/** Desfoque da sombra projetada, em pontos da tela. */
+const SHADOW_BLUR = 1.5;
+
+/**
+ * Sombra projetada no estilo DOM: a mesma imagem, preta, achatada e inclinada para a direita.
+ * A silhueta desfocada vem pintada pronta (artBake); a imagem sobra `pad` pontos em cada lado
+ * para caber o desfoque, e o ponto de giro continua no pé da arte.
+ */
 function CastShadow({
   assetKey,
   tiles,
@@ -242,30 +250,82 @@ function CastShadow({
   flip: boolean;
 }) {
   const a = ASSETS[assetKey];
-  if (!a?.imageUrl) return null;
+  const width = TILE_W * tiles * (a?.scale ?? 1);
   const lift = footLift(assetKey, tiles);
+  const baked = useBaked(
+    a?.imageUrl
+      ? {
+          kind: "sombra",
+          url: a.imageUrl,
+          width,
+          alpha: LIGHT.shadowAlpha,
+          blur: SHADOW_BLUR,
+          lift,
+        }
+      : null,
+  );
+  if (!a?.imageUrl) return null;
   const deg = (Math.atan(LIGHT.skew) * 180) / Math.PI;
   return (
-    <img
-      src={a.imageUrl}
-      alt=""
-      draggable={false}
-      data-sombra=""
-      className="absolute bottom-0 left-0 block max-w-none select-none"
-      style={{
-        width: TILE_W * tiles * a.scale,
-        height: "auto",
-        clipPath: lift ? `inset(0 0 ${lift}px 0)` : undefined,
-        transformOrigin: `50% calc(100% - ${lift}px)`,
-        transform: `translate(-50%, ${a.offsetY}px) skewX(-${deg.toFixed(1)}deg) scaleY(${LIGHT.flat}) scaleX(${flip ? -1 : 1})`,
-        filter: `brightness(0) opacity(${LIGHT.shadowAlpha}) blur(1.5px)`,
-      }}
-    />
+    <div data-sombra={assetKey} className="absolute bottom-0 left-0">
+      {baked && (
+        <img
+          src={baked.url}
+          alt=""
+          draggable={false}
+          className="absolute left-0 block max-w-none select-none"
+          style={{
+            bottom: -baked.pad,
+            width: width + 2 * baked.pad,
+            height: "auto",
+            transformOrigin: `50% calc(100% - ${lift + baked.pad}px)`,
+            transform: `translate(-50%, ${a.offsetY}px) skewX(-${deg.toFixed(1)}deg) scaleY(${LIGHT.flat}) scaleX(${flip ? -1 : 1})`,
+          }}
+        />
+      )}
+    </div>
   );
 }
 
 /** Sombra de contato: tudo que fica em pé parece apoiado na grama. */
-const CONTACT_SHADOW = { filter: "drop-shadow(4px 5px 3px rgba(0,0,0,0.3))" };
+const CONTACT = { dx: 4, dy: 5, blur: 1.5, color: "rgba(0,0,0,0.3)" } as const;
+const CONTACT_SHADOW = {
+  filter: `drop-shadow(${CONTACT.dx}px ${CONTACT.dy}px ${CONTACT.blur * 2}px ${CONTACT.color})`,
+};
+
+/**
+ * Pedaço da cerca com a sombra de contato já pintada na imagem (artBake), em vez de um
+ * drop-shadow em cada pedaço; até ficar pronta, aparece a cerca sem a sombra.
+ */
+function FencePiece({
+  assetKey,
+  tiles,
+  flip,
+}: {
+  assetKey: AssetKey;
+  tiles: number;
+  flip: boolean;
+}) {
+  const a = ASSETS[assetKey];
+  const width = TILE_W * tiles * a.scale;
+  const baked = useBaked(
+    a.imageUrl ? { kind: "contato", url: a.imageUrl, width, flip, ...CONTACT } : null,
+  );
+  if (!baked) return <Sprite assetKey={assetKey} tiles={tiles} flip={flip} />;
+  return (
+    <img
+      src={baked.url}
+      alt=""
+      draggable={false}
+      className="block max-w-none select-none"
+      style={{
+        width: width + 2 * baked.pad,
+        height: "auto",
+        transform: `translateY(${a.offsetY + baked.pad}px)`,
+      }}
+    />
+  );
+}
 
 /** Mourão de canto, no mesmo tom de madeira da cerca. */
 function CornerPost() {
@@ -334,8 +394,8 @@ const Fence = memo(function Fence({ size }: { size: number }) {
             className="pointer-events-none absolute"
             style={{ left: b.x, top: b.y, zIndex: f.z }}
           >
-            <div className="absolute bottom-0 left-0 -translate-x-1/2" style={CONTACT_SHADOW}>
-              <Sprite assetKey={f.asset} tiles={w} flip={!!f.flip} />
+            <div className="absolute bottom-0 left-0 -translate-x-1/2">
+              <FencePiece assetKey={f.asset} tiles={w} flip={!!f.flip} />
             </div>
           </div>
         );

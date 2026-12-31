@@ -27,7 +27,10 @@ describe("mapa no Phaser (versão de teste)", () => {
   it("o Phaser desenha o mundo e o DOM não desenha a fazenda de novo", async () => {
     vi.stubGlobal("ResizeObserver", RO);
     Object.defineProperty(HTMLElement.prototype, "clientWidth", { configurable: true, value: 390 });
-    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, value: 844 });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", {
+      configurable: true,
+      value: 844,
+    });
     const state = newGame(1_000);
     const props = {
       state,
@@ -53,10 +56,8 @@ describe("mapa no Phaser (versão de teste)", () => {
 
     const dom = render(<IsoMap {...props} />);
     expect(dom.queryByTestId("phaser-world")).toBeNull();
-    expect(
-      dom.container.querySelectorAll("img[src*='/galinha.webp']:not([data-sombra])").length,
-    ).toBe(1);
-    // A galinha também projeta a sua sombra no chão.
-    expect(dom.container.querySelectorAll("img[data-sombra][src*='galinha']").length).toBe(1);
+    expect(dom.container.querySelectorAll("img[src*='/galinha.webp']").length).toBe(1);
+    // A galinha também projeta a sua sombra no chão (a imagem da sombra é pintada num canvas).
+    expect(dom.container.querySelectorAll("[data-sombra='galinha']").length).toBe(1);
   });
 });

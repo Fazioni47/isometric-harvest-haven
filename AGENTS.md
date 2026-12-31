@@ -61,6 +61,8 @@ use the editor.
 
 - Map split (2026-12-31, Guilherme asked for a cleanup with "qualidade, não quantidade"): `IsoMap` keeps only the camera (pan, pinch, zoom, glide), taps and the overlays (hover, tap glow, placement preview, balloons, zoom buttons). The classic world is drawn by `WorldDom` (`src/components/game/WorldDom.tsx`), a memo component with one small memo piece per object, shadow, plot and mark, so dragging or zooming never re-renders the farm and the half-second clock only redraws pieces whose look changed. The pure rules shared by `WorldDom` and `PhaserWorld` (scenery rects, `assetFor`, `depthOf`, `fenceOf`, `LIGHT`, `footLift`, `alive`, `isReady`, pads, soil, plot joins) live in `src/game/worldLook.ts`. The walker moves with `transform`, not `left`/`top`, so it does not re-layout the page every frame.
 
+- Baked art (2026-12-31): the light gradient over standing art, the cast shadow and the fence's contact shadow used to be a mask, a blur filter and a drop-shadow on every copy, and WebKit keeps an extra image buffer for each. `src/game/artBake.ts` paints each look once on a canvas (light with `source-atop`, the blurred silhouette with the canvas shadow because Safari has no canvas `filter`, shadows at `SHADOW_RES` pixels per point) into a blob image shared by every copy; `useBaked(recipe)` returns it, and until it is ready the plain art shows. Keep per-copy masks, filters and clip paths out of the world.
+
 ## Sitemap architecture
 - Derive sitemap paths from router decisions with `src/lib/sitemap.ts`; every route must set `staticData.sitemap`. Why: public pages stay discoverable without manual URL inventories or exposing game saves.
 
