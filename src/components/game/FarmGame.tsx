@@ -183,6 +183,9 @@ const isMachine = (t: Tool): t is MachineId => t in MACHINES;
 /** "amigo:<id>" é a fazenda de um amigo de verdade (conta com amizade dos dois lados). */
 type VisitId = "ze" | "fazioni" | `amigo:${string}`;
 
+/** Código do link de convite, guardado na aba enquanto a janela dos amigos não fecha. */
+const CONVITE = "sitio-convite";
+
 /**
  * Vizinhos da barra de amigos: o Fazioni (fazenda modelo, só para olhar) e o Zé abrem a fazenda;
  * os outros ainda não recebem visitas.
@@ -252,13 +255,15 @@ export function FarmGame({
   const [friendsOpen, setFriendsOpen] = useState(false);
   const [chatId, setChatId] = useState<string | null>(null);
   const [convite, setConvite] = useState<string | null>(null);
-  // Link de convite (/sitio?amigo=CODIGO): abre a janela dos amigos com o código no campo.
+  // Link de convite (/sitio?amigo=CODIGO): abre a janela dos amigos com o código no campo. O
+  // código fica guardado na aba até a janela fechar, para sobreviver ao login (que recarrega).
   useEffect(() => {
     const url = new URL(window.location.href);
-    const c = limpaCodigo(url.searchParams.get("amigo") ?? "");
+    const c = limpaCodigo(url.searchParams.get("amigo") ?? sessionStorage.getItem(CONVITE) ?? "");
     if (!c) return;
     url.searchParams.delete("amigo");
     window.history.replaceState(window.history.state, "", url);
+    sessionStorage.setItem(CONVITE, c);
     setConvite(c);
     setFriendsOpen(true);
   }, []);
@@ -1665,7 +1670,10 @@ export function FarmGame({
         open={friendsOpen}
         onOpenChange={(o) => {
           setFriendsOpen(o);
-          if (!o) setChatId(null);
+          if (o) return;
+          setChatId(null);
+          setConvite(null);
+          sessionStorage.removeItem(CONVITE);
         }}
         logado={logado}
         amigos={amigos}
@@ -1674,6 +1682,7 @@ export function FarmGame({
         onChat={setChatId}
         onVisit={(a) => {
           setFriendsOpen(false);
+          sessionStorage.removeItem(CONVITE);
           visit(`amigo:${a.id}`);
         }}
       />
