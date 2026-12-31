@@ -228,8 +228,9 @@ export const HOW_TO_PLAY: HowToTopic[] = [
     icon: "🎣",
     face: "joinha",
     lines: [
-      "Com uma Lagoa no sítio (loja, Decorações), toque nela para pescar enquanto as plantas crescem.",
-      "Espere a boia afundar e toque na hora. Depois pare o ponteiro no meio da barra: amarelo dá Lambari, verde Tilápia e o dourado do meio, Tucunaré.",
+      "Toque no laguinho com a placa Pescar, lá no fundo do sítio, para pescar enquanto as plantas crescem.",
+      "Espere a boia afundar e toque na hora. Depois pare o ponteiro no meio da barra: amarelo dá um peixe pequeno, verde um médio e o dourado do meio, o maior.",
+      "De dia saem lambari, tilápia e tucunaré; à noite, bagre, traíra e pintado. Complete o álbum com os seis!",
       "Cada lançada gasta 5 de combustível, que enche sozinho.",
     ],
   },

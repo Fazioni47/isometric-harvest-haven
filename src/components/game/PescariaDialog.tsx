@@ -6,24 +6,34 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FISHES, FISH_FUEL, FUEL_EVERY_MS, fishForStop, type FishId } from "@/game/data";
-import { fuelNow, type GameState } from "@/game/logic";
+import {
+  FISHES,
+  FISH_FIRST_XP,
+  FISH_FUEL,
+  FISH_ORDER,
+  FUEL_EVERY_MS,
+  fishForStop,
+  isFishNight,
+  type FishId,
+} from "@/game/data";
+import { fuelNow, type GameState, type Result } from "@/game/logic";
 import { sfx } from "@/game/audio";
 import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
 import { CoinIcon, XpIcon } from "./icons";
 
 /**
- * Pescaria na Lagoa (31/12/2026, pedido do Guilherme: algo para fazer enquanto as plantas
- * crescem, leve e sem aposta). Tudo é tempo e mão: esperar a boia afundar, tocar na hora e
- * parar o ponteiro no meio da barra. Só existe montada com a janela aberta; a boia e o
- * ponteiro andam por animação CSS de transform, sem laço de JavaScript por quadro.
+ * Pescaria no laguinho do fundo (31/12/2026, pedido do Guilherme: algo para fazer enquanto as
+ * plantas crescem, leve e sem aposta). Tudo é tempo e mão: esperar a boia afundar, tocar na hora
+ * e parar o ponteiro no meio da barra. Só existe montada com a janela aberta; a boia e o
+ * ponteiro andam por animação CSS de transform, sem laço de JavaScript por quadro. A cena e os
+ * peixes são artes do ElevenLabs (com o sim dele para os créditos), em public/sitio-arte/pescaria.
  */
 type Phase =
   | { s: "pronto" }
   | { s: "boiando" }
   | { s: "fisgou" }
   | { s: "puxando"; ms: number }
-  | { s: "fim"; fish: FishId | null; text: string; stop?: number };
+  | { s: "fim"; fish: FishId | null; text: string; stop?: number; first?: boolean };
 
 interface Props {
   state: GameState;
@@ -31,71 +41,42 @@ interface Props {
   onClose: () => void;
   /** Gasta o combustível da lançada; false se não deu. */
   onCast: () => boolean;
-  onLand: (fish: FishId) => void;
+  onLand: (fish: FishId) => Result;
 }
 
 /** Tempo para tocar depois que a boia afunda. */
 const BITE_WINDOW_MS = 900;
+const ART = "/sitio-arte/pescaria";
+const fishUrl = (id: FishId) => `${ART}/${id}.webp`;
 
 const BAR_ZONES =
   "linear-gradient(90deg,#d9534f 0 15%,#f2c94c 15% 35%,#6fcf57 35% 45%,#ffb300 45% 55%,#6fcf57 55% 65%,#f2c94c 65% 85%,#d9534f 85% 100%)";
+const TIER_COLOR = ["#f2c94c", "#6fcf57", "#ffb300"] as const;
+const TIER_ZONE = ["amarelo", "verde", "dourado"] as const;
 
-const FISH_LOOK: Record<FishId, { body: string; belly: string; fin: string; size: number }> = {
-  lambari: { body: "#b9c6d2", belly: "#eef3f7", fin: "#e8c547", size: 0.7 },
-  tilapia: { body: "#7f8f9e", belly: "#e9c6c0", fin: "#5f6e7c", size: 0.85 },
-  tucunare: { body: "#cdb52f", belly: "#f3e7a1", fin: "#d9692b", size: 1 },
-};
-
-function FishArt({ id }: { id: FishId }) {
-  const l = FISH_LOOK[id];
-  return (
-    <svg viewBox="0 0 120 60" className="h-16 w-32" aria-hidden>
-      <g transform={`translate(60 30) scale(${l.size}) translate(-60 -30)`}>
-        <path d="M92 30 L116 12 L110 30 L116 48 Z" fill={l.fin} stroke="#3b2a1a" strokeWidth="2" />
-        <ellipse cx="55" cy="30" rx="40" ry="20" fill={l.body} stroke="#3b2a1a" strokeWidth="2.5" />
-        <path d="M22 36 Q55 52 90 34 Q55 44 22 36 Z" fill={l.belly} />
-        <path d="M45 11 Q58 2 70 12" fill={l.fin} stroke="#3b2a1a" strokeWidth="2" />
-        {id === "tucunare" &&
-          [44, 58, 72].map((x) => (
-            <rect key={x} x={x} y="13" width="5" height="22" rx="2.5" fill="#2f3b1f" opacity="0.75" />
-          ))}
-        {id === "tucunare" && <circle cx="96" cy="30" r="4" fill="#e85d2a" />}
-        {id === "tilapia" &&
-          [42, 54, 66].map((x) => (
-            <path key={x} d={`M${x} 14 L${x - 4} 40`} stroke="#5f6e7c" strokeWidth="3" />
-          ))}
-        <circle cx="28" cy="25" r="5" fill="#fff" stroke="#3b2a1a" strokeWidth="1.5" />
-        <circle cx="27" cy="25" r="2.4" fill={id === "tucunare" ? "#b3261e" : "#1d1d1d"} />
-      </g>
-    </svg>
-  );
-}
-
-/** A lagoa com a boia: tudo SVG simples, sem filtro nem máscara. */
+/** A cena do laguinho com a boia por cima, onde a linha da vara pintada cai na água. */
 function Pond({ phase }: { phase: Phase["s"] }) {
   const out = phase === "boiando" || phase === "fisgou" || phase === "puxando";
   return (
-    <svg viewBox="0 0 300 150" className="block h-auto w-full" aria-hidden>
-      <ellipse cx="150" cy="80" rx="146" ry="66" fill="#7a5a32" />
-      <ellipse cx="150" cy="76" rx="138" ry="60" fill="#3e9ad0" />
-      <ellipse cx="150" cy="70" rx="118" ry="46" fill="#5bb4e3" />
-      <path d="M70 60 Q90 55 110 60 M190 98 Q210 93 230 98 M120 112 Q135 108 150 112" stroke="#a9dcf5" strokeWidth="3" fill="none" strokeLinecap="round" />
-      <ellipse cx="60" cy="96" rx="16" ry="7" fill="#4f9a3a" />
-      <path d="M60 96 L74 92" stroke="#3b7a2b" strokeWidth="2" />
-      <ellipse cx="238" cy="58" rx="13" ry="6" fill="#4f9a3a" />
-      <circle cx="244" cy="55" r="3" fill="#f6a5c0" />
-      {[18, 26, 34, 270, 278].map((x, i) => (
-        <g key={x}>
-          <path d={`M${x} 120 Q${x + 2} 85 ${x - 2} ${70 - i * 3}`} stroke="#4c7a2a" strokeWidth="3" fill="none" />
-          <rect x={x - 4} y={64 - i * 3} width="6" height="16" rx="3" fill="#7b4a22" />
-        </g>
-      ))}
+    <div className="relative">
+      <img
+        src={`${ART}/cena.webp`}
+        alt=""
+        draggable={false}
+        width={450}
+        height={280}
+        className="block h-auto w-full select-none rounded-xl"
+      />
       {out && (
-        <g transform="translate(150 78)">
-          <path d="M0 0 L60 -80" stroke="#f5f0e6" strokeWidth="1" opacity="0.8" />
+        <svg
+          viewBox="-20 -20 40 40"
+          className="absolute h-[14%] w-auto -translate-x-1/2 -translate-y-1/2"
+          style={{ left: "49.3%", top: "47%" }}
+          aria-hidden
+        >
           {phase !== "puxando" && (
             <g className="pesca-onda">
-              <ellipse rx="18" ry="6" fill="none" stroke="#e8f6fd" strokeWidth="2" />
+              <ellipse rx="16" ry="5" fill="none" stroke="#e8f6fd" strokeWidth="2" />
             </g>
           )}
           <g className={phase === "boiando" ? "pesca-boia" : "pesca-boia-afunda"}>
@@ -103,16 +84,51 @@ function Pond({ phase }: { phase: Phase["s"] }) {
             <path d="M-7 0 A7 7 0 0 0 7 0 Z" fill="#fafafa" stroke="#3b2a1a" strokeWidth="1.5" />
             <rect x="-1.2" y="-12" width="2.4" height="6" fill="#3b2a1a" />
           </g>
-        </g>
+        </svg>
       )}
-    </svg>
+    </div>
+  );
+}
+
+/** Álbum: os seis peixes, quantos já vieram e a sombra dos que faltam. */
+function Album({ book }: { book: Partial<Record<FishId, number>> }) {
+  return (
+    <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      {FISH_ORDER.map((id) => {
+        const def = FISHES[id];
+        const n = book[id] ?? 0;
+        return (
+          <li
+            key={id}
+            className="flex flex-col items-center rounded-xl bg-secondary/60 p-2 text-center"
+          >
+            <img
+              src={fishUrl(id)}
+              alt=""
+              draggable={false}
+              className="h-12 w-auto object-contain"
+              style={n ? undefined : { filter: "brightness(0)", opacity: 0.25 }}
+            />
+            <span className="font-display text-sm font-extrabold">{n ? def.name : "???"}</span>
+            <span className="text-[11px] font-bold text-muted-foreground">
+              {def.night ? "🌙 noite" : "☀️ dia"} · {TIER_ZONE[def.tier - 1]}
+              {n ? ` · ${n} pescado${n > 1 ? "s" : ""}` : ""}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 export function PescariaDialog({ state, now, onClose, onCast, onLand }: Props) {
+  const [tab, setTab] = useState<"pescar" | "album">("pescar");
   const [phase, setPhase] = useState<Phase>({ s: "pronto" });
   const barRef = useRef<HTMLDivElement>(null);
   const needleRef = useRef<HTMLDivElement>(null);
+  const night = isFishNight(new Date(now || Date.now()).getHours());
+  const book = state.fishBook ?? {};
+  const found = FISH_ORDER.filter((id) => book[id]).length;
 
   // A espera da boia e a janela para fisgar são só dois setTimeout, desfeitos ao fechar.
   useEffect(() => {
@@ -138,7 +154,8 @@ export function PescariaDialog({ state, now, onClose, onCast, onLand }: Props) {
 
   const tank = fuelNow(state, now);
   const lack = Math.max(0, FISH_FUEL - tank.fuel);
-  const waitSecs = lack > 0 ? Math.max(1, Math.ceil((tank.fuelAt + lack * FUEL_EVERY_MS - now) / 1000)) : 0;
+  const waitSecs =
+    lack > 0 ? Math.max(1, Math.ceil((tank.fuelAt + lack * FUEL_EVERY_MS - now) / 1000)) : 0;
 
   const cast = () => {
     if (!onCast()) return;
@@ -161,21 +178,23 @@ export function PescariaDialog({ state, now, onClose, onCast, onLand }: Props) {
         bar && needle && bar.width > 0
           ? Math.min(1, Math.max(0, (needle.left + needle.width / 2 - bar.left) / bar.width))
           : 0;
-      const fish = fishForStop(stop);
+      const fish = fishForStop(stop, night);
       if (!fish) {
         sfx.error();
         setPhase({ s: "fim", fish: null, stop, text: "A linha escapou na ponta da barra." });
         return;
       }
-      onLand(fish);
-      if (fish === "tucunare") sfx.golden();
-      else sfx.harvest();
+      const res = onLand(fish);
+      const first = res.ok && !!res.note;
       const def = FISHES[fish];
+      if (def.tier === 3 || first) sfx.golden();
+      else sfx.harvest();
       setPhase({
         s: "fim",
         fish,
         stop,
-        text: fish === "tucunare" ? `Que peixão! Um ${def.name}!` : `Você pescou um ${def.name}.`,
+        first,
+        text: def.tier === 3 ? `Que peixão! Um ${def.name}!` : `Você pescou um ${def.name}.`,
       });
     }
   };
@@ -188,6 +207,10 @@ export function PescariaDialog({ state, now, onClose, onCast, onLand }: Props) {
         : phase.s === "puxando"
           ? "Toque para parar o ponteiro no meio"
           : null;
+  const busy = phase.s === "boiando" || phase.s === "fisgou" || phase.s === "puxando";
+  const gainXp = phase.s === "fim" && phase.fish
+    ? FISHES[phase.fish].xp + (phase.first ? FISH_FIRST_XP : 0)
+    : 0;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -198,120 +221,162 @@ export function PescariaDialog({ state, now, onClose, onCast, onLand }: Props) {
         <DialogHeader>
           <DialogTitle className="pr-12 font-display text-2xl font-extrabold">Pescaria</DialogTitle>
           <DialogDescription className="font-bold">
-            Lance a linha, espere a boia afundar e toque na hora. Depois pare o ponteiro no meio da
-            barra: quanto mais perto do dourado, maior o peixe.
+            Espere a boia afundar e toque na hora. Depois pare o ponteiro no meio da barra: quanto
+            mais perto do dourado, maior o peixe.
           </DialogDescription>
         </DialogHeader>
 
-        <button
-          type="button"
-          onClick={tapWater}
-          disabled={phase.s === "pronto" || phase.s === "fim"}
-          aria-label={hint ?? "Lagoa"}
-          className="relative block w-full touch-manipulation select-none rounded-2xl bg-[#8fc85a] p-1 disabled:cursor-default"
-        >
-          <Pond phase={phase.s} />
-          {hint && (
-            <span
-              className={`absolute inset-x-0 top-2 mx-auto w-fit rounded-full px-3 py-1 font-display text-sm font-extrabold ${
-                phase.s === "fisgou"
-                  ? "animate-pop bg-[#e53935] text-white"
-                  : "bg-card/90 text-foreground"
-              }`}
-            >
-              {hint}
-            </span>
-          )}
-          {phase.s === "fim" && phase.fish && (
-            <span className="pesca-salto absolute inset-x-0 top-6 mx-auto flex w-fit justify-center">
-              <FishArt id={phase.fish} />
-            </span>
-          )}
-        </button>
-
-        {(phase.s === "puxando" || (phase.s === "fim" && phase.stop !== undefined)) && (
-          <div ref={barRef} className="relative mx-1 h-7">
-            <div
-              className="absolute inset-0 overflow-hidden rounded-full border-2 border-ink/50"
-              style={{ background: BAR_ZONES }}
-            />
-            {phase.s === "puxando" ? (
-              <div
-                className="pesca-ponteiro absolute inset-0"
-                style={{ animationDuration: `${phase.ms}ms` }}
-              >
-                <div
-                  ref={needleRef}
-                  className="absolute -left-1 -top-1 h-9 w-2 rounded-full border border-white bg-ink"
-                />
-              </div>
-            ) : (
-              <div
-                className="absolute -top-1 h-9 w-2 -translate-x-1/2 rounded-full border border-white bg-ink"
-                style={{ left: `${(phase.s === "fim" ? (phase.stop ?? 0) : 0) * 100}%` }}
-              />
-            )}
-          </div>
-        )}
-
-        {phase.s === "fim" && (
-          <div className="flex flex-col items-center gap-1 text-center">
-            <p className="font-display text-lg font-extrabold">{phase.text}</p>
-            {phase.fish && (
-              <p className="flex items-center gap-3 font-display text-base font-extrabold">
-                <span className="flex items-center gap-1">
-                  <CoinIcon className="size-5" />+{FISHES[phase.fish].coins}
-                </span>
-                {FISHES[phase.fish].xp > 0 && (
-                  <span className="flex items-center gap-1">
-                    <XpIcon className="size-5" />+{FISHES[phase.fish].xp}
-                  </span>
-                )}
-              </p>
-            )}
-          </div>
-        )}
-
-        {(phase.s === "pronto" || phase.s === "fim") && (
-          <div className="flex flex-col items-center gap-2">
-            <button
-              type="button"
-              onClick={cast}
-              disabled={lack > 0}
-              className="glossy w-full rounded-xl border-2 border-ink/40 bg-primary px-4 py-2.5 font-display text-lg font-extrabold text-primary-foreground disabled:opacity-60"
-            >
-              {phase.s === "fim" ? "Lançar de novo" : "Lançar a linha"} · ⛽ {FISH_FUEL}
-            </button>
-            <p className="text-xs font-bold text-muted-foreground">
-              {lack > 0
-                ? `Combustível: ${tank.fuel}. A próxima lançada libera em ${waitSecs}s.`
-                : `Combustível: ${tank.fuel}. Ele enche +1 a cada ${FUEL_EVERY_MS / 1000}s.`}
-            </p>
-          </div>
-        )}
-
-        <ul className="grid grid-cols-3 gap-1 text-center text-[11px] font-bold leading-tight">
+        <div className="flex gap-2">
           {(
             [
-              ["lambari", "#f2c94c", "amarelo"],
-              ["tilapia", "#6fcf57", "verde"],
-              ["tucunare", "#ffb300", "dourado"],
+              ["pescar", "Pescar"],
+              ["album", `Álbum ${found}/${FISH_ORDER.length}`],
             ] as const
-          ).map(([id, color, zone]) => (
-            <li key={id} className="rounded-xl bg-secondary/60 px-1 py-1">
-              <span
-                className="mr-1 inline-block size-2.5 rounded-full border border-ink/40 align-middle"
-                style={{ background: color }}
-              />
-              {FISHES[id].name}
-              <br />
-              <span className="text-muted-foreground">
-                {zone}: {FISHES[id].coins} moedas
-                {FISHES[id].xp > 0 ? ` +${FISHES[id].xp} XP` : ""}
-              </span>
-            </li>
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              disabled={busy}
+              onClick={() => setTab(id)}
+              className={`glossy flex-1 rounded-lg border-2 border-ink/40 px-2 py-1.5 font-display text-sm font-extrabold disabled:opacity-50 ${
+                tab === id ? "bg-primary text-primary-foreground" : "bg-secondary"
+              }`}
+            >
+              {label}
+            </button>
           ))}
-        </ul>
+        </div>
+
+        {tab === "album" ? (
+          <>
+            <Album book={book} />
+            <p className="text-center text-xs font-bold text-muted-foreground">
+              De dia saem lambari, tilápia e tucunaré; das 18h às 6h, bagre, traíra e pintado. Cada
+              peixe novo no álbum dá +{FISH_FIRST_XP} XP.
+            </p>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={tapWater}
+              disabled={!busy}
+              aria-label={hint ?? "Laguinho"}
+              className="relative block w-full touch-manipulation select-none rounded-2xl disabled:cursor-default"
+            >
+              <Pond phase={phase.s} />
+              {hint && (
+                <span
+                  className={`absolute inset-x-0 top-2 mx-auto w-fit rounded-full px-3 py-1 font-display text-sm font-extrabold ${
+                    phase.s === "fisgou"
+                      ? "animate-pop bg-[#e53935] text-white"
+                      : "bg-card/90 text-foreground"
+                  }`}
+                >
+                  {hint}
+                </span>
+              )}
+              {phase.s === "fim" && phase.fish && (
+                <span className="pesca-salto absolute inset-x-0 top-[18%] mx-auto flex w-fit justify-center">
+                  <img
+                    src={fishUrl(phase.fish)}
+                    alt=""
+                    draggable={false}
+                    className="h-24 w-auto drop-shadow-lg"
+                  />
+                </span>
+              )}
+            </button>
+
+            {(phase.s === "puxando" || (phase.s === "fim" && phase.stop !== undefined)) && (
+              <div ref={barRef} className="relative mx-1 h-7">
+                <div
+                  className="absolute inset-0 overflow-hidden rounded-full border-2 border-ink/50"
+                  style={{ background: BAR_ZONES }}
+                />
+                {phase.s === "puxando" ? (
+                  <div
+                    className="pesca-ponteiro absolute inset-0"
+                    style={{ animationDuration: `${phase.ms}ms` }}
+                  >
+                    <div
+                      ref={needleRef}
+                      className="absolute -left-1 -top-1 h-9 w-2 rounded-full border border-white bg-ink"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    className="absolute -top-1 h-9 w-2 -translate-x-1/2 rounded-full border border-white bg-ink"
+                    style={{ left: `${(phase.s === "fim" ? (phase.stop ?? 0) : 0) * 100}%` }}
+                  />
+                )}
+              </div>
+            )}
+
+            {phase.s === "fim" && (
+              <div className="flex flex-col items-center gap-1 text-center">
+                <p className="font-display text-lg font-extrabold">{phase.text}</p>
+                {phase.fish && (
+                  <p className="flex items-center gap-3 font-display text-base font-extrabold">
+                    <span className="flex items-center gap-1">
+                      <CoinIcon className="size-5" />+{FISHES[phase.fish].coins}
+                    </span>
+                    {gainXp > 0 && (
+                      <span className="flex items-center gap-1">
+                        <XpIcon className="size-5" />+{gainXp}
+                      </span>
+                    )}
+                  </p>
+                )}
+                {phase.first && (
+                  <p className="animate-pop rounded-full bg-[#ffb300] px-3 py-0.5 font-display text-sm font-extrabold text-ink">
+                    Novo no álbum!
+                  </p>
+                )}
+              </div>
+            )}
+
+            {!busy && (
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  type="button"
+                  onClick={cast}
+                  disabled={lack > 0}
+                  className="glossy w-full rounded-xl border-2 border-ink/40 bg-primary px-4 py-2.5 font-display text-lg font-extrabold text-primary-foreground disabled:opacity-60"
+                >
+                  {phase.s === "fim" ? "Lançar de novo" : "Lançar a linha"} · ⛽ {FISH_FUEL}
+                </button>
+                <p className="text-xs font-bold text-muted-foreground">
+                  {lack > 0
+                    ? `Combustível: ${tank.fuel}. A próxima lançada libera em ${waitSecs}s.`
+                    : `Combustível: ${tank.fuel}. Ele enche +1 a cada ${FUEL_EVERY_MS / 1000}s.`}
+                </p>
+              </div>
+            )}
+
+            <ul className="grid grid-cols-3 gap-1 text-center text-[11px] font-bold leading-tight">
+              {FISH_ORDER.filter((id) => FISHES[id].night === night).map((id) => {
+                const def = FISHES[id];
+                return (
+                  <li key={id} className="rounded-xl bg-secondary/60 px-1 py-1">
+                    <span
+                      className="mr-1 inline-block size-2.5 rounded-full border border-ink/40 align-middle"
+                      style={{ background: TIER_COLOR[def.tier - 1] }}
+                    />
+                    {def.name}
+                    <br />
+                    <span className="text-muted-foreground">
+                      {def.coins} moedas{def.xp > 0 ? ` +${def.xp} XP` : ""}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="text-center text-[11px] font-bold text-muted-foreground">
+              {night ? "🌙 Peixes da noite (18h às 6h)" : "☀️ Peixes do dia (6h às 18h)"}
+            </p>
+          </>
+        )}
       </DialogContent>
     </Dialog>
   );

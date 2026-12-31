@@ -32,6 +32,7 @@ import {
   FUEL_EVERY_MS,
   FUEL_MAX,
   FISHES,
+  FISH_FIRST_XP,
   FISH_FUEL,
   type FishId,
   XP_CURVE,
@@ -199,6 +200,8 @@ export interface GameState {
   stored?: FarmObject[];
   /** Proteção contra murchar comprada com Notas Verdes (vale para a fazenda toda). */
   protect?: Protection;
+  /** Álbum da pescaria: quantos de cada peixe já foram pescados (saves antigos começam vazios). */
+  fishBook?: Partial<Record<FishId, number>>;
 }
 
 export interface Protection {
@@ -1570,10 +1573,8 @@ export function fuelNow(state: GameState, now: number): { fuel: number; fuelAt: 
   return { fuel, fuelAt: fuel >= max ? now : state.fuelAt + gained * FUEL_EVERY_MS };
 }
 
-/** Pescaria: lançar a linha na Lagoa gasta combustível. */
+/** Pescaria: lançar a linha no laguinho do fundo gasta combustível. */
 export function castLine(state: GameState, now: number): Result {
-  if (!state.objects.some((o) => o.kind === "lagoa"))
-    return fail("Ponha uma Lagoa no sítio (loja, Decorações) para pescar.");
   const tank = fuelNow(state, now);
   if (tank.fuel < FISH_FUEL)
     return fail(
@@ -1589,10 +1590,17 @@ export function castLine(state: GameState, now: number): Result {
   };
 }
 
-/** O peixe chegou na margem: paga moedas e XP e conta para o troféu Pescador. */
+/**
+ * O peixe chegou na margem: paga moedas e XP, conta para o troféu Pescador e entra no álbum; o
+ * primeiro de cada espécie rende FISH_FIRST_XP a mais.
+ */
 export function landFish(state: GameState, fish: FishId): Result {
   const def = FISHES[fish];
-  return reward(bump(state, "peixe"), def.coins, def.xp);
+  const book = state.fishBook ?? {};
+  const first = !book[fish];
+  const next = { ...bump(state, "peixe"), fishBook: { ...book, [fish]: (book[fish] ?? 0) + 1 } };
+  const res = reward(next, def.coins, def.xp + (first ? FISH_FIRST_XP : 0));
+  return res.ok && first ? { ...res, note: `${def.name} entrou no seu álbum de peixes!` } : res;
 }
 
 /** Milissegundos até o próximo litro (0 com o tanque cheio). */

@@ -18,6 +18,7 @@ import {
   assetFor,
   depthOf,
   fenceOf,
+  fishingSpot,
   footLift,
   forestRect,
   hasCrow,
@@ -89,6 +90,27 @@ const Ground = memo(function Ground({
         />
       )}
     </>
+  );
+});
+
+/** Placa do laguinho da pescaria no fundo: mostra onde tocar e abre a pescaria. */
+const FishingSign = memo(function FishingSign({
+  size,
+  onOpen,
+}: {
+  size: number;
+  onOpen: () => void;
+}) {
+  const s = fishingSpot(size);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className="absolute -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-full border-2 border-wood-dark bg-card px-3 py-1 font-display text-sm font-extrabold text-foreground shadow-md"
+      style={{ left: s.x, top: s.y - s.ry * 0.8 }}
+    >
+      🎣 Pescar
+    </button>
   );
 });
 
@@ -580,6 +602,7 @@ interface WorldProps {
   marks?: Record<string, string | null> | undefined;
   walker?: Walker | undefined;
   showcase: boolean;
+  onFishing?: (() => void) | undefined;
 }
 
 /**
@@ -597,6 +620,7 @@ export const WorldDom = memo(function WorldDom({
   marks,
   walker,
   showcase,
+  onFishing,
 }: WorldProps) {
   const { objects } = state;
   const sorted = useMemo(() => [...objects].sort((a, b) => depthOf(a) - depthOf(b)), [objects]);
@@ -647,6 +671,7 @@ export const WorldDom = memo(function WorldDom({
         sceneUrl={looks.theme?.scene}
         sceneFilter={looks.theme?.scene ? undefined : looks.theme?.filter}
       />
+      {onFishing && <FishingSign size={state.size} onOpen={onFishing} />}
       <FloorLayer objects={floors} />
 
       {/* Canteiros e piso gasto (chão) */}

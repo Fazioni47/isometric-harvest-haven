@@ -42,6 +42,35 @@ export function sceneryRect(size: number): Rect {
     h: h * (1 - 2 * m),
   };
 }
+/**
+ * Laguinho da pescaria pintado no fundo (31/12/2026), onde antes ficavam o celeiro, a casa e o
+ * moinho: centro e raios em fração do cenário (1728x2304 no fundo_mata), com o deque incluído.
+ * Os fundos dos temas têm o laguinho no mesmo lugar.
+ */
+const FISHING_SPOT = { x: 1260 / 1728, y: 450 / 2304, rx: 230 / 1728, ry: 125 / 2304 };
+
+/** Onde fica o laguinho da pescaria no mapa: centro e raios da elipse. */
+export function fishingSpot(size: number): { x: number; y: number; rx: number; ry: number } {
+  const c = farmCenter(size);
+  const w = sceneryW(size);
+  const h = sceneryH(size);
+  return {
+    x: c.x + w * (FISHING_SPOT.x - SCENERY_CENTER.x),
+    y: c.y + h * (FISHING_SPOT.y - SCENERY_CENTER.y) + ASSETS.fundo.offsetY,
+    rx: w * FISHING_SPOT.rx,
+    ry: h * FISHING_SPOT.ry,
+  };
+}
+
+/** O quadrado tocado (fora do terreno) cai no laguinho da pescaria? */
+export function isFishingSpot(col: number, row: number, size: number): boolean {
+  const t = tileTop(col, row);
+  const s = fishingSpot(size);
+  const dx = (t.x - s.x) / s.rx;
+  const dy = (t.y + TILE_W / 4 - s.y) / s.ry;
+  return dx * dx + dy * dy <= 1;
+}
+
 /** Onde a mata em volta do cenário fica no mapa: bem maior que qualquer tela, no zoom mínimo. */
 export function forestRect(size: number): Rect {
   const c = farmCenter(size);

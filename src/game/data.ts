@@ -166,33 +166,59 @@ export const fuelMax = (level: number) => FUEL_MAX + 2 * Math.max(0, level - 1);
 export const FUEL_EVERY_MS = 6_000;
 
 /**
- * Pescaria na Lagoa (31/12/2026): jogo de tempo e mão, sem sorteio pago. Cada lançada gasta
- * combustível, o que segura a pescaria em cerca de 1 lançada a cada 30 segundos.
+ * Pescaria (31/12/2026): no laguinho do fundo do cenário, onde antes ficavam o celeiro, a casa e o
+ * moinho pintados. Jogo de tempo e mão, sem sorteio pago. Cada lançada gasta combustível, o que
+ * segura a pescaria em cerca de 1 lançada a cada 30 segundos.
  */
 export const FISH_FUEL = 5;
-export type FishId = "lambari" | "tilapia" | "tucunare";
+/** Primeira vez que um peixe entra no álbum. */
+export const FISH_FIRST_XP = 10;
+export type FishId = "lambari" | "tilapia" | "tucunare" | "bagre" | "traira" | "pintado";
+/** 1 = faixa amarela, 2 = verde, 3 = meio dourado. */
+export type FishTier = 1 | 2 | 3;
 export interface FishDef {
   id: FishId;
   name: string;
+  tier: FishTier;
+  night: boolean;
   coins: number;
   xp: number;
 }
-/** Do pior ao melhor acerto na barra: o meio dourado traz o Tucunaré. */
+const fish = (id: FishId, name: string, tier: FishTier, night: boolean): FishDef => ({
+  id,
+  name,
+  tier,
+  night,
+  coins: [2, 5, 10][tier - 1]!,
+  xp: [0, 1, 2][tier - 1]!,
+});
+/** De dia saem os três primeiros; das 18h às 6h, os peixes da noite. */
 export const FISHES: Record<FishId, FishDef> = {
-  lambari: { id: "lambari", name: "Lambari", coins: 2, xp: 0 },
-  tilapia: { id: "tilapia", name: "Tilápia", coins: 5, xp: 1 },
-  tucunare: { id: "tucunare", name: "Tucunaré", coins: 10, xp: 2 },
+  lambari: fish("lambari", "Lambari", 1, false),
+  tilapia: fish("tilapia", "Tilápia", 2, false),
+  tucunare: fish("tucunare", "Tucunaré", 3, false),
+  bagre: fish("bagre", "Bagre", 1, true),
+  traira: fish("traira", "Traíra", 2, true),
+  pintado: fish("pintado", "Pintado", 3, true),
 };
+export const FISH_ORDER: FishId[] = ["lambari", "tilapia", "tucunare", "bagre", "traira", "pintado"];
+/** Noite no relógio do aparelho: das 18h às 6h. */
+export const isFishNight = (hour: number) => hour >= 18 || hour < 6;
 /**
- * Onde o ponteiro parou na barra (0 a 1) e o peixe que isso traz; fora das faixas ele escapa.
- * As faixas são simétricas em volta do meio: distância 0,05 é ouro, 0,15 verde e 0,35 amarela.
+ * Onde o ponteiro parou na barra (0 a 1): distância do meio até 0,05 é ouro, 0,15 verde e
+ * 0,35 amarela; fora disso o peixe escapa.
  */
-export function fishForStop(pos: number): FishId | null {
+export function tierForStop(pos: number): FishTier | null {
   const d = Math.abs(pos - 0.5);
-  if (d <= 0.05) return "tucunare";
-  if (d <= 0.15) return "tilapia";
-  if (d <= 0.35) return "lambari";
+  if (d <= 0.05) return 3;
+  if (d <= 0.15) return 2;
+  if (d <= 0.35) return 1;
   return null;
+}
+export function fishForStop(pos: number, night: boolean): FishId | null {
+  const tier = tierForStop(pos);
+  if (!tier) return null;
+  return FISH_ORDER.find((id) => FISHES[id].tier === tier && FISHES[id].night === night) ?? null;
 }
 
 export type MachineId = "trator" | "semeadeira" | "colheitadeira";
@@ -866,7 +892,7 @@ const NEW_STRUCTURES: StructureDef[] = [
   thing("feno", "decoracoes", "Fardos de Feno", "Feno empilhado.", 90, 1),
   thing("piquenique", "decoracoes", "Mesa de Piquenique", "Para o lanche da tarde.", 120, 2),
   thing("ponte", "decoracoes", "Pontezinha", "Ponte de madeira sobre o riacho.", 200, 3),
-  thing("lagoa", "decoracoes", "Lagoa", "Laguinho com taboas e vitórias-régias. Toque nela para pescar.", 280, 2),
+  thing("lagoa", "decoracoes", "Lagoa", "Laguinho com taboas e vitórias-régias.", 280, 2),
   thing(
     "cerejeira_flor",
     "decoracoes",

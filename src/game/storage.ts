@@ -19,8 +19,10 @@ import {
   NEIGHBORS,
   STRUCTURES,
   VISIBLE_ORDERS,
+  FISH_ORDER,
   levelForXp,
   type CropId,
+  type FishId,
   type StructureId,
 } from "./data";
 import {
@@ -284,10 +286,22 @@ export function parseSave(text: string): GameState | null {
       ...(raw["cross"] ? { cross: parseCrossBook(raw["cross"]) } : {}),
       ...(stored.length ? { stored } : {}),
       ...(parseProtect(raw["protect"]) ? { protect: parseProtect(raw["protect"])! } : {}),
+      ...(parseFishBook(raw["fishBook"]) ? { fishBook: parseFishBook(raw["fishBook"])! } : {}),
     });
   } catch {
     return null;
   }
+}
+
+/** Álbum da pescaria: só peixes conhecidos, com contagem inteira positiva. */
+function parseFishBook(v: unknown): Partial<Record<FishId, number>> | null {
+  if (!v || typeof v !== "object") return null;
+  const out: Partial<Record<FishId, number>> = {};
+  for (const id of FISH_ORDER) {
+    const n = (v as Record<string, unknown>)[id];
+    if (typeof n === "number" && n >= 1) out[id] = Math.floor(n);
+  }
+  return Object.keys(out).length ? out : null;
 }
 
 export function loadGame(): GameState {

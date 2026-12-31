@@ -106,6 +106,8 @@ interface Props {
   walker?: Walker;
   /** Fazenda de vitrine: plantações prontas sem brilho nem pulinho. */
   showcase?: boolean;
+  /** Placa "Pescar" no laguinho do fundo (só na fazenda do jogador): abre a pescaria. */
+  onFishing?: (() => void) | undefined;
   /** Quem desenha o mundo: o DOM de sempre ou o Phaser (versão de teste /sitio-beta). */
   engine?: "dom" | "phaser";
   /** O mapa novo não conseguiu abrir neste aparelho: quem chamou volta ao antigo. */
@@ -163,6 +165,7 @@ export function IsoMap({
   looks = NO_LOOKS,
   walker,
   showcase = false,
+  onFishing,
   engine = "dom",
   onEngineError,
   classicHud = false,
@@ -691,6 +694,7 @@ export function IsoMap({
               marks={marks}
               walker={walker}
               showcase={showcase}
+              onFishing={onFishing}
             />
             {/* Quadrado sob o mouse e quadrado tocado: por cima do chão, por baixo das sombras */}
             {((hover && !ghost) ||

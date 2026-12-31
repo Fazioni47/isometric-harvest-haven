@@ -244,8 +244,7 @@ const FX_TEXT: Partial<Record<StructureId, string>> = {
   trator: "Com ele no sítio, a ferramenta Trator às vezes acha moedas ou combustível ao arar.",
   semeadeira: "Com ela no sítio, o que a Colheitadeira colher é replantado com a mesma semente.",
   colheitadeira: "Com ela no sítio, a ferramenta Colheitadeira colhe 9 canteiros (3x3) de uma vez.",
-  lagoa:
-    "Toque para pescar quando quiser (cada lançada gasta 5 de combustível). A cada 12 horas sai também um peixe para os pedidos.",
+  lagoa: "Dá para pescar a cada 12 horas. O peixe vale moedas ou entra nos pedidos.",
   feno: "Os bichos encostados no feno às vezes dão um filhote.",
   piquenique: "Uma vez por dia o Zé ou a Dona Clô vêm lanchar e deixam um presente.",
   carrinho_mao: "Um toque colhe todos os canteiros prontos encostados nele.",

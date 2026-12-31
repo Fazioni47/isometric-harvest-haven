@@ -1,48 +1,44 @@
 import { describe, expect, it } from "vitest";
-import { FISHES, FISH_FUEL, fishForStop } from "@/game/data";
-import { castLine, fuelNow, landFish, newGame, type GameState } from "@/game/logic";
+import { FISHES, FISH_FIRST_XP, FISH_FUEL, fishForStop, isFishNight } from "@/game/data";
+import { castLine, fuelNow, landFish, newGame } from "@/game/logic";
 
 const T = 1_000_000;
-const withPond = (s: GameState): GameState => ({
-  ...s,
-  objects: [
-    ...s.objects,
-    { ...s.objects[0]!, id: "lago", kind: "lagoa", col: 9, row: 9, crop: null, plantedAt: null },
-  ],
-});
 
-describe("pescaria na lagoa", () => {
-  it("a barra dá o peixe pelo acerto: dourado no meio, escapa nas pontas", () => {
-    expect(fishForStop(0.5)).toBe("tucunare");
-    expect(fishForStop(0.54)).toBe("tucunare");
-    expect(fishForStop(0.4)).toBe("tilapia");
-    expect(fishForStop(0.8)).toBe("lambari");
-    expect(fishForStop(0.1)).toBeNull();
-    expect(fishForStop(1)).toBeNull();
+describe("pescaria no laguinho do fundo", () => {
+  it("a barra dá o peixe pelo acerto, e a noite troca as espécies", () => {
+    expect(fishForStop(0.5, false)).toBe("tucunare");
+    expect(fishForStop(0.4, false)).toBe("tilapia");
+    expect(fishForStop(0.8, false)).toBe("lambari");
+    expect(fishForStop(0.5, true)).toBe("pintado");
+    expect(fishForStop(0.6, true)).toBe("traira");
+    expect(fishForStop(0.2, true)).toBe("bagre");
+    expect(fishForStop(0.1, false)).toBeNull();
+    expect(isFishNight(19)).toBe(true);
+    expect(isFishNight(5)).toBe(true);
+    expect(isFishNight(12)).toBe(false);
   });
 
-  it("sem lagoa não pesca; com lagoa cada lançada gasta combustível", () => {
+  it("cada lançada gasta combustível, sem precisar de Lagoa", () => {
     const s = newGame(T);
-    expect(castLine(s, T).ok).toBe(false);
-    const res = castLine(withPond(s), T);
+    const res = castLine(s, T);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(fuelNow(res.state, T).fuel).toBe(fuelNow(s, T).fuel - FISH_FUEL);
-    expect(res.state.coins).toBe(s.coins);
+    const empty = { ...s, fuel: FISH_FUEL - 1, fuelAt: T };
+    expect(castLine(empty, T).ok).toBe(false);
+    expect(castLine(empty, T + 6_000).ok).toBe(true);
   });
 
-  it("sem combustível suficiente a vara espera", () => {
-    const s = { ...withPond(newGame(T)), fuel: FISH_FUEL - 1, fuelAt: T };
-    expect(castLine(s, T).ok).toBe(false);
-    expect(castLine(s, T + 6_000).ok).toBe(true);
-  });
-
-  it("o peixe paga pouco: mesmo o Tucunaré vale menos que um trigo", () => {
+  it("o primeiro de cada peixe entra no álbum com XP a mais", () => {
     const s = newGame(T);
-    const res = landFish(s, "tucunare");
-    expect(res.ok && res.state.coins - s.coins).toBe(FISHES.tucunare.coins);
-    expect(FISHES.tucunare.coins).toBeLessThan(35);
-    expect(FISHES.lambari.coins).toBeLessThan(FISHES.tilapia.coins);
-    expect(FISHES.tilapia.coins).toBeLessThan(FISHES.tucunare.coins);
+    const a = landFish(s, "lambari");
+    expect(a.ok && a.xp).toBe(FISHES.lambari.xp + FISH_FIRST_XP);
+    expect(a.ok && a.state.fishBook?.lambari).toBe(1);
+    if (!a.ok) return;
+    const b = landFish(a.state, "lambari");
+    expect(b.ok && b.xp).toBe(FISHES.lambari.xp);
+    expect(b.ok && b.state.fishBook?.lambari).toBe(2);
+    expect(b.ok && b.state.coins - a.state.coins).toBe(FISHES.lambari.coins);
   });
+
 });

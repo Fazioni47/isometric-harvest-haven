@@ -140,6 +140,7 @@ import {
 import { TopBar } from "./TopBar";
 import { nextAviso, scheduleAviso } from "@/lib/avisos";
 import { ASSETS } from "@/config/assetsConfig";
+import { isFishingSpot } from "@/game/worldLook";
 import { CashIcon, CoinIcon } from "./icons";
 
 interface Popup {
@@ -284,8 +285,12 @@ export function FarmGame({
   const [shelterId, setShelterId] = useState<string | null>(null);
   /** Estufa do Cruzamento com a janela aberta. */
   const [estufaId, setEstufaId] = useState<string | null>(null);
-  /** Janela da Pescaria aberta (toque numa Lagoa sem peixe pronto). */
+  /** Janela da Pescaria aberta (toque no laguinho do fundo do cenário). */
   const [fishing, setFishing] = useState(false);
+  const openFishing = useCallback(() => {
+    sfx.click();
+    setFishing(true);
+  }, []);
   const [missionsOpen, setMissionsOpen] = useState(false);
   const [missionsTab, setMissionsTab] = useState<"missoes" | "pedidos">("missoes");
   useEffect(() => setMissionsOpen(window.innerWidth >= 768), []);
@@ -669,7 +674,11 @@ export function FarmGame({
         return;
       }
 
-      if (!info.inBounds && !obj) return;
+      if (!info.inBounds && !obj) {
+        // Laguinho do fundo: abre a pescaria.
+        if (stateRef.current && isFishingSpot(col, row, stateRef.current.size)) openFishing();
+        return;
+      }
 
       if (tool === "hoe") {
         if (apply((s) => plow(s, col, row)).ok) sfx.plow();
@@ -734,10 +743,6 @@ export function FarmGame({
         sfx.click();
         setEstufaId(obj.id);
         return;
-      } else if (obj.kind === "lagoa") {
-        sfx.click();
-        setFishing(true);
-        return;
       } else if (itemFxOn() && obj.kind === "carrinho_mao") {
         const res = apply((s) => cartHarvest(s, obj.id, t, Math.random()));
         if (res.ok) {
@@ -760,6 +765,7 @@ export function FarmGame({
       gather,
       machineAt,
       movingId,
+      openFishing,
       openShop,
       placing,
       placingStored,
@@ -1477,6 +1483,7 @@ export function FarmGame({
         <NeighborView state={state} now={now} onHelp={help} engine={engine} />
       ) : (
         <IsoMap
+          onFishing={openFishing}
           engine={engine}
           onEngineError={() => setEngine("dom")}
           classicHud={classicHud}
