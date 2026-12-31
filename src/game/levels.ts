@@ -70,7 +70,7 @@ const REQUIRES: Partial<Record<LeveledKind, Partial<Record<number, [LeveledKind,
  * Níveis que têm arte própria (a dos outros é a do nível de arte abaixo, com detalhes desenhados
  * no código). As artes dos níveis 4, 7 e 10 entram aqui conforme forem feitas.
  */
-export const ART_LEVELS: readonly number[] = [2, 3];
+export const ART_LEVELS: readonly number[] = [2, 3, 4];
 
 export function levelOf(obj: Pick<FarmObject, "kind" | "up">): number {
   if (!isLeveled(obj.kind)) return 1;
