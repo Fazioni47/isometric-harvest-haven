@@ -170,7 +170,6 @@ export const MEDAL_EVERY = 10;
 export const MEDAL_PRIZE = { coins: 150, xp: 20 };
 export const ORDER_GOOD_BONUS = 1.5;
 
-export const FLOWERS: StructureId[] = ["flores", "rosas", "margaridas"];
 export const MEDAL_KINDS: StructureId[] = [
   "cerca",
   "cerca_branca",

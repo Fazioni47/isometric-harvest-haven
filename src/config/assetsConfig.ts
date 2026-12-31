@@ -371,6 +371,3 @@ for (const [key, name] of Object.entries(NEW_ART_FOR) as [AssetKey, NewArtName][
   };
 }
 
-export function getAsset(key: AssetKey): AssetDef {
-  return ASSETS[key];
-}

@@ -462,58 +462,6 @@
   animation: confetti 2.6s linear infinite;
 }
 
-.farm-cloud {
-  position: absolute;
-  left: 0;
-  width: 180px;
-  height: 44px;
-  border-radius: 999px;
-  opacity: 0.75;
-  background: var(--bar-foreground);
-  filter: blur(1px);
-  transform: translateX(-260px);
-  animation: cloud-drift 95s linear infinite;
-}
-.farm-cloud::before,
-.farm-cloud::after {
-  content: "";
-  position: absolute;
-  border-radius: 50%;
-  background: inherit;
-}
-.farm-cloud::before { left: 28px; top: -30px; width: 70px; height: 70px; }
-.farm-cloud::after { left: 80px; top: -20px; width: 56px; height: 56px; }
-.farm-cloud-0 { top: 13%; animation-delay: -20s; }
-.farm-cloud-1 { top: 21%; scale: 0.6; animation-duration: 130s; animation-delay: -85s; }
-.farm-cloud-2 { top: 9%; scale: 0.75; animation-duration: 110s; animation-delay: -60s; }
-
-.farm-butterfly { position: absolute; display: flex; animation: flutter 19s ease-in-out infinite; }
-.farm-butterfly span {
-  width: 9px;
-  height: 13px;
-  border: 1.5px solid var(--ink);
-  border-radius: 80% 60% 70% 40%;
-  background: var(--gold);
-  transform-origin: right center;
-  animation: wing 0.28s ease-in-out infinite alternate;
-}
-.farm-butterfly span + span { border-radius: 60% 80% 40% 70%; transform-origin: left center; }
-.farm-butterfly-0 { left: 28%; top: 58%; }
-.farm-butterfly-1 { left: 66%; top: 44%; animation-duration: 24s; animation-delay: -8s; }
-.farm-butterfly-1 span { background: var(--xp); }
-.farm-butterfly-2 { left: 52%; top: 70%; animation-duration: 28s; animation-delay: -15s; }
-.farm-butterfly-2 span { background: var(--pink); }
-
-.farm-balloon {
-  position: absolute;
-  left: 0;
-  top: 20%;
-  width: 96px;
-  cursor: pointer;
-  animation: balloon-fly 26s linear both;
-}
-.farm-balloon-sway { display: block; animation: balloon-sway 3s ease-in-out infinite; }
-
 @keyframes combo-hit { from { transform: scale(1.5) rotate(-4deg); } to { transform: scale(1) rotate(0); } }
 @keyframes combo-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes nod { 0%, 70%, 100% { transform: rotate(0); } 80%, 90% { transform: rotate(-7deg); } }
@@ -522,24 +470,10 @@
   from { transform: translateY(0) rotate(0); }
   to { transform: translateY(110vh) rotate(720deg); }
 }
-@keyframes cloud-drift { to { transform: translateX(calc(100vw + 260px)); } }
-@keyframes wing { from { transform: scaleX(1); } to { transform: scaleX(0.3); } }
-@keyframes flutter {
-  0%, 100% { transform: translate(0, 0); }
-  20% { transform: translate(90px, -60px); }
-  45% { transform: translate(190px, 30px); }
-  70% { transform: translate(40px, 90px); }
-  85% { transform: translate(-60px, 20px); }
-}
-@keyframes balloon-fly {
-  from { transform: translateX(-120px); }
-  to { transform: translateX(calc(100vw + 120px)); }
-}
-@keyframes balloon-sway { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-16px) rotate(3deg); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-nod, .animate-blades, .sunburst, .animate-combo, .farm-balloon-sway { animation: none; }
-  .farm-cloud, .farm-butterfly, .confetti { display: none; }
+  .animate-nod, .animate-blades, .sunburst, .animate-combo { animation: none; }
+  .confetti { display: none; }
 }
 
 /* Temas especiais (ThemeOverlay) */

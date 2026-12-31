@@ -9,7 +9,6 @@ export const ORIGIN_X = GRID * HW + 60;
 export const ORIGIN_Y = 190;
 export const WORLD_W = GRID * TILE_W + 120;
 export const WORLD_H = GRID * TILE_H + ORIGIN_Y + 80;
-export const MAP_CENTER = { x: ORIGIN_X, y: ORIGIN_Y + (GRID * TILE_H) / 2 };
 /** Centro do terreno atual (ele cresce a partir do canto de cima). */
 export const farmCenter = (size: number) => ({ x: ORIGIN_X, y: ORIGIN_Y + (size * TILE_H) / 2 });
 

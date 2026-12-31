@@ -207,10 +207,10 @@ export async function paintFloor(
   const kindAt = new Map<string, string>();
   for (const o of objects) kindAt.set(`${o.col},${o.row}`, o.kind);
   const keys = pieces.map((p) => {
-    const [col, row] = p.key.slice(p.key.indexOf(":") + 1).split(",").map(Number) as [
-      number,
-      number,
-    ];
+    const [col, row] = p.key
+      .slice(p.key.indexOf(":") + 1)
+      .split(",")
+      .map(Number) as [number, number];
     return pieceKey(p, col, row, kindAt, scale);
   });
   const urls: (string | undefined)[] = keys.map((k) => painted.get(k));
@@ -246,7 +246,12 @@ export async function paintFloor(
   for (const c of shapes.corners) {
     const arr = corners.get(c.kind) ?? [];
     const g = c.r + FLOOR_STYLE[c.kind].edgeWidth + 1;
-    arr.push({ x: c.x, y: c.y, r: c.r, box: { x0: c.x - g, y0: c.y - g, x1: c.x + g, y1: c.y + g } });
+    arr.push({
+      x: c.x,
+      y: c.y,
+      r: c.r,
+      box: { x0: c.x - g, y0: c.y - g, x1: c.x + g, y1: c.y + g },
+    });
     corners.set(c.kind, arr);
   }
 

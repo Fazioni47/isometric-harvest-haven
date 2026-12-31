@@ -40,8 +40,18 @@ function IsoHouse({ wallH: H, roofH: RH, wall, wallDark, roof, roofDark, barnDoo
       <ellipse cx="96" cy="160" rx="92" ry="44" fill="var(--ink)" opacity="0.18" />
       <polygon points={pts([Lt, Bt, ridge2, ridge1])} fill={roofDark} />
       <polygon points={pts([L, B, Ft, Lt])} fill={wall} stroke="var(--ink)" strokeOpacity="0.35" />
-      <polygon points={pts([Lt, Ft, ridge1])} fill={wall} stroke="var(--ink)" strokeOpacity="0.35" />
-      <polygon points={pts([B, R, Rt, Ft])} fill={wallDark} stroke="var(--ink)" strokeOpacity="0.35" />
+      <polygon
+        points={pts([Lt, Ft, ridge1])}
+        fill={wall}
+        stroke="var(--ink)"
+        strokeOpacity="0.35"
+      />
+      <polygon
+        points={pts([B, R, Rt, Ft])}
+        fill={wallDark}
+        stroke="var(--ink)"
+        strokeOpacity="0.35"
+      />
       <polygon
         points={pts([Ft, Rt, ridge2, ridge1])}
         fill={roof}
@@ -82,7 +92,15 @@ function Fence() {
   const posts = [0.12, 0.5, 0.88].map((t) => ({ x: 24 + 48 * t, y: 72 - 24 * t }));
   return (
     <svg viewBox="0 0 96 84" className="block w-full overflow-visible" aria-hidden="true">
-      <line x1="24" y1="73" x2="72" y2="49" stroke="var(--ink)" strokeOpacity="0.2" strokeWidth="7" />
+      <line
+        x1="24"
+        y1="73"
+        x2="72"
+        y2="49"
+        stroke="var(--ink)"
+        strokeOpacity="0.2"
+        strokeWidth="7"
+      />
       {[14, 26].map((h) => (
         <line
           key={h}

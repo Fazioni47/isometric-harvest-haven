@@ -21,14 +21,6 @@ export const GUIDE_ART: Record<GuideFace, { base: string; boca: string; pisca: s
   joinha: face("joinha"),
 };
 
-/** Mantido para quem só quer a arte parada de cada cara. */
-export const GUIDE_FACES: Record<GuideFace, string> = {
-  acenando: GUIDE_ART.acenando.base,
-  explicando: GUIDE_ART.explicando.base,
-  pensando: GUIDE_ART.pensando.base,
-  joinha: GUIDE_ART.joinha.base,
-};
-
 /** Só a cabeça, para o botão redondo do Como jogar. */
 export const GUIDE_HEAD = `${DIR}/rosto.webp`;
 

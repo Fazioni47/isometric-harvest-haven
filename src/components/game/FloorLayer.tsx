@@ -67,7 +67,10 @@ export const FloorLayer = memo(function FloorLayer({ objects }: { objects: FarmO
         >
           {/* Vitórias-régias */}
           {shapes.pads.map((p, i) => (
-            <g key={`pad${i}`} transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(1 0.55)`}>
+            <g
+              key={`pad${i}`}
+              transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) scale(1 0.55)`}
+            >
               <path
                 d={`M0,0 L${p.r},0 A${p.r},${p.r} 0 1 1 ${(p.r * Math.cos(0.6)).toFixed(2)},${(-p.r * Math.sin(0.6)).toFixed(2)} Z`}
                 transform={`rotate(${p.turn})`}
@@ -75,16 +78,52 @@ export const FloorLayer = memo(function FloorLayer({ objects }: { objects: FarmO
                 stroke="#2f6a1e"
                 strokeWidth="1.2"
               />
-              {p.flower && <circle cx={-p.r * 0.2} cy={-p.r * 0.3} r={2.6} fill="#f6a5c8" stroke="#c45d8c" strokeWidth="0.8" />}
+              {p.flower && (
+                <circle
+                  cx={-p.r * 0.2}
+                  cy={-p.r * 0.3}
+                  r={2.6}
+                  fill="#f6a5c8"
+                  stroke="#c45d8c"
+                  strokeWidth="0.8"
+                />
+              )}
             </g>
           ))}
           {/* Taboas na margem */}
           {shapes.reeds.map((r, i) => (
-            <g key={`taboa${i}`} transform={`translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) scale(${r.s.toFixed(2)})`}>
-              <path d="M-4,0 Q-7,-10 -10,-14 M4,0 Q7,-9 11,-12 M0,0 Q1,-9 3,-15" fill="none" stroke="#4f8a24" strokeWidth="1.8" strokeLinecap="round" />
+            <g
+              key={`taboa${i}`}
+              transform={`translate(${r.x.toFixed(1)} ${r.y.toFixed(1)}) scale(${r.s.toFixed(2)})`}
+            >
+              <path
+                d="M-4,0 Q-7,-10 -10,-14 M4,0 Q7,-9 11,-12 M0,0 Q1,-9 3,-15"
+                fill="none"
+                stroke="#4f8a24"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+              />
               <path d="M-2,0 L-3,-20 M2,0 L3,-24" fill="none" stroke="#5d7a2a" strokeWidth="1.3" />
-              <rect x="-5" y="-27" width="4" height="9" rx="2" fill="#7b4a22" stroke="#3f2410" strokeWidth="0.8" />
-              <rect x="1" y="-31" width="4" height="9" rx="2" fill="#86512a" stroke="#3f2410" strokeWidth="0.8" />
+              <rect
+                x="-5"
+                y="-27"
+                width="4"
+                height="9"
+                rx="2"
+                fill="#7b4a22"
+                stroke="#3f2410"
+                strokeWidth="0.8"
+              />
+              <rect
+                x="1"
+                y="-31"
+                width="4"
+                height="9"
+                rx="2"
+                fill="#86512a"
+                stroke="#3f2410"
+                strokeWidth="0.8"
+              />
             </g>
           ))}
           {/* Capim que avança sobre a beirada */}
