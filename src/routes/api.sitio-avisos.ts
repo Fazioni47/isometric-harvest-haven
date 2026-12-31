@@ -42,11 +42,11 @@ export const Route = createFileRoute("/api/sitio-avisos")({
         const results = await Promise.all(
           avisos.map(async (a) => {
             try {
-              const status = await sendPush(a, JSON.stringify({ title: a.title, body: a.body }), key);
-              return { endpoint: a.endpoint, status };
+              const sent = await sendPush(a, JSON.stringify({ title: a.title, body: a.body }), key);
+              return { endpoint: a.endpoint, ...sent };
             } catch (e) {
               console.error("[avisos]", e);
-              return { endpoint: a.endpoint, status: 0 };
+              return { endpoint: a.endpoint, status: 0, reason: String(e).slice(0, 120) };
             }
           }),
         );
@@ -54,7 +54,9 @@ export const Route = createFileRoute("/api/sitio-avisos")({
           sent: results.filter((r) => r.status >= 200 && r.status < 300).length,
           // 404 e 410: o aparelho cancelou os avisos; o banco apaga esses endereços.
           gone: results.filter((r) => r.status === 404 || r.status === 410).map((r) => r.endpoint),
-          failed: results.filter((r) => r.status < 200 || (r.status >= 300 && r.status !== 404 && r.status !== 410)).map((r) => r.status),
+          failed: results
+            .filter((r) => r.status < 200 || (r.status >= 300 && r.status !== 404 && r.status !== 410))
+            .map((r) => `${r.status} ${r.reason ?? ""}`.trim()),
         });
       },
     },

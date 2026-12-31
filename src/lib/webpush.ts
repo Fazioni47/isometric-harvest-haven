@@ -141,9 +141,16 @@ export async function vapidAuth(endpoint: string, key: JsonWebKey, now = Date.no
 export const PUSH_HOST =
   /^https:\/\/(fcm\.googleapis\.com|[a-z0-9.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;
 
-/** Manda uma mensagem. Devolve o código HTTP do serviço de push (201 = entregue). */
-export async function sendPush(sub: Subscription, text: string, key: JsonWebKey): Promise<number> {
-  if (!PUSH_HOST.test(sub.endpoint)) return 400;
+/**
+ * Manda uma mensagem. Devolve o código HTTP do serviço de push (201 = entregue) e, quando
+ * falha, o motivo que ele deu (ex.: BadJwtToken), para aparecer na resposta ao banco.
+ */
+export async function sendPush(
+  sub: Subscription,
+  text: string,
+  key: JsonWebKey,
+): Promise<{ status: number; reason?: string }> {
+  if (!PUSH_HOST.test(sub.endpoint)) return { status: 400, reason: "endereço" };
   const body = await encrypt(sub, text);
   const res = await fetch(sub.endpoint, {
     method: "POST",
@@ -156,5 +163,6 @@ export async function sendPush(sub: Subscription, text: string, key: JsonWebKey)
     },
     body,
   });
-  return res.status;
+  if (res.ok) return { status: res.status };
+  return { status: res.status, reason: (await res.text().catch(() => "")).slice(0, 120) };
 }
