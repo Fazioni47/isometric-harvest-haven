@@ -19,11 +19,13 @@ import {
 } from "@/game/cross";
 import {
   crossBookOf,
+  crossGrowMs,
   crossParents,
   crossProgress,
   timesHarvested,
   type GameState,
 } from "@/game/logic";
+import { levelOf, nextLevel } from "@/game/levels";
 import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
 import { ShopArt } from "./ShopArt";
 import { fruitUrl } from "./crossArt";
@@ -36,6 +38,8 @@ interface Props {
   onClose: () => void;
   onStart: (a: ParentId, b: ParentId) => void;
   onCollect: (x: number, y: number) => void;
+  /** Abre a janela de evoluir a Estufa. */
+  onUpgrade?: () => void;
 }
 
 const BTN =
@@ -61,7 +65,15 @@ function PlantIcon({ id, hidden = false }: { id: ParentId; hidden?: boolean }) {
 }
 
 /** Janela da Estufa do Cruzamento: cruzar duas plantas e o álbum das híbridas. */
-export function EstufaDialog({ state, estufaId, now, onClose, onStart, onCollect }: Props) {
+export function EstufaDialog({
+  state,
+  estufaId,
+  now,
+  onClose,
+  onStart,
+  onCollect,
+  onUpgrade,
+}: Props) {
   const [tab, setTab] = useState<"cruzar" | "album">("cruzar");
   const [pick, setPick] = useState<ParentId[]>([]);
   useEffect(() => {
@@ -103,6 +115,20 @@ export function EstufaDialog({ state, estufaId, now, onClose, onStart, onCollect
             Junte duas plantas que você já colheu e descubra plantas híbridas, que rendem mais.
           </DialogDescription>
         </DialogHeader>
+        {onUpgrade && (
+          <button
+            type="button"
+            onClick={onUpgrade}
+            className="glossy self-start rounded-lg border-2 border-ink/40 bg-accent px-2.5 py-1 font-display text-xs font-extrabold text-accent-foreground"
+          >
+            Nível {levelOf(obj)}
+            {nextLevel(obj)
+              ? obj.obra !== undefined && obj.obra > now
+                ? " · em obra"
+                : " · Evoluir"
+              : " · máximo"}
+          </button>
+        )}
 
         <div className="flex gap-2">
           {(
@@ -153,7 +179,7 @@ export function EstufaDialog({ state, estufaId, now, onClose, onStart, onCollect
                   />
                 </div>
                 <p className="mt-1 text-xs font-bold text-muted-foreground">
-                  Pronta em {formatTime(growing.startedAt + HYBRIDS[growing.hybrid].growMs - now)}
+                  Pronta em {formatTime(growing.startedAt + crossGrowMs(obj) - now)}
                 </p>
               </div>
             )}

@@ -5,7 +5,8 @@ import { HOUSE_OF, HOUSES, capacity, freeSlots, shopRoomText } from "@/game/hous
 import {
   collect,
   createInitialState,
-  expandHouse,
+  settleWorks,
+  upgrade,
   place,
   remove,
   type GameState,
@@ -16,6 +17,11 @@ import { parseSave, serializeSave } from "@/game/storage";
 const ok = (r: Result): GameState => {
   if (!r.ok) throw new Error(r.reason);
   return r.state;
+};
+/** Evolui e termina a obra na hora. */
+const evolve = (s: GameState, id: string): Result => {
+  const r = upgrade(s, id, 0);
+  return r.ok ? { ...r, state: settleWorks(r.state, Number.MAX_SAFE_INTEGER) } : r;
 };
 const rich = (): GameState => ({
   ...createInitialState(),
@@ -52,11 +58,11 @@ describe("casas dos bichos", () => {
     let s = ok(place(rich(), "aprisco", 0, 0, 0));
     const id = idOf(s, "aprisco");
     const before = s.coins;
-    s = ok(expandHouse(s, id));
+    s = ok(evolve(s, id));
     expect(capacity(s, "aprisco")).toBe(HOUSES.aprisco.slots + HOUSES.aprisco.step);
     expect(s.coins).toBe(before - STRUCTURES.aprisco.cost * 0.5);
-    s = ok(expandHouse(s, id));
-    expect(expandHouse(s, id).ok).toBe(false);
+    s = ok(evolve(s, id));
+    expect(evolve(s, id).ok).toBe(false);
     const back = parseSave(serializeSave(s));
     expect(back && capacity(back, "aprisco")).toBe(8);
   });

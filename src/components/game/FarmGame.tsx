@@ -81,12 +81,16 @@ import {
   type FarmObject,
   type GameState,
   type Result,
-  expandHouse,
+  finishWork,
+  settleWorks,
+  upgrade,
   placeStored,
   store,
   storedOf,
 } from "@/game/logic";
-import { HOUSES, capacity, headcount, isHouse, slotsOf, upgradeCost } from "@/game/houses";
+import { capacity, headcount, isHouse, slotsOf } from "@/game/houses";
+import { isLeveled, levelOf, nextLevel } from "@/game/levels";
+import { UpgradeDialog } from "./UpgradeDialog";
 import { clearGame, deliverBackup, loadGame, parseSave, saveGame } from "@/game/storage";
 import { paintScreenEdges } from "@/game/screenEdge";
 import { chooseEngine, saveEngine, type Engine } from "@/game/enginePref";
@@ -285,6 +289,7 @@ export function FarmGame({
   const [shelterId, setShelterId] = useState<string | null>(null);
   /** Estufa do Cruzamento com a janela aberta. */
   const [estufaId, setEstufaId] = useState<string | null>(null);
+  const [upgradeId, setUpgradeId] = useState<string | null>(null);
   /** Janela da Pescaria aberta (toque no laguinho do fundo do cenário). */
   const [fishing, setFishing] = useState(false);
   const openFishing = useCallback(() => {
@@ -350,7 +355,20 @@ export function FarmGame({
     const timer = window.setInterval(() => {
       const cur = stateRef.current;
       if (!cur) return;
-      const { state: next, events } = tickExtras(cur, Date.now());
+      const at = Date.now();
+      const ticked = tickExtras(cur, at);
+      const { events } = ticked;
+      // Obras de evolução que terminaram: o nível sobe sozinho.
+      const next = settleWorks(ticked.state, at);
+      for (const o of next.objects) {
+        const before = ticked.state.objects.find((b) => b.id === o.id);
+        if (before && before.obra !== undefined && o.obra === undefined && o.kind !== "plot") {
+          sfx.levelUp();
+          toast.success(`${STRUCTURES[o.kind].name} chegou ao nível ${levelOf(o)}!`, {
+            id: `obra-${o.id}`,
+          });
+        }
+      }
       if (next !== cur) {
         stateRef.current = next;
         setState(next);
@@ -566,8 +584,7 @@ export function FarmGame({
       if (tool === "water") return needsWater(obj, t);
       if (tool !== "select") return false;
       if (obj.kind !== "plot") return !!stateRef.current && canCollect(stateRef.current, obj, t);
-      if (obj.crop)
-        return cropProgress(obj, t) >= 1 && !isWithered(obj, t, stateRef.current ?? 0);
+      if (obj.crop) return cropProgress(obj, t) >= 1 && !isWithered(obj, t, stateRef.current ?? 0);
       return !!activeSeed && (stateRef.current?.coins ?? 0) >= CROPS[activeSeed].cost;
     },
     [activeSeed, placing, tool],
@@ -1145,32 +1162,33 @@ export function FarmGame({
   const smallBtn =
     "glossy rounded-lg border-2 border-ink/40 px-2.5 py-1 font-display text-xs font-extrabold";
 
-  /** Vagas da casa de bichos e o botão de ampliar (só na bolha fixada). */
+  /** Nível da construção, vagas da casa de bichos e o botão de evoluir (só na bolha fixada). */
   const houseInfo = (
     obj: FarmObject,
     pinned: boolean,
   ): { sub: string; extra: ReactNode } | null => {
-    if (obj.kind === "plot" || !isHouse(obj.kind)) return null;
-    const cap = capacity(state, obj.kind);
-    const used = headcount(state, obj.kind);
-    const cost = upgradeCost(obj);
-    const step = HOUSES[obj.kind].step;
+    if (obj.kind === "plot" || !isLeveled(obj.kind)) return null;
+    const lvl = `Nível ${levelOf(obj)}`;
+    const home = isHouse(obj.kind)
+      ? ` · ${slotsOf(obj)} vagas · bichos: ${headcount(state, obj.kind)} de ${capacity(state, obj.kind)}`
+      : "";
+    const working = obj.obra !== undefined && obj.obra > now;
+    const next = nextLevel(obj);
     return {
-      sub: `${slotsOf(obj)} vagas · bichos: ${used} de ${cap}`,
+      sub: lvl + home,
       extra:
-        pinned && cost !== null ? (
+        pinned && next ? (
           <button
             type="button"
-            disabled={state.coins < cost}
-            className={`${smallBtn} mt-2 inline-flex items-center gap-1 bg-accent text-accent-foreground disabled:opacity-50`}
+            className={`${smallBtn} mt-2 inline-flex items-center gap-1 bg-accent text-accent-foreground`}
             onClick={() => {
-              if (apply((s) => expandHouse(s, obj.id)).ok) {
-                sfx.place();
-                setPopup(null);
-              }
+              setUpgradeId(obj.id);
+              setPopup(null);
             }}
           >
-            Ampliar +{step} vagas · {cost} <CoinIcon className="size-3.5" />
+            {working
+              ? `Em obra · ${formatTime(obj.obra! - now)}`
+              : `Evoluir para o nível ${next.level}`}
           </button>
         ) : null,
     };
@@ -1329,10 +1347,12 @@ export function FarmGame({
           : obj.kind === "poco"
             ? "Pronto, mas nenhum canteiro perto precisa de água agora."
             : `${produce.label}: esperando.`;
+      const info = houseInfo(obj, pinned);
       return (
         <Bubble
           title={def.name}
           sub={
+            (info ? `Nível ${levelOf(obj)} · ` : "") +
             inside +
             (blocked
               ? waiting
@@ -1343,7 +1363,7 @@ export function FarmGame({
           }
           progress={p}
         >
-          {houseInfo(obj, pinned)?.extra}
+          {info?.extra}
         </Bubble>
       );
     }
@@ -1825,8 +1845,9 @@ export function FarmGame({
           const shelter = stateRef.current?.objects.find((o) => o.id === shelterId);
           if (shelter) gather(shelter, x, y);
         }}
-        onExpand={() => {
-          if (shelterId && apply((s) => expandHouse(s, shelterId)).ok) sfx.place();
+        onUpgrade={() => {
+          setUpgradeId(shelterId);
+          setShelterId(null);
         }}
       />
       <EstufaDialog
@@ -1836,6 +1857,10 @@ export function FarmGame({
         onClose={() => setEstufaId(null)}
         onStart={(a, b) => {
           if (estufaId && apply((s) => startCross(s, estufaId, a, b, Date.now())).ok) sfx.plant();
+        }}
+        onUpgrade={() => {
+          setUpgradeId(estufaId);
+          setEstufaId(null);
         }}
         onCollect={(x, y) => {
           const estufa = stateRef.current?.objects.find((o) => o.id === estufaId);
@@ -1851,6 +1876,21 @@ export function FarmGame({
           onLand={(fish) => apply((s) => landFish(s, fish))}
         />
       )}
+      <UpgradeDialog
+        state={state}
+        objectId={upgradeId}
+        now={now}
+        onClose={() => setUpgradeId(null)}
+        onUpgrade={() => {
+          if (upgradeId && apply((s) => upgrade(s, upgradeId, Date.now())).ok) sfx.place();
+        }}
+        onFinish={() => {
+          if (upgradeId && apply((s) => finishWork(s, upgradeId, Date.now())).ok) {
+            sfx.levelUp();
+            setNow(Date.now());
+          }
+        }}
+      />
       <Floaters items={fx} onDone={removeFx} />
     </main>
   );

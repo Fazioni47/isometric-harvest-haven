@@ -1,15 +1,16 @@
 import { guideCounts, type GuideProgress } from "./guide";
+import { capacity, hasRoomFor, headcount, isHouse, noRoomText, slotsOf } from "./houses";
 import {
-  capacity,
-  hasRoomFor,
-  headcount,
-  isHouse,
-  noRoomText,
-  slotsOf,
-  upgradeCost,
-} from "./houses";
+  BARN_BONUS_BY_LEVEL,
+  FINISH_WORK_CASH,
+  TANK_SPEEDUP_BY_LEVEL,
+  bestLevel,
+  crossTimeFactor,
+  nextLevel,
+  workDone,
+  yieldMult,
+} from "./levels";
 import {
-  BARN_BONUS,
   BOOST_CASH_COST,
   CASH_HOURS_PER_NOTE,
   PROTECTIONS,
@@ -122,8 +123,10 @@ export interface FarmObject {
   watered: boolean;
   /** Bichos guardados dentro do abrigo (Galinheiro ou Estábulo). */
   housed?: StructureId[];
-  /** Casas dos bichos: quantas vezes a casa foi ampliada. */
+  /** Construções com níveis (levels.ts): nível - 1. */
   up?: number;
+  /** Obra de evolução em andamento: quando termina (o nível sobe ao terminar). */
+  obra?: number;
   /** Estufa do Cruzamento: a planta híbrida que está crescendo dentro dela. */
   cross?: CrossSlot;
   /**
@@ -591,7 +594,8 @@ export function needsWater(obj: FarmObject, now: number): boolean {
 }
 
 export function waterSpeedup(state: GameState): number {
-  return state.objects.some((o) => o.kind === "caixa_dagua") ? WATER_SPEEDUP_TANK : WATER_SPEEDUP;
+  const tank = bestLevel(state, "caixa_dagua");
+  return tank ? (TANK_SPEEDUP_BY_LEVEL[tank - 1] ?? WATER_SPEEDUP_TANK) : WATER_SPEEDUP;
 }
 
 /** Tempo de cada produção: abrigos com bichos dentro seguem o próprio ritmo. */
@@ -615,8 +619,9 @@ export function produceProgress(obj: FarmObject, now: number): number {
 export function yieldOf(obj: FarmObject): { coins: number; xp: number } {
   if (obj.kind === "plot") return { coins: 0, xp: 0 };
   const base = produceOf(obj.kind) ?? { coins: 0, xp: 0 };
-  let coins = base.coins;
-  let xp = base.xp;
+  const mult = yieldMult(obj);
+  let coins = Math.round(base.coins * mult);
+  let xp = Math.round(base.xp * mult);
   for (const kind of obj.housed ?? []) {
     const p = produceOf(kind);
     coins += p?.coins ?? 0;
@@ -796,13 +801,14 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
   if (isWithered(plot, now, state))
     return fail("Essa planta murchou. Limpe o canteiro com a foice.");
   const def = CROPS[plot.crop];
-  const hasBarn = state.objects.some((o) => o.kind === "celeiro");
+  const barn = bestLevel(state, "celeiro");
   const { combo, comboAt, bestCombo } = nextCombo(state, now);
   const before = state.stats.harvested[def.id];
   const stars = masteryStars(before);
   const newStars = masteryStars(before + 1);
   const golden = roll < goldenChance(state);
-  const bonus = (hasBarn ? BARN_BONUS : 0) + stars * MASTERY_BONUS + comboBonus(combo);
+  const bonus =
+    (barn ? BARN_BONUS_BY_LEVEL[barn - 1]! : 0) + stars * MASTERY_BONUS + comboBonus(combo);
   let coins = Math.round(def.coins * (1 + bonus)) * (golden ? GOLDEN_MULTIPLIER : 1);
   let objects = replace(state, plotId, { crop: null, plantedAt: null, watered: false });
   // Guia de 28/12/2026: a terra precisa ser arada de novo a cada ciclo.
@@ -1382,10 +1388,15 @@ export function buyProtection(state: GameState, hours: number, now: number): Res
       ? state.objects.map((o) => {
           const at = witherAt(o, state);
           if (o.kind !== "plot" || at === null || at <= now || o.plantedAt === null) return o;
-          return { ...o, witherFrom: { at: at - witherAfterMs(CROPS[o.crop!].growMs), planted: o.plantedAt } };
+          return {
+            ...o,
+            witherFrom: { at: at - witherAfterMs(CROPS[o.crop!].growMs), planted: o.plantedAt },
+          };
         })
       : state.objects;
-  const protect = active ? { from: old.from, until: old.until + ms } : { from: now, until: now + ms };
+  const protect = active
+    ? { from: old.from, until: old.until + ms }
+    : { from: now, until: now + ms };
   return reward({ ...state, objects, cash: state.cash - offer.cash, protect }, 0, 0);
 }
 
@@ -1397,20 +1408,27 @@ export function speedUp(state: GameState, kind: SpeedupKind, now: number): Resul
   let moved = 0;
   const objects = state.objects.map((o) => {
     if (kind === "plantas") {
-      if (o.kind !== "plot" || !o.crop || o.plantedAt === null || cropProgress(o, now) >= 1) return o;
+      if (o.kind !== "plot" || !o.crop || o.plantedAt === null || cropProgress(o, now) >= 1)
+        return o;
       moved++;
       return { ...o, plantedAt: Math.max(o.plantedAt - ms, now - CROPS[o.crop].growMs) };
     }
-    if (o.kind === "plot" || STRUCTURES[o.kind].tab !== "animais" || o.lastCollect === null) return o;
+    if (o.kind === "plot" || STRUCTURES[o.kind].tab !== "animais" || o.lastCollect === null)
+      return o;
     if (!produceOf(o.kind) || produceProgress(o, now) >= 1) return o;
     moved++;
     return { ...o, lastCollect: Math.max(o.lastCollect - ms, now - cycleMs(o)) };
   });
   if (moved === 0)
     return fail(
-      kind === "plantas" ? "Nenhuma plantação está crescendo agora." : "Nenhum animal está produzindo agora.",
+      kind === "plantas"
+        ? "Nenhuma plantação está crescendo agora."
+        : "Nenhum animal está produzindo agora.",
     );
-  return { ...reward({ ...state, objects, cash: state.cash - offer.cash }, 0, 0), count: moved } as Result;
+  return {
+    ...reward({ ...state, objects, cash: state.cash - offer.cash }, 0, 0),
+    count: moved,
+  } as Result;
 }
 
 export function place(
@@ -1469,14 +1487,43 @@ export function rotate(state: GameState, id: string): Result {
   return reward({ ...state, objects: replace(state, id, { flip: !obj.flip }) }, 0, 0);
 }
 
-/** Amplia uma casa de bichos: mais vagas, pagas em moedas. */
-export function expandHouse(state: GameState, id: string): Result {
+/** Começa a obra do próximo nível (levels.ts). A construção segue funcionando durante a obra. */
+export function upgrade(state: GameState, id: string, now: number): Result {
   const obj = find(state, id);
-  if (!obj || obj.kind === "plot" || !isHouse(obj.kind)) return fail("Casa não encontrada.");
-  const cost = upgradeCost(obj);
-  if (cost === null) return fail(`${STRUCTURES[obj.kind].name} já está no tamanho máximo.`);
-  if (state.coins < cost) return fail(`Faltam ${cost - state.coins} moedas.`);
-  return reward({ ...state, objects: replace(state, id, { up: (obj.up ?? 0) + 1 }) }, -cost, 0);
+  if (!obj || obj.kind === "plot") return fail("Construção não encontrada.");
+  const next = nextLevel(obj);
+  if (!next) return fail(`${STRUCTURES[obj.kind].name} já está no nível máximo.`);
+  if (obj.obra !== undefined) return fail("A obra ainda não terminou.");
+  if (state.level < next.needs)
+    return fail(`O nível ${next.level} libera no seu nível ${next.needs}.`);
+  if (state.coins < next.cost) return fail(`Faltam ${next.cost - state.coins} moedas.`);
+  return reward(
+    { ...state, objects: replace(state, id, { obra: now + next.ms }) },
+    -next.cost,
+    Math.round(next.cost / 10),
+  );
+}
+
+/** Termina as obras que já passaram da hora: o nível sobe. */
+export function settleWorks(state: GameState, now: number): GameState {
+  if (!state.objects.some((o) => workDone(o, now))) return state;
+  return {
+    ...state,
+    objects: state.objects.map((o) => {
+      if (!workDone(o, now)) return o;
+      const { obra: _done, ...rest } = o;
+      return { ...rest, up: (o.up ?? 0) + 1 };
+    }),
+  };
+}
+
+/** Termina a obra na hora com Notas Verdes. */
+export function finishWork(state: GameState, id: string, now: number): Result {
+  const obj = find(state, id);
+  if (!obj || obj.obra === undefined) return fail("Não há obra aqui.");
+  if (state.cash < FINISH_WORK_CASH) return fail("Falta 1 Nota Verde.");
+  const done = settleWorks({ ...state, objects: replace(state, id, { obra: now }) }, now);
+  return reward(done, 0, 0, -FINISH_WORK_CASH);
 }
 
 export function refundOf(obj: FarmObject): number {
@@ -1989,9 +2036,14 @@ export function crossParents(state: GameState): ParentId[] {
   return [...crops, ...hybrids];
 }
 
+/** Tempo da híbrida dentro desta Estufa (cai com o nível da Estufa). */
+export function crossGrowMs(obj: FarmObject): number {
+  return obj.cross ? HYBRIDS[obj.cross.hybrid].growMs * crossTimeFactor(obj) : 0;
+}
+
 export function crossProgress(obj: FarmObject, now: number): number {
   if (!obj.cross) return 0;
-  const p = (now - obj.cross.startedAt) / HYBRIDS[obj.cross.hybrid].growMs;
+  const p = (now - obj.cross.startedAt) / crossGrowMs(obj);
   return Math.min(1, Math.max(0, p));
 }
 

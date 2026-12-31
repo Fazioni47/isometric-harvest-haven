@@ -4,6 +4,7 @@
  * borda, luz e sombra, piso gasto e a terra dos canteiros. Só funções puras, sem React.
  */
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
+import { isLeveled, levelArt, levelOf } from "./levels";
 import { MATA } from "@/config/sitioArt";
 import { STRUCTURES, type StructureId } from "@/game/data";
 import { extrasOf, itemFxOn, produceOf } from "@/game/fx";
@@ -129,6 +130,8 @@ export function assetFor(
   const produce = produceOf(obj.kind);
   // Com o estado em mãos, só mostra pronto o que dá para coletar (Casa sem ingredientes, Poço sem
   // canteiro seco por perto continuam com o desenho normal).
+  // Construção evoluída: a arte do nível dela, pronta ou não (o aviso de pronto pula em cima).
+  if (isLeveled(obj.kind) && levelOf(obj) > 1) return levelArt(obj.kind, levelOf(obj));
   const ready = state ? canCollect(state, obj, now) : produceProgress(obj, now) >= 1;
   if (produce && ready) return produce.readyAsset;
   return def.asset;

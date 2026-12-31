@@ -3,8 +3,8 @@ import type { FarmObject, GameState } from "./logic";
 
 /**
  * Casas dos bichos (28/12/2026, pedido do Guilherme): cada animal só pode ser comprado se houver
- * vaga livre numa casa do tipo dele. As vagas de todas as casas iguais somam, e cada casa pode ser
- * ampliada com moedas.
+ * vaga livre numa casa do tipo dele. As vagas de todas as casas iguais somam, e cada nível da casa
+ * (levels.ts) dá mais vagas.
  */
 export type HouseKind =
   | "galinheiro"
@@ -19,9 +19,9 @@ export type HouseKind =
 export interface HouseDef {
   /** Vagas da casa nova. */
   slots: number;
-  /** Vagas a mais em cada ampliação. */
+  /** Vagas a mais em cada nível (levels.ts). */
   step: number;
-  /** Quantas ampliações a casa aceita. */
+  /** Quantos níveis acima do 1 dão vagas. */
   maxUp: number;
   /** Quem mora nela, para os textos. */
   who: string;
@@ -34,13 +34,13 @@ export const HOUSES: Record<HouseKind, HouseDef> = {
     maxUp: 2,
     who: "galinhas, patos, gansos, perus, avestruz e pavão",
   },
-  coelheira: { slots: 4, step: 2, maxUp: 1, who: "coelhos" },
+  coelheira: { slots: 4, step: 2, maxUp: 2, who: "coelhos" },
   casinha_cachorro: { slots: 1, step: 0, maxUp: 0, who: "o cachorro" },
   casa_gato: { slots: 1, step: 0, maxUp: 0, who: "o gato" },
   aprisco: { slots: 4, step: 2, maxUp: 2, who: "ovelhas, a cabra e a lhama" },
-  chiqueiro: { slots: 3, step: 2, maxUp: 1, who: "porcos" },
-  estabulo: { slots: 4, step: 2, maxUp: 1, who: "cavalos e potrinhos" },
-  curral: { slots: 3, step: 2, maxUp: 1, who: "vacas e o búfalo" },
+  chiqueiro: { slots: 3, step: 2, maxUp: 2, who: "porcos" },
+  estabulo: { slots: 4, step: 2, maxUp: 2, who: "cavalos e potrinhos" },
+  curral: { slots: 3, step: 2, maxUp: 2, who: "vacas e o búfalo" },
 };
 
 /** A casa de cada bicho. A colmeia não precisa de casa. */
@@ -79,7 +79,7 @@ export function houseOf(kind: string): HouseKind | null {
   return HOUSE_OF[kind as StructureId] ?? null;
 }
 
-/** Vagas de uma casa já colocada (com as ampliações). */
+/** Vagas de uma casa já colocada (com os níveis). */
 export function slotsOf(obj: FarmObject): number {
   if (!isHouse(obj.kind)) return 0;
   const def = HOUSES[obj.kind];
@@ -119,7 +119,7 @@ export function noRoomText(kind: StructureId): string {
   if (kind === "estufa") return "Você já tem uma Estufa do Cruzamento.";
   const house = houseOf(kind);
   if (!house) return "";
-  return `Sem vaga: construa ou amplie ${article(house)} ${STRUCTURES[house].name}.`;
+  return `Sem vaga: construa ou evolua ${article(house)} ${STRUCTURES[house].name}.`;
 }
 
 /** Texto curto para a loja: "Precisa de Coelheira" ou "Vagas: 2 de 4". */
@@ -130,15 +130,6 @@ export function shopRoomText(state: GameState, kind: StructureId): string | null
   const cap = capacity(state, house);
   if (cap === 0) return `Precisa de ${STRUCTURES[house].name}`;
   return `Vagas: ${Math.max(0, cap - headcount(state, house))} de ${cap}`;
-}
-
-/** Preço da próxima ampliação (metade do preço da casa, dobrando a cada vez), ou null no máximo. */
-export function upgradeCost(obj: FarmObject): number | null {
-  if (!isHouse(obj.kind)) return null;
-  const def = HOUSES[obj.kind];
-  const up = obj.up ?? 0;
-  if (up >= def.maxUp || def.step === 0) return null;
-  return Math.round(STRUCTURES[obj.kind].cost * 0.5 * (up + 1));
 }
 
 const FEMININE = new Set<HouseKind>(["coelheira", "casinha_cachorro", "casa_gato"]);

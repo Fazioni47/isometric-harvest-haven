@@ -8,7 +8,8 @@ import {
 } from "@/components/ui/dialog";
 import { EGGS, FOAL_CHANCE, SHELTERS, STRUCTURES, formatTime, type StructureId } from "@/game/data";
 import { cycleMs, produceProgress, yieldOf, type GameState } from "@/game/logic";
-import { HOUSES, capacity, headcount, isHouse, slotsOf, upgradeCost } from "@/game/houses";
+import { capacity, headcount, isHouse, slotsOf } from "@/game/houses";
+import { levelOf, nextLevel } from "@/game/levels";
 import { ShopArt } from "./ShopArt";
 import { CoinIcon, XpIcon } from "./icons";
 import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
@@ -22,8 +23,8 @@ interface Props {
   onHouseAll: () => void;
   onRelease: (slot: number) => void;
   onCollect: (x: number, y: number) => void;
-  /** Amplia a casa (mais vagas para bichos no sítio). */
-  onExpand?: () => void;
+  /** Abre a janela de evoluir a casa (mais vagas para bichos no sítio). */
+  onUpgrade?: () => void;
 }
 
 const BTN =
@@ -39,7 +40,7 @@ export function ShelterDialog({
   onHouseAll,
   onRelease,
   onCollect,
-  onExpand,
+  onUpgrade,
 }: Props) {
   const obj = shelterId ? state.objects.find((o) => o.id === shelterId) : undefined;
   const def = obj && obj.kind !== "plot" ? SHELTERS[obj.kind] : undefined;
@@ -80,18 +81,16 @@ export function ShelterDialog({
         {isHouse(obj.kind) && (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border-2 border-border bg-muted/50 px-3 py-2 text-sm font-bold">
             <span>
-              Casa com {slotsOf(obj)} vagas · bichos no sítio: {headcount(state, obj.kind)} de{" "}
-              {capacity(state, obj.kind)}
+              Nível {levelOf(obj)} · casa com {slotsOf(obj)} vagas · bichos no sítio:{" "}
+              {headcount(state, obj.kind)} de {capacity(state, obj.kind)}
             </span>
-            {onExpand && upgradeCost(obj) !== null && (
+            {onUpgrade && nextLevel(obj) && (
               <button
                 type="button"
-                disabled={state.coins < (upgradeCost(obj) ?? 0)}
-                onClick={onExpand}
+                onClick={onUpgrade}
                 className={`${BTN} inline-flex items-center gap-1 bg-accent text-accent-foreground`}
               >
-                Ampliar +{HOUSES[obj.kind].step} · {upgradeCost(obj)}{" "}
-                <CoinIcon className="size-3.5" />
+                {obj.obra !== undefined && obj.obra > now ? "Em obra" : "Evoluir"}
               </button>
             )}
           </div>

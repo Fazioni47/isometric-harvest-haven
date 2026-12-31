@@ -5,7 +5,8 @@ import {
   cycleMs,
   createInitialState,
   eggFor,
-  expandHouse,
+  settleWorks,
+  upgrade,
   houseAnimal,
   place,
   produceProgress,
@@ -18,6 +19,11 @@ import { parseSave, serializeSave } from "@/game/storage";
 const ok = (r: Result): GameState => {
   if (!r.ok) throw new Error(r.reason);
   return r.state;
+};
+/** Evolui e termina a obra na hora. */
+const evolve = (s: GameState, id: string): Result => {
+  const r = upgrade(s, id, 0);
+  return r.ok ? { ...r, state: settleWorks(r.state, Number.MAX_SAFE_INTEGER) } : r;
 };
 const rich = (): GameState => ({
   ...createInitialState(),
@@ -46,7 +52,7 @@ describe("galinheiro e estábulo", () => {
   it("respeita as vagas", () => {
     let s = ok(place(rich(), "estabulo", 0, 0, 0));
     const stable = idOf(s, "estabulo");
-    s = ok(expandHouse(s, stable));
+    s = ok(evolve(s, stable));
     for (let i = 0; i < SHELTERS.estabulo!.slots + 1; i++) s = ok(place(s, "cavalo", 3 + i, 5, 0));
     const horses = s.objects.filter((o) => o.kind === "cavalo").map((o) => o.id);
     for (const id of horses.slice(0, 4)) s = ok(houseAnimal(s, stable, id, 0));

@@ -545,6 +545,25 @@ const WaterDrop = memo(function WaterDrop({ left, top }: { left: number; top: nu
   );
 });
 
+/** Plaquinha de obra (evolução em andamento, levels.ts), desenhada aqui para não baixar imagem. */
+const WorkSign = memo(function WorkSign({ left, top }: { left: number; top: number }) {
+  return (
+    <svg
+      viewBox="0 0 28 30"
+      width="26"
+      height="28"
+      className="pointer-events-none absolute animate-ready"
+      style={{ left, top, zIndex: 450 }}
+      aria-label="Em obra"
+    >
+      <rect x="12.5" y="18" width="3" height="11" rx="1" fill="#7a4a22" stroke="#3b2410" />
+      <path d="M14 1.5 26.5 14 14 26.5 1.5 14Z" fill="#ffc83d" stroke="#3b2410" strokeWidth="1.6" />
+      <path d="M9 18.5 15.5 12" stroke="#3b2410" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M13.2 8.8 18.8 14.4 20.6 12.6 15 7Z" fill="#3b2410" />
+    </svg>
+  );
+});
+
 /** Aviso de um objeto, ou nada. */
 function markOf(
   o: FarmObject,
@@ -579,6 +598,10 @@ function markOf(
   if (needsWater(o, now)) {
     const t = tileTop(o.col, o.row);
     return <WaterDrop key={key} left={t.x - 5.5} top={t.y + 2} />;
+  }
+  if (o.obra !== undefined && o.obra > now && !ready) {
+    const lift = liftOf(o.kind) + HH * w;
+    return <WorkSign key={key} left={b.x - 13} top={b.y - lift} />;
   }
   const crate = o.kind !== "plot" && showsCrate(o.kind) && ready;
   const eggs = o.kind === "galinheiro" && !!o.housed?.length && ready;

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { HOUSES, hasRoomFor } from "@/game/houses";
 import {
   createInitialState,
-  expandHouse,
+  settleWorks,
+  upgrade,
   place,
   placeStored,
   plow,
@@ -17,6 +18,11 @@ import { parseSave, serializeSave } from "@/game/storage";
 const ok = (r: Result): GameState => {
   if (!r.ok) throw new Error(r.reason);
   return r.state;
+};
+/** Evolui e termina a obra na hora. */
+const evolve = (s: GameState, id: string): Result => {
+  const r = upgrade(s, id, 0);
+  return r.ok ? { ...r, state: settleWorks(r.state, Number.MAX_SAFE_INTEGER) } : r;
 };
 const rich = (): GameState => ({
   ...createInitialState(),
@@ -53,7 +59,7 @@ describe("baú (inventário)", () => {
 
   it("casa de bicho cheia não vai para o baú, e a ampliação volta junto", () => {
     let s = ok(place(rich(), "coelheira", 0, 0, 0));
-    s = ok(expandHouse(s, idOf(s, "coelheira")));
+    s = ok(evolve(s, idOf(s, "coelheira")));
     s = ok(place(s, "coelho", 5, 5, 0));
     expect(store(s, idOf(s, "coelheira")).ok).toBe(false);
     s = ok(store(s, idOf(s, "coelho")));

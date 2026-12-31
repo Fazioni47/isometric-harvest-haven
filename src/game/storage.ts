@@ -94,6 +94,7 @@ function parseObject(raw: unknown): FarmObject | null {
     watered: !!validCrop && o["watered"] === true,
     ...(shelter && housed.length ? { housed } : {}),
     ...(typeof o["up"] === "number" && o["up"] > 0 ? { up: Math.min(5, Math.floor(o["up"])) } : {}),
+    ...(typeof o["obra"] === "number" && Number.isFinite(o["obra"]) ? { obra: o["obra"] } : {}),
     ...(validCrop && typeof plantedAt === "number" && parseWitherFrom(o["witherFrom"], plantedAt)
       ? { witherFrom: parseWitherFrom(o["witherFrom"], plantedAt)! }
       : {}),
