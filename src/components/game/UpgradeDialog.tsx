@@ -9,14 +9,18 @@ import {
 import { STRUCTURES, formatTime } from "@/game/data";
 import type { GameState } from "@/game/logic";
 import {
-  FINISH_WORK_CASH,
+  BUILDERS,
   MAX_LEVEL,
+  finishWorkCost,
   isLeveled,
   levelArt,
   levelOf,
   levelPerk,
   nextLevel,
+  upgradeBlock,
+  worksOn,
 } from "@/game/levels";
+import { LevelFlag } from "./LevelFlag";
 import { CashIcon, CoinIcon } from "./icons";
 import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
 
@@ -33,9 +37,10 @@ const BTN =
   "glossy inline-flex items-center justify-center gap-1 rounded-xl border-2 border-ink/40 px-3 py-2 font-display text-sm font-extrabold disabled:opacity-50";
 
 /** Uma arte de nível. A imagem só é baixada quando a janela mostra aquele nível. */
-function LevelArt({ url, hidden }: { url: string | null; hidden?: boolean }) {
+function LevelArt({ url, hidden, level }: { url: string | null; hidden?: boolean; level: number }) {
   return (
     <div className="relative flex h-28 w-full items-end justify-center">
+      {!hidden && <LevelFlag level={level} left={4} top={0} size={24} />}
       {url && (
         <img
           src={url}
@@ -75,6 +80,9 @@ export function UpgradeDialog({ state, objectId, now, onClose, onUpgrade, onFini
   const next = nextLevel(obj);
   const urlOf = (lvl: number) => ASSETS[levelArt(kind, lvl)]?.imageUrl ?? null;
   const locked = !!next && state.level < next.needs;
+  const block = next ? upgradeBlock(state, obj, now) : null;
+  const finishCost = finishWorkCost(obj, now);
+  const busy = worksOn(state, now);
   const working = obj.obra !== undefined && obj.obra > now;
   const workTotal = next?.ms ?? 1;
   const workLeft = working ? obj.obra! - now : 0;
@@ -95,13 +103,13 @@ export function UpgradeDialog({ state, objectId, now, onClose, onUpgrade, onFini
         <div className="grid grid-cols-2 gap-2">
           <div className="flex flex-col items-center gap-1 rounded-2xl border-2 border-border bg-secondary p-2 text-center">
             <span className="font-display text-sm font-extrabold">Agora · Nível {level}</span>
-            <LevelArt url={urlOf(level)} />
+            <LevelArt url={urlOf(level)} level={level} />
             <span className="text-xs font-bold leading-tight">{levelPerk(kind, level)}</span>
           </div>
           {next ? (
             <div className="flex flex-col items-center gap-1 rounded-2xl border-2 border-accent bg-accent/15 p-2 text-center">
               <span className="font-display text-sm font-extrabold">Nível {next.level}</span>
-              <LevelArt url={urlOf(next.level)} hidden={locked} />
+              <LevelArt url={urlOf(next.level)} hidden={locked} level={next.level} />
               <span className="text-xs font-bold leading-tight">{levelPerk(kind, next.level)}</span>
             </div>
           ) : (
@@ -127,11 +135,11 @@ export function UpgradeDialog({ state, objectId, now, onClose, onUpgrade, onFini
             </span>
             <button
               type="button"
-              disabled={state.cash < FINISH_WORK_CASH}
+              disabled={state.cash < finishCost}
               onClick={onFinish}
               className={`${BTN} bg-primary text-primary-foreground`}
             >
-              Terminar agora · {FINISH_WORK_CASH} <CashIcon className="h-3 w-4" />
+              Terminar agora · {finishCost} <CashIcon className="h-3 w-4" />
             </button>
           </div>
         )}
@@ -142,10 +150,15 @@ export function UpgradeDialog({ state, objectId, now, onClose, onUpgrade, onFini
               <p className="rounded-2xl border-2 border-border bg-muted/50 p-3 text-center">
                 Desbloqueia no nível {next.needs}. Você está no nível {state.level}.
               </p>
+            ) : block ? (
+              <p className="rounded-2xl border-2 border-border bg-muted/50 p-3 text-center">
+                {block}
+              </p>
             ) : (
               <>
                 <p className="text-center text-muted-foreground">
-                  Obra de {formatTime(next.ms)}. Continua funcionando durante a obra.
+                  Obra de {formatTime(next.ms)}. Continua funcionando durante a obra. Construtores
+                  livres: {BUILDERS - busy} de {BUILDERS}.
                 </p>
                 <button
                   type="button"

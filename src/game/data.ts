@@ -37,6 +37,13 @@ export const BOOST_CASH_COST = 1;
  */
 export const CASH_HOURS_PER_NOTE = 4;
 export const BARN_BONUS = 0.1;
+/**
+ * Zerar todos os sítios (31/12/2026): pronto, mas desligado (0) até o Guilherme dizer sim. Com um
+ * número maior que 0, toda fazenda salva sem esse `era` vira uma fazenda nova ao abrir (o save
+ * antigo fica nas cópias de segurança do aparelho como "recomecar"). Para zerar de novo depois,
+ * basta subir o número.
+ */
+export const RESET_ERA = 0;
 
 /**
  * Proteção contra murchar (pedido do Guilherme, 31/12/2026), paga com Notas Verdes: enquanto
@@ -201,7 +208,14 @@ export const FISHES: Record<FishId, FishDef> = {
   traira: fish("traira", "Traíra", 2, true),
   pintado: fish("pintado", "Pintado", 3, true),
 };
-export const FISH_ORDER: FishId[] = ["lambari", "tilapia", "tucunare", "bagre", "traira", "pintado"];
+export const FISH_ORDER: FishId[] = [
+  "lambari",
+  "tilapia",
+  "tucunare",
+  "bagre",
+  "traira",
+  "pintado",
+];
 /** Noite no relógio do aparelho: das 18h às 6h. */
 export const isFishNight = (hour: number) => hour >= 18 || hour < 6;
 /**
@@ -444,19 +458,115 @@ export const CROPS: Record<CropId, CropDef> = {
   // encaixadas nos tempos que faltavam na escada de 29/12 (que ficou igual). Lucro e XP por
   // colheita sobem com o tempo; por hora, caem, como nas outras.
   alface: { id: "alface", name: "Alface", growMs: 10 * MIN, cost: 8, coins: 22, xp: 3, level: 1 },
-  trevo_da_sorte: { id: "trevo_da_sorte", name: "Trevo da Sorte", growMs: 45 * MIN, cost: 28, coins: 75, xp: 20, level: 3 },
-  margarida: { id: "margarida", name: "Margarida", growMs: 90 * MIN, cost: 42, coins: 125, xp: 34, level: 4 },
-  berinjela: { id: "berinjela", name: "Berinjela", growMs: 3 * HOUR, cost: 65, coins: 200, xp: 57, level: 5 },
-  pimenta: { id: "pimenta", name: "Pimenta", growMs: 6 * HOUR, cost: 100, coins: 315, xp: 92, level: 6 },
-  batata: { id: "batata", name: "Batata", growMs: 10 * HOUR, cost: 150, coins: 455, xp: 131, level: 8 },
-  cebola: { id: "cebola", name: "Cebola", growMs: 16 * HOUR, cost: 220, coins: 640, xp: 185, level: 10 },
-  rosa_vermelha: { id: "rosa_vermelha", name: "Rosa Vermelha", growMs: 20 * HOUR, cost: 260, coins: 755, xp: 215, level: 10 },
-  repolho: { id: "repolho", name: "Repolho", growMs: 30 * HOUR, cost: 360, coins: 995, xp: 275, level: 12 },
-  tulipa: { id: "tulipa", name: "Tulipa", growMs: 36 * HOUR, cost: 420, coins: 1125, xp: 309, level: 13 },
-  abacaxi: { id: "abacaxi", name: "Abacaxi", growMs: 48 * HOUR, cost: 520, coins: 1340, xp: 364, level: 14 },
-  lirio: { id: "lirio", name: "Lírio", growMs: 60 * HOUR, cost: 620, coins: 1555, xp: 413, level: 15 },
+  trevo_da_sorte: {
+    id: "trevo_da_sorte",
+    name: "Trevo da Sorte",
+    growMs: 45 * MIN,
+    cost: 28,
+    coins: 75,
+    xp: 20,
+    level: 3,
+  },
+  margarida: {
+    id: "margarida",
+    name: "Margarida",
+    growMs: 90 * MIN,
+    cost: 42,
+    coins: 125,
+    xp: 34,
+    level: 4,
+  },
+  berinjela: {
+    id: "berinjela",
+    name: "Berinjela",
+    growMs: 3 * HOUR,
+    cost: 65,
+    coins: 200,
+    xp: 57,
+    level: 5,
+  },
+  pimenta: {
+    id: "pimenta",
+    name: "Pimenta",
+    growMs: 6 * HOUR,
+    cost: 100,
+    coins: 315,
+    xp: 92,
+    level: 6,
+  },
+  batata: {
+    id: "batata",
+    name: "Batata",
+    growMs: 10 * HOUR,
+    cost: 150,
+    coins: 455,
+    xp: 131,
+    level: 8,
+  },
+  cebola: {
+    id: "cebola",
+    name: "Cebola",
+    growMs: 16 * HOUR,
+    cost: 220,
+    coins: 640,
+    xp: 185,
+    level: 10,
+  },
+  rosa_vermelha: {
+    id: "rosa_vermelha",
+    name: "Rosa Vermelha",
+    growMs: 20 * HOUR,
+    cost: 260,
+    coins: 755,
+    xp: 215,
+    level: 10,
+  },
+  repolho: {
+    id: "repolho",
+    name: "Repolho",
+    growMs: 30 * HOUR,
+    cost: 360,
+    coins: 995,
+    xp: 275,
+    level: 12,
+  },
+  tulipa: {
+    id: "tulipa",
+    name: "Tulipa",
+    growMs: 36 * HOUR,
+    cost: 420,
+    coins: 1125,
+    xp: 309,
+    level: 13,
+  },
+  abacaxi: {
+    id: "abacaxi",
+    name: "Abacaxi",
+    growMs: 48 * HOUR,
+    cost: 520,
+    coins: 1340,
+    xp: 364,
+    level: 14,
+  },
+  lirio: {
+    id: "lirio",
+    name: "Lírio",
+    growMs: 60 * HOUR,
+    cost: 620,
+    coins: 1555,
+    xp: 413,
+    level: 15,
+  },
   uva: { id: "uva", name: "Uva", growMs: 72 * HOUR, cost: 720, coins: 1735, xp: 453, level: 16 },
-  orquidea: { id: "orquidea", name: "Orquídea", growMs: 96 * HOUR, cost: 900, coins: 2055, xp: 518, level: 18 },
+  orquidea: {
+    id: "orquidea",
+    name: "Orquídea",
+    growMs: 96 * HOUR,
+    cost: 900,
+    coins: 2055,
+    xp: 518,
+    level: 18,
+  },
 };
 export const CROP_ORDER: CropId[] = [
   "espinafre",
@@ -582,9 +692,10 @@ const BASE_STRUCTURES: Record<BaseStructureId, StructureDef> = {
   celeiro: {
     id: "celeiro",
     name: "Celeiro Vermelho",
-    description: "Ocupa 3x3. Colheitas rendem +10% de moedas.",
+    description:
+      "Ocupa 3x3. O centro do sítio: nenhuma construção passa do nível dele. Colheitas rendem +10% de moedas. Só 1 por sítio.",
     cost: 1200,
-    level: 6,
+    level: 1,
     w: 3,
     h: 3,
     tab: "construcoes",
@@ -1040,8 +1151,7 @@ export const STRUCTURES = Object.fromEntries(
           produce: {
             ...def.produce,
             everyMs,
-            coins:
-              TREE_COINS[def.id] ?? Math.round((def.cost * treeHours) / TREE_PAYBACK_HOURS),
+            coins: TREE_COINS[def.id] ?? Math.round((def.cost * treeHours) / TREE_PAYBACK_HOURS),
           },
         },
       ];

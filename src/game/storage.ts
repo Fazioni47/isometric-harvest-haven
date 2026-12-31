@@ -20,6 +20,7 @@ import {
   STRUCTURES,
   VISIBLE_ORDERS,
   FISH_ORDER,
+  RESET_ERA,
   levelForXp,
   type CropId,
   type FishId,
@@ -93,7 +94,7 @@ function parseObject(raw: unknown): FarmObject | null {
     lastCollect: typeof lastCollect === "number" ? lastCollect : null,
     watered: !!validCrop && o["watered"] === true,
     ...(shelter && housed.length ? { housed } : {}),
-    ...(typeof o["up"] === "number" && o["up"] > 0 ? { up: Math.min(5, Math.floor(o["up"])) } : {}),
+    ...(typeof o["up"] === "number" && o["up"] > 0 ? { up: Math.min(9, Math.floor(o["up"])) } : {}),
     ...(typeof o["obra"] === "number" && Number.isFinite(o["obra"]) ? { obra: o["obra"] } : {}),
     ...(validCrop && typeof plantedAt === "number" && parseWitherFrom(o["witherFrom"], plantedAt)
       ? { witherFrom: parseWitherFrom(o["witherFrom"], plantedAt)! }
@@ -288,6 +289,7 @@ export function parseSave(text: string): GameState | null {
       ...(stored.length ? { stored } : {}),
       ...(parseProtect(raw["protect"]) ? { protect: parseProtect(raw["protect"])! } : {}),
       ...(parseFishBook(raw["fishBook"]) ? { fishBook: parseFishBook(raw["fishBook"])! } : {}),
+      ...(typeof raw["era"] === "number" && raw["era"] > 0 ? { era: Math.floor(raw["era"]) } : {}),
     });
   } catch {
     return null;
@@ -312,6 +314,11 @@ export function loadGame(): GameState {
     // Um save que não deu para ler nunca é apagado: vira uma cópia de segurança antes de a
     // fazenda nova ocupar o lugar dele.
     if (text && !loaded) addBackup("sitio", text, "nao-abriu", Date.now());
+    // Zerar todos os sítios (RESET_ERA, desligado com 0): a fazenda de antes vira cópia de segurança.
+    if (text && loaded && RESET_ERA > 0 && loaded.era !== RESET_ERA) {
+      addBackup("sitio", text, "recomecar", Date.now());
+      return newGame(Date.now());
+    }
     return loaded ?? newGame(Date.now());
   } catch {
     return newGame(Date.now());

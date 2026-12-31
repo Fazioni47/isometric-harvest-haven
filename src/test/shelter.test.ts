@@ -11,6 +11,7 @@ import {
   place,
   produceProgress,
   releaseAnimal,
+  type FarmObject,
   type GameState,
   type Result,
 } from "@/game/logic";
@@ -20,10 +21,27 @@ const ok = (r: Result): GameState => {
   if (!r.ok) throw new Error(r.reason);
   return r.state;
 };
-/** Evolui e termina a obra na hora. */
+/** Evolui e termina a obra na hora (com um Celeiro no máximo, que libera qualquer nível). */
 const evolve = (s: GameState, id: string): Result => {
-  const r = upgrade(s, id, 0);
-  return r.ok ? { ...r, state: settleWorks(r.state, Number.MAX_SAFE_INTEGER) } : r;
+  const barn: FarmObject = {
+    id: "celeiro-teste",
+    kind: "celeiro",
+    col: 90,
+    row: 90,
+    flip: false,
+    crop: null,
+    plantedAt: null,
+    lastCollect: null,
+    watered: false,
+    up: 9,
+  };
+  const withBarn = s.objects.some((o) => o.kind === "celeiro")
+    ? s
+    : { ...s, objects: [...s.objects, barn] };
+  const r = upgrade(withBarn, id, 0);
+  if (!r.ok) return r;
+  const done = settleWorks(r.state, Number.MAX_SAFE_INTEGER);
+  return { ...r, state: { ...done, objects: done.objects.filter((o) => o.id !== barn.id) } };
 };
 const rich = (): GameState => ({
   ...createInitialState(),

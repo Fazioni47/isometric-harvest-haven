@@ -1,15 +1,20 @@
 import type { AssetKey } from "@/config/assetsConfig";
-import { STRUCTURES, type StructureId } from "./data";
-import { HOUSES, isHouse } from "./houses";
+import { CASH_HOURS_PER_NOTE, STRUCTURES, type StructureId } from "./data";
+import { HOUSES, isHouse, slotsAt } from "./houses";
 import type { FarmObject, GameState } from "./logic";
 
 /**
- * Níveis das construções (31/12/2026, pedido do Guilherme, no estilo de Clash of Clans): cada
- * construção vai do nível 1 ao 3. Evoluir custa moedas e leva um tempo de obra; durante a obra a
- * construção continua funcionando no nível de antes. O nível fica em `FarmObject.up` (nível - 1),
- * o mesmo campo que a ampliação das casas de bichos já usava, e a obra em `FarmObject.obra`.
+ * Níveis das construções (31/12/2026, pedidos do Guilherme, no estilo de Clash of Clans): cada
+ * construção vai do nível 1 ao 10. O Celeiro é o centro do sítio (como o Centro de Vila): nenhuma
+ * construção passa do nível dele, e sem Celeiro nada evolui. Algumas evoluções pedem também outra
+ * construção num certo nível. Os níveis 1 a 3 são rápidos e baratos, do 4 ao 6 a obra leva horas
+ * e do 7 ao 10 leva dias; o preço sobe 1,6 vez a cada nível. Há 2 construtores: no máximo 2 obras
+ * ao mesmo tempo. Durante a obra a construção continua funcionando no nível de antes.
+ * O nível fica em `FarmObject.up` (nível - 1) e a obra em `FarmObject.obra` (quando termina).
  */
-export const MAX_LEVEL = 3;
+export const MAX_LEVEL = 10;
+/** Obras ao mesmo tempo. */
+export const BUILDERS = 2;
 
 /** Construções que rendem mais por coleta a cada nível. */
 const PRODUCERS = ["poco", "barraca_feira", "caixa_dagua", "silo", "casa", "moinho"] as const;
@@ -24,22 +29,48 @@ export const LEVELED: readonly LeveledKind[] = [...PRODUCERS, "celeiro", "estufa
 export const isLeveled = (kind: string): kind is LeveledKind =>
   (LEVELED as readonly string[]).includes(kind);
 
-/** Rende por coleta: nível 1 100%, nível 2 150%, nível 3 200%. */
-const YIELD = [1, 1.5, 2];
+// Efeitos por nível (índice 0 = nível 1). Os primeiros níveis rendem muito; os últimos, menos por
+// moeda gasta, como no Clash.
+/** Rende por coleta. */
+const YIELD = [1, 1.5, 2, 2.3, 2.6, 2.9, 3.2, 3.5, 3.8, 4.2];
 /** Bônus do Celeiro nas colheitas. */
-export const BARN_BONUS_BY_LEVEL = [0.1, 0.15, 0.2];
+export const BARN_BONUS_BY_LEVEL = [0.1, 0.15, 0.2, 0.23, 0.26, 0.29, 0.32, 0.35, 0.38, 0.4];
 /** Quanto o regador adianta a planta com a Caixa-d'água. */
-export const TANK_SPEEDUP_BY_LEVEL = [0.35, 0.4, 0.45];
+export const TANK_SPEEDUP_BY_LEVEL = [0.35, 0.4, 0.45, 0.48, 0.5, 0.52, 0.54, 0.56, 0.58, 0.6];
 /** Tempo da planta híbrida na Estufa. */
-const CROSS_TIME = [1, 0.85, 0.7];
+const CROSS_TIME = [1, 0.85, 0.7, 0.65, 0.6, 0.56, 0.52, 0.48, 0.45, 0.42];
 
-/** Preço da obra (x o preço da construção), tempo e quantos níveis acima o jogador precisa. */
-const STEPS: Record<2 | 3, { price: number; ms: number; above: number }> = {
-  2: { price: 0.5, ms: 3_600_000, above: 2 },
-  3: { price: 1.5, ms: 4 * 3_600_000, above: 5 },
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+/** Tempo da obra para chegar a cada nível (índice 0 = nível 2). */
+const WORK_MS = [15 * MIN, HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY, 1.5 * DAY, 2 * DAY, 3 * DAY];
+/** Quantos níveis acima do nível de loja da construção o jogador precisa (índice 0 = nível 2). */
+const ABOVE = [2, 5, 7, 9, 11, 13, 15, 17, 19];
+/** Preço do nível 2 (x o preço da construção); cada nível seguinte custa 1,6 vez o anterior. */
+const FIRST_PRICE = 0.5;
+const PRICE_STEP = 1.6;
+
+/** Evoluções que pedem outra construção num certo nível (além do Celeiro). */
+const REQUIRES: Partial<Record<LeveledKind, Partial<Record<number, [LeveledKind, number]>>>> = {
+  moinho: { 4: ["silo", 3], 7: ["silo", 6] },
+  casa: { 4: ["moinho", 3], 7: ["moinho", 6] },
+  caixa_dagua: { 4: ["poco", 3], 7: ["poco", 6] },
+  estufa: { 4: ["caixa_dagua", 3], 7: ["caixa_dagua", 6] },
+  barraca_feira: { 4: ["silo", 3], 7: ["casa", 6] },
+  galinheiro: { 5: ["moinho", 4] },
+  curral: { 5: ["silo", 4] },
+  estabulo: { 5: ["silo", 4] },
+  chiqueiro: { 5: ["silo", 4] },
+  aprisco: { 5: ["silo", 4] },
+  coelheira: { 5: ["poco", 4] },
 };
-/** Notas Verdes para terminar uma obra na hora. */
-export const FINISH_WORK_CASH = 1;
+
+/**
+ * Níveis que têm arte própria (a dos outros é a do nível de arte abaixo, com detalhes desenhados
+ * no código). As artes dos níveis 4, 7 e 10 entram aqui conforme forem feitas.
+ */
+export const ART_LEVELS: readonly number[] = [2, 3];
 
 export function levelOf(obj: Pick<FarmObject, "kind" | "up">): number {
   if (!isLeveled(obj.kind)) return 1;
@@ -47,31 +78,29 @@ export function levelOf(obj: Pick<FarmObject, "kind" | "up">): number {
 }
 
 export interface NextLevel {
-  level: 2 | 3;
+  level: number;
   cost: number;
   ms: number;
   /** Nível do jogador para liberar. */
   needs: number;
+  /** Outra construção que precisa estar num certo nível. */
+  requires: [LeveledKind, number] | null;
 }
 
 /** A próxima evolução, ou null se a construção já está no máximo (ou não tem níveis). */
 export function nextLevel(obj: Pick<FarmObject, "kind" | "up">): NextLevel | null {
   if (!isLeveled(obj.kind)) return null;
-  const now = levelOf(obj);
-  if (now >= MAX_LEVEL) return null;
-  const level = (now + 1) as 2 | 3;
-  const s = STEPS[level];
+  const cur = levelOf(obj);
+  if (cur >= MAX_LEVEL) return null;
+  const level = cur + 1;
   const def = STRUCTURES[obj.kind];
   return {
     level,
-    cost: Math.round(def.cost * s.price),
-    ms: s.ms,
-    needs: def.level + s.above,
+    cost: Math.round(def.cost * FIRST_PRICE * PRICE_STEP ** (level - 2)),
+    ms: WORK_MS[level - 2]!,
+    needs: def.level + ABOVE[level - 2]!,
+    requires: REQUIRES[obj.kind]?.[level] ?? null,
   };
-}
-
-export function yieldMult(obj: Pick<FarmObject, "kind" | "up">): number {
-  return (PRODUCERS as readonly string[]).includes(obj.kind) ? YIELD[levelOf(obj) - 1]! : 1;
 }
 
 /** O melhor nível entre as construções daquele tipo no sítio (0 se não houver nenhuma). */
@@ -81,21 +110,54 @@ export function bestLevel(state: GameState, kind: LeveledKind): number {
   return best;
 }
 
+/** Obras em andamento agora (cada uma ocupa um construtor). */
+export const worksOn = (state: GameState, now: number) =>
+  state.objects.filter((o) => o.obra !== undefined && o.obra > now).length;
+
+/** O que impede a próxima evolução, em uma frase, ou null se dá para evoluir (fora as moedas). */
+export function upgradeBlock(state: GameState, obj: FarmObject, now: number): string | null {
+  const next = nextLevel(obj);
+  if (!next || obj.kind === "plot") return "Já está no nível máximo.";
+  if (obj.obra !== undefined && obj.obra > now) return "A obra ainda não terminou.";
+  if (state.level < next.needs) return `O nível ${next.level} libera no seu nível ${next.needs}.`;
+  if (obj.kind !== "celeiro") {
+    const barn = bestLevel(state, "celeiro");
+    if (barn === 0) return "Construa o Celeiro, o centro do sítio, para evoluir.";
+    if (barn < next.level) return `Evolua o Celeiro para o nível ${next.level} antes.`;
+  }
+  if (next.requires) {
+    const [kind, lvl] = next.requires;
+    if (bestLevel(state, kind) < lvl) return `Precisa de ${STRUCTURES[kind].name} no nível ${lvl}.`;
+  }
+  if (worksOn(state, now) >= BUILDERS)
+    return `Os ${BUILDERS} construtores estão ocupados. Espere uma obra terminar.`;
+  return null;
+}
+
+/** Notas Verdes para terminar a obra na hora: 1 a cada 4 horas que faltam, no mínimo 1. */
+export function finishWorkCost(obj: Pick<FarmObject, "obra">, now: number): number {
+  if (obj.obra === undefined) return 0;
+  return Math.max(1, Math.ceil((obj.obra - now) / (CASH_HOURS_PER_NOTE * HOUR)));
+}
+
+export function yieldMult(obj: Pick<FarmObject, "kind" | "up">): number {
+  return (PRODUCERS as readonly string[]).includes(obj.kind) ? YIELD[levelOf(obj) - 1]! : 1;
+}
+
 export const crossTimeFactor = (obj: Pick<FarmObject, "kind" | "up">) =>
   CROSS_TIME[levelOf(obj) - 1]!;
 
 /** Vagas de uma casa de bichos no nível dado. */
 export function homeSlots(kind: StructureId, level: number): number {
   if (!isHouse(kind)) return 0;
-  const def = HOUSES[kind];
-  return def.slots + Math.min(level - 1, def.maxUp) * def.step;
+  return slotsAt(HOUSES[kind], level - 1);
 }
 
 /** O que o nível dá, em uma linha, para a janela de evoluir. */
 export function levelPerk(kind: LeveledKind, level: number): string {
   if ((HOMES as readonly string[]).includes(kind)) return `${homeSlots(kind, level)} vagas`;
   if (kind === "celeiro")
-    return `Colheitas rendem +${Math.round(BARN_BONUS_BY_LEVEL[level - 1]! * 100)}%`;
+    return `Colheitas +${Math.round(BARN_BONUS_BY_LEVEL[level - 1]! * 100)}% · libera o nível ${level}`;
   if (kind === "estufa") {
     const cut = Math.round((1 - CROSS_TIME[level - 1]!) * 100);
     return cut ? `Híbridas crescem ${cut}% mais rápido` : "Cruza duas plantas";
@@ -109,9 +171,26 @@ export function levelPerk(kind: LeveledKind, level: number): string {
   return `${coins} moedas por coleta${extra}`;
 }
 
+/** O nível cuja arte a construção usa (o maior nível com arte própria até o dela). */
+export function artLevel(level: number): number {
+  let best = 1;
+  for (const l of ART_LEVELS) if (l <= level && l > best) best = l;
+  return best;
+}
+
 /** Arte de cada nível: o nível 1 é a arte de sempre. */
-export const levelArt = (kind: LeveledKind, level: number): AssetKey =>
-  level <= 1 ? STRUCTURES[kind].asset : (`${kind}_n${level === 2 ? 2 : 3}` as const);
+export const levelArt = (kind: LeveledKind, level: number): AssetKey => {
+  const a = artLevel(level);
+  return a <= 1 ? STRUCTURES[kind].asset : (`${kind}_n${a}` as AssetKey);
+};
+
+/** Faixa do nível para a bandeirinha desenhada no código: bronze, prata ou ouro. */
+export function levelTier(level: number): "bronze" | "prata" | "ouro" | null {
+  if (level >= 10) return "ouro";
+  if (level >= 7) return "prata";
+  if (level >= 4) return "bronze";
+  return null;
+}
 
 /** Obra pronta? */
 export const workDone = (obj: Pick<FarmObject, "obra">, now: number) =>

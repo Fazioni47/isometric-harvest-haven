@@ -3,7 +3,7 @@ import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { MATA } from "@/config/sitioArt";
 import { ANIMAL_PRODUCTION } from "@/game/data";
 import { isFloor } from "@/game/floors";
-import { HH, TILE_W, WORLD_H, WORLD_W, diamondPoints, farmCenter, tileTop } from "@/game/iso";
+import { HH, HW, TILE_W, WORLD_H, WORLD_W, diamondPoints, farmCenter, tileTop } from "@/game/iso";
 import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from "@/game/logic";
 import type { Looks } from "@/game/specials";
 import type { Walker } from "@/game/fazioniFarm";
@@ -37,6 +37,8 @@ import { readyFruit } from "./crossArt";
 import { FloorLayer } from "./FloorLayer";
 import { Sprite } from "./Sprite";
 import { WalkerDom } from "./WalkerDom";
+import { LevelFlag } from "./LevelFlag";
+import { levelOf } from "@/game/levels";
 import { useBaked } from "@/game/artBake";
 
 /** Mata em volta e o cenário pintado do Guilherme por baixo do terreno. */
@@ -776,6 +778,22 @@ export const WorldDom = memo(function WorldDom({
 
       {/* Avisos: regador nas plantas sem água, caixote nas construções com produção pronta */}
       {items.map(({ o, ready }) => markOf(o, state, now, ready, marks))}
+      {/* Bandeirinha dos níveis 4 a 10 (levels.ts), no canto de cima à esquerda da construção */}
+      {items.map(({ o }) => {
+        if (o.kind === "plot" || levelOf(o) < 4) return null;
+        // Fincada no chão, no meio da borda da frente à esquerda.
+        const { w, h } = sizeOf(o.kind);
+        const b = tileTop(o.col + w, o.row + h);
+        return (
+          <LevelFlag
+            key={`nivel-${o.id}`}
+            level={levelOf(o)}
+            left={b.x - HW * w * 0.5 - 4}
+            top={b.y - HH * w * 0.5 - 34}
+            size={28}
+          />
+        );
+      })}
     </>
   );
 });

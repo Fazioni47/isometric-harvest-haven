@@ -2,16 +2,18 @@ import { guideCounts, type GuideProgress } from "./guide";
 import { capacity, hasRoomFor, headcount, isHouse, noRoomText, slotsOf } from "./houses";
 import {
   BARN_BONUS_BY_LEVEL,
-  FINISH_WORK_CASH,
   TANK_SPEEDUP_BY_LEVEL,
   bestLevel,
   crossTimeFactor,
+  finishWorkCost,
   nextLevel,
+  upgradeBlock,
   workDone,
   yieldMult,
 } from "./levels";
 import {
   BOOST_CASH_COST,
+  RESET_ERA,
   CASH_HOURS_PER_NOTE,
   PROTECTIONS,
   SPEEDUPS,
@@ -205,6 +207,8 @@ export interface GameState {
   protect?: Protection;
   /** Álbum da pescaria: quantos de cada peixe já foram pescados (saves antigos começam vazios). */
   fishBook?: Partial<Record<FishId, number>>;
+  /** Rodada do zerar todos os sítios (RESET_ERA) em que esta fazenda começou. */
+  era?: number;
 }
 
 export interface Protection {
@@ -429,8 +433,16 @@ export function newGame(now: number): GameState {
     obj("ovelha", 7, 5),
     obj("laranjeira", 2, 1),
     obj("feno", 1, 6),
+    // O Celeiro é o centro do sítio (levels.ts): toda fazenda nova já começa com ele.
+    obj("celeiro", 6, 1),
   ];
-  const start = { ...base, objects, nextId: n + 1, witherSince: now + STARTER_GRACE_MS };
+  const start = {
+    ...base,
+    objects,
+    nextId: n + 1,
+    witherSince: now + STARTER_GRACE_MS,
+    ...(RESET_ERA > 0 ? { era: RESET_ERA } : {}),
+  };
   // Fazenda nova começa com o Fazioni no primeiro passo do tutorial.
   return { ...start, guide: { step: 0, base: guideCounts(start) } };
 }
@@ -1493,9 +1505,8 @@ export function upgrade(state: GameState, id: string, now: number): Result {
   if (!obj || obj.kind === "plot") return fail("Construção não encontrada.");
   const next = nextLevel(obj);
   if (!next) return fail(`${STRUCTURES[obj.kind].name} já está no nível máximo.`);
-  if (obj.obra !== undefined) return fail("A obra ainda não terminou.");
-  if (state.level < next.needs)
-    return fail(`O nível ${next.level} libera no seu nível ${next.needs}.`);
+  const block = upgradeBlock(state, obj, now);
+  if (block) return fail(block);
   if (state.coins < next.cost) return fail(`Faltam ${next.cost - state.coins} moedas.`);
   return reward(
     { ...state, objects: replace(state, id, { obra: now + next.ms }) },
@@ -1517,13 +1528,14 @@ export function settleWorks(state: GameState, now: number): GameState {
   };
 }
 
-/** Termina a obra na hora com Notas Verdes. */
+/** Termina a obra na hora com Notas Verdes (1 a cada 4 horas que faltam). */
 export function finishWork(state: GameState, id: string, now: number): Result {
   const obj = find(state, id);
   if (!obj || obj.obra === undefined) return fail("Não há obra aqui.");
-  if (state.cash < FINISH_WORK_CASH) return fail("Falta 1 Nota Verde.");
+  const cost = finishWorkCost(obj, now);
+  if (state.cash < cost) return fail(`Faltam ${cost - state.cash} Notas Verdes.`);
   const done = settleWorks({ ...state, objects: replace(state, id, { obra: now }) }, now);
-  return reward(done, 0, 0, -FINISH_WORK_CASH);
+  return reward(done, 0, 0, -cost);
 }
 
 export function refundOf(obj: FarmObject): number {

@@ -9,6 +9,7 @@ import {
   upgrade,
   place,
   remove,
+  type FarmObject,
   type GameState,
   type Result,
 } from "@/game/logic";
@@ -18,10 +19,27 @@ const ok = (r: Result): GameState => {
   if (!r.ok) throw new Error(r.reason);
   return r.state;
 };
-/** Evolui e termina a obra na hora. */
+/** Evolui e termina a obra na hora (com um Celeiro no máximo, que libera qualquer nível). */
 const evolve = (s: GameState, id: string): Result => {
-  const r = upgrade(s, id, 0);
-  return r.ok ? { ...r, state: settleWorks(r.state, Number.MAX_SAFE_INTEGER) } : r;
+  const barn: FarmObject = {
+    id: "celeiro-teste",
+    kind: "celeiro",
+    col: 90,
+    row: 90,
+    flip: false,
+    crop: null,
+    plantedAt: null,
+    lastCollect: null,
+    watered: false,
+    up: 9,
+  };
+  const withBarn = s.objects.some((o) => o.kind === "celeiro")
+    ? s
+    : { ...s, objects: [...s.objects, barn] };
+  const r = upgrade(withBarn, id, 0);
+  if (!r.ok) return r;
+  const done = settleWorks(r.state, Number.MAX_SAFE_INTEGER);
+  return { ...r, state: { ...done, objects: done.objects.filter((o) => o.id !== barn.id) } };
 };
 const rich = (): GameState => ({
   ...createInitialState(),
@@ -62,9 +80,11 @@ describe("casas dos bichos", () => {
     expect(capacity(s, "aprisco")).toBe(HOUSES.aprisco.slots + HOUSES.aprisco.step);
     expect(s.coins).toBe(before - STRUCTURES.aprisco.cost * 0.5);
     s = ok(evolve(s, id));
+    s = ok(evolve(s, id));
+    // O nível 5 do Aprisco pede o Silo no nível 4.
     expect(evolve(s, id).ok).toBe(false);
     const back = parseSave(serializeSave(s));
-    expect(back && capacity(back, "aprisco")).toBe(8);
+    expect(back && capacity(back, "aprisco")).toBe(9);
   });
 
   it("o relógio do bicho é real: passa no save e o ciclo recomeça do zero na coleta", () => {

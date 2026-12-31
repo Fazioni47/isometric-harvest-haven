@@ -910,5 +910,13 @@
 "Cruza duas plantas": "Crosses two plants",
 "A obra ainda não terminou.": "The upgrade isn't done yet.",
 "Falta 1 Nota Verde.": "You need 1 Green Note.",
-"Os peixes do dia saem das 6h às 18h, e os da noite, das 18h às 6h. Cada peixe novo no álbum dá +{0} XP.": "Day fish bite from 6 AM to 6 PM, night fish from 6 PM to 6 AM. Each new fish in the album gives +{0} XP."
+"Os peixes do dia saem das 6h às 18h, e os da noite, das 18h às 6h. Cada peixe novo no álbum dá +{0} XP.": "Day fish bite from 6 AM to 6 PM, night fish from 6 PM to 6 AM. Each new fish in the album gives +{0} XP.",
+"Construa o Celeiro, o centro do sítio, para evoluir.": "Build the Barn, the heart of the farm, to upgrade.",
+"Evolua o Celeiro para o nível {0} antes.": "Upgrade the Barn to level {0} first.",
+"Precisa de {0} no nível {1}.": "Needs {0} at level {1}.",
+"Os {0} construtores estão ocupados. Espere uma obra terminar.": "Both {0} builders are busy. Wait for an upgrade to finish.",
+"Já está no nível máximo.": "Already at max level.",
+"Obra de {0}. Continua funcionando durante a obra. Construtores livres: {1} de {2}.": "{0} of construction. It keeps working meanwhile. Free builders: {1} of {2}.",
+"Colheitas +{0}% · libera o nível {1}": "Harvests +{0}% · unlocks level {1}",
+"Você já tem o Celeiro, o centro do sítio.": "You already have the Barn, the heart of the farm."
 }
