@@ -27,7 +27,7 @@ const ripe = (o: FarmObject, now: number, state: GameState) =>
   o.kind === "plot" &&
   !!o.crop &&
   cropProgress(o, now) >= 1 &&
-  !isWithered(o, now, state.witherSince);
+  !isWithered(o, now, state);
 
 /**
  * O que acontece sozinho com o tempo: itens que passam a produzir começam a contar, a

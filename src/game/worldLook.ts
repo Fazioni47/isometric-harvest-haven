@@ -18,6 +18,7 @@ import {
   type FarmObject,
   type GameState,
   type ObjKind,
+  type WitherClock,
 } from "@/game/logic";
 import type { Rect } from "@/game/camera";
 // Cenário pintado do Guilherme (864x1152): o gramado vazio do meio fica sob o terreno, que ocupa
@@ -83,7 +84,7 @@ export function liftOf(kind: ObjKind): number {
 export function assetFor(
   obj: FarmObject,
   now: number,
-  witherSince = 0,
+  witherSince: WitherClock = 0,
   state?: GameState,
 ): AssetKey | null {
   if (obj.kind === "plot") {
@@ -202,7 +203,7 @@ export function alive(obj: FarmObject, now: number) {
 export function isReady(
   obj: FarmObject,
   now: number,
-  witherSince: number,
+  witherSince: WitherClock,
   state?: GameState,
 ): boolean {
   if (obj.kind === "plot")
@@ -271,7 +272,7 @@ export function padLayers(obj: FarmObject): { pts: { x: number; y: number }[]; a
 /** Como fica a terra do canteiro: arada, com sementes, seca (sem água) ou de planta murcha. */
 export type Soil = "arada" | "semeada" | "seca" | "murcha";
 
-export function soilOf(obj: FarmObject, now: number, witherSince = 0): Soil {
+export function soilOf(obj: FarmObject, now: number, witherSince: WitherClock = 0): Soil {
   if (!obj.crop) return "arada";
   if (isWithered(obj, now, witherSince)) return "murcha";
   if (!obj.watered && stageOf(cropProgress(obj, now)) === 1) return "seca";

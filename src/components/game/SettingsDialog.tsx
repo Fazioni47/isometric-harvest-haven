@@ -9,7 +9,8 @@ import {
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { REASON_LABEL, type BackupReason } from "@/lib/saveBackups";
-import type { Platform } from "@/game/platform";
+import { platform, type Platform } from "@/game/platform";
+import { avisoStatus, turnOffAvisos, turnOnAvisos, type AvisoStatus } from "@/lib/avisos";
 import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
 
 interface Props {
@@ -31,6 +32,52 @@ interface Props {
   onRestoreBackup?: (index: number) => void;
   /** Troca de idioma (só na versão para portais de jogos). */
   language?: Platform["language"];
+}
+
+const AVISO_TEXT: Record<AvisoStatus, string> = {
+  ligado: "Você recebe um aviso no celular quando a próxima colheita ficar pronta, com o jogo fechado.",
+  desligado: "Receba um aviso no celular quando a próxima colheita ficar pronta.",
+  bloqueado: "Os avisos estão bloqueados. Libere em Ajustes, Notificações, Sítio, e volte aqui.",
+  "tela-inicial":
+    "No iPhone o aviso só funciona com o Sítio na Tela de Início: toque em Compartilhar, depois em Adicionar à Tela de Início, abra o Sítio pelo ícone e ligue aqui.",
+  "sem-suporte": "Este navegador não recebe avisos.",
+};
+
+/** Liga e desliga o aviso de colheita pronta (só no site). */
+function AvisoRow({ open }: { open: boolean }) {
+  const [status, setStatus] = useState<AvisoStatus>("desligado");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (open) setStatus(avisoStatus());
+  }, [open]);
+  const can = status === "ligado" || status === "desligado";
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      if (status === "ligado") {
+        await turnOffAvisos();
+        setStatus("desligado");
+      } else setStatus(await turnOnAvisos());
+    } catch {
+      setStatus(avisoStatus());
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
+      <span>
+        Avisar quando a colheita ficar pronta
+        <span className="block text-xs font-bold text-muted-foreground">{AVISO_TEXT[status]}</span>
+      </span>
+      <Switch
+        checked={status === "ligado"}
+        disabled={!can || busy}
+        onCheckedChange={() => void toggle()}
+        aria-label="Avisar quando a colheita ficar pronta"
+      />
+    </label>
+  );
 }
 
 export function SettingsDialog({
@@ -79,6 +126,8 @@ export function SettingsDialog({
             <Switch checked={!!musicOn} onCheckedChange={onToggleMusic} aria-label="Música" />
           </label>
         )}
+
+        {platform().id === "web" && <AvisoRow open={open} />}
 
         <label className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 font-bold">
           Efeitos sonoros

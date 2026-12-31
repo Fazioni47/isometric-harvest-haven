@@ -23,6 +23,7 @@ import { Route as SitioRouteImport } from './routes/sitio'
 import { Route as SitioBetaRouteImport } from './routes/sitio-beta'
 import { Route as JogosFazioniRouteImport } from './routes/jogos.fazioni'
 import { Route as ApiMercadopagoWebhookRouteImport } from './routes/api.mercadopago.webhook'
+import { Route as ApiSitioAvisosRouteImport } from './routes/api.sitio-avisos'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,6 +95,11 @@ const ApiMercadopagoWebhookRoute = ApiMercadopagoWebhookRouteImport.update({
   path: '/api/mercadopago/webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSitioAvisosRoute = ApiSitioAvisosRouteImport.update({
+  id: '/api/sitio-avisos',
+  path: '/api/sitio-avisos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -110,6 +116,7 @@ export interface FileRoutesByFullPath {
   '/sitio-beta': typeof SitioBetaRoute
   '/jogos/fazioni': typeof JogosFazioniRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
+  '/api/sitio-avisos': typeof ApiSitioAvisosRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -126,6 +133,7 @@ export interface FileRoutesByTo {
   '/sitio-beta': typeof SitioBetaRoute
   '/jogos/fazioni': typeof JogosFazioniRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
+  '/api/sitio-avisos': typeof ApiSitioAvisosRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/sitio-beta': typeof SitioBetaRoute
   '/jogos/fazioni': typeof JogosFazioniRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
+  '/api/sitio-avisos': typeof ApiSitioAvisosRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/sitio-beta'
     | '/jogos/fazioni'
     | '/api/mercadopago/webhook'
+    | '/api/sitio-avisos'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/sitio-beta'
     | '/jogos/fazioni'
     | '/api/mercadopago/webhook'
+    | '/api/sitio-avisos'
   id:
     | '__root__'
     | '/'
@@ -193,6 +204,7 @@ export interface FileRouteTypes {
     | '/sitio-beta'
     | '/jogos/fazioni'
     | '/api/mercadopago/webhook'
+    | '/api/sitio-avisos'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -210,6 +222,7 @@ export interface RootRouteChildren {
   SitioBetaRoute: typeof SitioBetaRoute
   JogosFazioniRoute: typeof JogosFazioniRoute
   ApiMercadopagoWebhookRoute: typeof ApiMercadopagoWebhookRoute
+  ApiSitioAvisosRoute: typeof ApiSitioAvisosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -312,6 +325,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMercadopagoWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/sitio-avisos': {
+      id: '/api/sitio-avisos'
+      path: '/api/sitio-avisos'
+      fullPath: '/api/sitio-avisos'
+      preLoaderRoute: typeof ApiSitioAvisosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -330,6 +350,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitioBetaRoute: SitioBetaRoute,
   JogosFazioniRoute: JogosFazioniRoute,
   ApiMercadopagoWebhookRoute: ApiMercadopagoWebhookRoute,
+  ApiSitioAvisosRoute: ApiSitioAvisosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

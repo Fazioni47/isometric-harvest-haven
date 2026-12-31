@@ -43,6 +43,21 @@ const KEY = "sitio-pe-de-vento:save";
 const num = (v: unknown, fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : fallback;
 
+function parseWitherFrom(raw: unknown, planted: number): FarmObject["witherFrom"] | undefined {
+  const w = raw as Record<string, unknown> | null | undefined;
+  if (!w || w["planted"] !== planted || typeof w["at"] !== "number" || !Number.isFinite(w["at"]))
+    return undefined;
+  return { at: w["at"], planted };
+}
+
+function parseProtect(raw: unknown): GameState["protect"] {
+  const p = raw as Record<string, unknown> | null | undefined;
+  if (!p || typeof p["from"] !== "number" || typeof p["until"] !== "number") return undefined;
+  if (!Number.isFinite(p["from"]) || !Number.isFinite(p["until"]) || p["until"] < p["from"])
+    return undefined;
+  return { from: p["from"], until: p["until"] };
+}
+
 function parseObject(raw: unknown): FarmObject | null {
   if (!raw || typeof raw !== "object") return null;
   const o = raw as Record<string, unknown>;
@@ -77,6 +92,9 @@ function parseObject(raw: unknown): FarmObject | null {
     watered: !!validCrop && o["watered"] === true,
     ...(shelter && housed.length ? { housed } : {}),
     ...(typeof o["up"] === "number" && o["up"] > 0 ? { up: Math.min(5, Math.floor(o["up"])) } : {}),
+    ...(validCrop && typeof plantedAt === "number" && parseWitherFrom(o["witherFrom"], plantedAt)
+      ? { witherFrom: parseWitherFrom(o["witherFrom"], plantedAt)! }
+      : {}),
     ...(kind === "estufa" && parseCrossSlot(o["cross"])
       ? { cross: parseCrossSlot(o["cross"])! }
       : {}),
@@ -265,6 +283,7 @@ export function parseSave(text: string): GameState | null {
       ...(raw["extras"] ? { extras: parseExtras(raw["extras"], objects) } : {}),
       ...(raw["cross"] ? { cross: parseCrossBook(raw["cross"]) } : {}),
       ...(stored.length ? { stored } : {}),
+      ...(parseProtect(raw["protect"]) ? { protect: parseProtect(raw["protect"])! } : {}),
     });
   } catch {
     return null;

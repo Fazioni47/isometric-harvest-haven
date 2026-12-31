@@ -598,7 +598,7 @@ export const WorldDom = memo(function WorldDom({
   walker,
   showcase,
 }: WorldProps) {
-  const { objects, witherSince } = state;
+  const { objects } = state;
   const sorted = useMemo(() => [...objects].sort((a, b) => depthOf(a) - depthOf(b)), [objects]);
   // Caminhos e pisos vão pintados no chão (FloorLayer), emendados entre vizinhos.
   const floorSig = objects
@@ -620,8 +620,8 @@ export const WorldDom = memo(function WorldDom({
 
   // Uma passada só por objeto: o que está pronto e qual desenho usa agora.
   const items = sorted.map((o) => {
-    const ready = isReady(o, now, witherSince, state);
-    const base = assetFor(o, now, witherSince, state);
+    const ready = isReady(o, now, state, state);
+    const base = assetFor(o, now, state, state);
     const look = looks.kinds[o.kind];
     const { w, h } = sizeOf(o.kind);
     return {
@@ -671,7 +671,7 @@ export const WorldDom = memo(function WorldDom({
                 (isReadyPlot(o.col, o.row + 1) ? 4 : 0) |
                 (isReadyPlot(o.col - 1, o.row) ? 8 : 0)
               }
-              soil={soilOf(o, now, witherSince)}
+              soil={soilOf(o, now, state)}
             />
           ) : null,
         )}
@@ -713,7 +713,7 @@ export const WorldDom = memo(function WorldDom({
             flip={life ? life.flip : !!o.flip}
             lit={o.kind !== "plot"}
             tint={
-              o.kind === "plot" && isWithered(o, now, witherSince)
+              o.kind === "plot" && isWithered(o, now, state)
                 ? WITHER_TINT
                 : look?.art
                   ? undefined

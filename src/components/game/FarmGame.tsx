@@ -31,6 +31,8 @@ import {
   reviveCost,
   canClaimDaily,
   buyExpansion,
+  buyProtection,
+  speedUp,
   claimDaily,
   claimDailyDouble,
   clearWithered,
@@ -115,7 +117,7 @@ import { InventoryDialog } from "./InventoryDialog";
 import { EstufaDialog } from "./EstufaDialog";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
-import { ShopDialog, type ShopTab } from "./ShopDialog";
+import { ShopDialog, type HelpPick, type ShopTab } from "./ShopDialog";
 import { PixDialog } from "./PixDialog";
 import { useSpecials } from "./useSpecials";
 import { backupCurrent, listBackups } from "@/lib/saveBackups";
@@ -133,6 +135,7 @@ import {
   skipGuide,
 } from "@/game/guide";
 import { TopBar } from "./TopBar";
+import { nextAviso, scheduleAviso } from "@/lib/avisos";
 import { ASSETS } from "@/config/assetsConfig";
 import { CashIcon, CoinIcon } from "./icons";
 
@@ -554,7 +557,7 @@ export function FarmGame({
       if (tool !== "select") return false;
       if (obj.kind !== "plot") return !!stateRef.current && canCollect(stateRef.current, obj, t);
       if (obj.crop)
-        return cropProgress(obj, t) >= 1 && !isWithered(obj, t, stateRef.current?.witherSince ?? 0);
+        return cropProgress(obj, t) >= 1 && !isWithered(obj, t, stateRef.current ?? 0);
       return !!activeSeed && (stateRef.current?.coins ?? 0) >= CROPS[activeSeed].cost;
     },
     [activeSeed, placing, tool],
@@ -702,7 +705,7 @@ export function FarmGame({
           }
           return;
         }
-        if (isWithered(obj, t, stateRef.current?.witherSince ?? 0)) {
+        if (isWithered(obj, t, stateRef.current ?? 0)) {
           sfx.click();
           setPopup({ id: obj.id, mode: "info" });
           return;
@@ -767,6 +770,40 @@ export function FarmGame({
       `🎉 Sua fazenda cresceu para ${res.state.size}x${res.state.size}! Tudo continua no mesmo lugar.`,
       { id: "aviso" },
     );
+  };
+
+  // Aviso de colheita pronta: ao sair do jogo marca o próximo; ao voltar, cancela.
+  useEffect(() => {
+    const leave = () => {
+      if (stateRef.current) scheduleAviso(nextAviso(stateRef.current, Date.now()));
+    };
+    const onVisibility = () =>
+      document.visibilityState === "hidden" ? leave() : scheduleAviso(null);
+    scheduleAviso(null);
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", leave);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", leave);
+    };
+  }, []);
+
+  /** Proteção contra murchar ou acelerador, pagos com Notas Verdes. */
+  const buyHelp = (pick: HelpPick) => {
+    const now = Date.now();
+    const res = apply((s) =>
+      "protect" in pick ? buyProtection(s, pick.protect, now) : speedUp(s, pick.speed, now),
+    );
+    if (!res.ok) return;
+    sfx.levelUp();
+    setShopOpen(false);
+    const msg =
+      "protect" in pick
+        ? `🛡️ Plantações protegidas até ${new Date(res.state.protect!.until).toLocaleString("pt-BR", { weekday: "short", hour: "2-digit", minute: "2-digit" })}.`
+        : pick.speed === "plantas"
+          ? `⚡ ${res.count} plantações adiantadas!`
+          : `⚡ ${res.count} animais adiantados!`;
+    toast.success(msg, { id: "aviso" });
   };
 
   /** Vai para a fazenda de um vizinho, ou volta para casa (null). */
@@ -1163,7 +1200,7 @@ export function FarmGame({
       const def = CROPS[obj.crop];
       const p = cropProgress(obj, now);
       const stage = stageOf(p);
-      if (isWithered(obj, now, state.witherSince)) {
+      if (isWithered(obj, now, state)) {
         return (
           <Bubble title={`${def.name} murcho`} sub="Passou do ponto de colher.">
             {pinned && (
@@ -1201,7 +1238,7 @@ export function FarmGame({
         );
       }
       if (stage === 4) {
-        const wither = (witherAt(obj, state.witherSince) ?? now) - now;
+        const wither = (witherAt(obj, state) ?? now) - now;
         return (
           <Bubble
             title={def.name}
@@ -1656,6 +1693,7 @@ export function FarmGame({
         onPickSeed={pickSeed}
         onPickStructure={pickStructure}
         onBuyExpansion={expand}
+        onBuyHelp={buyHelp}
         specials={{
           owned: specials.owned,
           looks: state.looks,

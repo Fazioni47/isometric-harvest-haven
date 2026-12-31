@@ -432,7 +432,7 @@ function makeScene(Phaser: typeof PhaserNS) {
       for (const o of s.state.objects) {
         if (o.kind !== "plot") continue;
         const t = tileTop(o.col, o.row);
-        const soil = soilOf(o, s.now, s.state.witherSince);
+        const soil = soilOf(o, s.now, s.state);
         const c = SOIL_COLORS[soil];
         // Mesmo desenho do PlotGround do mapa em DOM, ponto por ponto.
         const pts = diamond(o.col, o.row, 1);
@@ -479,7 +479,7 @@ function makeScene(Phaser: typeof PhaserNS) {
         g.strokePoints(pts, true, true);
         g.lineStyle(2.5, 0x9fd04d, 0.9);
         g.strokePoints(pts, true, true);
-        if (isReady(o, s.now, s.state.witherSince, s.state)) {
+        if (isReady(o, s.now, s.state, s.state)) {
           g.lineStyle(3, 0xf5c542, 1);
           g.strokePoints(diamond(o.col, o.row, 2), true, true);
         }
@@ -509,7 +509,7 @@ function makeScene(Phaser: typeof PhaserNS) {
     drawObjects(s: WorldSnapshot) {
       const seen = new Set<string>();
       for (const o of s.state.objects) {
-        const base = assetFor(o, s.now, s.state.witherSince, s.state);
+        const base = assetFor(o, s.now, s.state, s.state);
         if (!base) continue;
         const look = s.looks.kinds[o.kind];
         const key = (look?.art ?? base) as AssetKey;
@@ -580,7 +580,7 @@ function makeScene(Phaser: typeof PhaserNS) {
           .setDisplaySize(width, width * ratio)
           .setFlipX(flip)
           .setY(v.baseY);
-        const withered = o.kind === "plot" && isWithered(o, s.now, s.state.witherSince);
+        const withered = o.kind === "plot" && isWithered(o, s.now, s.state);
         if (withered) v.img.setTint(0x9c8c76);
         else if (o.kind !== "plot") {
           // Luz do alto à esquerda: os cantos de baixo e da direita ficam mais escuros.
@@ -603,7 +603,7 @@ function makeScene(Phaser: typeof PhaserNS) {
       v.anim =
         o.id === s.selectedId
           ? "selected"
-          : isReady(o, s.now, s.state.witherSince, s.state) && !(s.showcase && o.kind === "plot")
+          : isReady(o, s.now, s.state, s.state) && !(s.showcase && o.kind === "plot")
             ? "ready"
             : life
               ? "idle"
@@ -809,17 +809,17 @@ function makeScene(Phaser: typeof PhaserNS) {
         const crate =
           o.kind !== "plot" &&
           showsCrate(o.kind) &&
-          isReady(o, s.now, s.state.witherSince, s.state);
+          isReady(o, s.now, s.state, s.state);
         const eggs =
           o.kind === "galinheiro" &&
           !!o.housed?.length &&
-          isReady(o, s.now, s.state.witherSince, s.state);
+          isReady(o, s.now, s.state, s.state);
         // Bicho de produção pronto: o ícone do produto fica parado acima dele.
         const product =
-          o.kind !== "plot" && isReady(o, s.now, s.state.witherSince, s.state)
+          o.kind !== "plot" && isReady(o, s.now, s.state, s.state)
             ? ANIMAL_PRODUCTION[o.kind]?.icon
             : undefined;
-        const fruit = readyFruit(o, isReady(o, s.now, s.state.witherSince, s.state));
+        const fruit = readyFruit(o, isReady(o, s.now, s.state, s.state));
         const url = eggs
           ? urlOf("ovo_ouro")
           : crate

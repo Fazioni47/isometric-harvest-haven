@@ -38,6 +38,23 @@ export const BOOST_CASH_COST = 1;
 export const CASH_HOURS_PER_NOTE = 4;
 export const BARN_BONUS = 0.1;
 
+/**
+ * Proteção contra murchar (pedido do Guilherme, 31/12/2026), paga com Notas Verdes: enquanto
+ * vale, nenhuma planta pronta murcha, e a contagem para murchar recomeça quando ela acaba.
+ * Mais horas saem mais baratas por hora, e o preço fica abaixo de reviver uma Melancia (6).
+ */
+export const PROTECTIONS = [
+  { hours: 24, cash: 3 },
+  { hours: 36, cash: 4 },
+  { hours: 48, cash: 5 },
+] as const;
+/** Aceleradores: adiantam de uma vez tudo o que está crescendo (plantações) ou produzindo (animais). */
+export const SPEEDUPS = {
+  plantas: { hours: 6, cash: 4 },
+  animais: { hours: 12, cash: 4 },
+} as const;
+export type SpeedupKind = keyof typeof SPEEDUPS;
+
 /** Abrigos: o Galinheiro guarda aves e o Estábulo guarda cavalos. */
 export interface ShelterDef {
   slots: number;

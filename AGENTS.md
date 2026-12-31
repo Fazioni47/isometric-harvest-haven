@@ -63,6 +63,9 @@ use the editor.
 
 - Baked art (2026-12-31): the light gradient over standing art, the cast shadow and the fence's contact shadow used to be a mask, a blur filter and a drop-shadow on every copy, and WebKit keeps an extra image buffer for each. `src/game/artBake.ts` paints each look once on a canvas (light with `source-atop`, the blurred silhouette with the canvas shadow because Safari has no canvas `filter`, shadows at `SHADOW_RES` pixels per point) into a blob image shared by every copy; `useBaked(recipe)` returns it, and until it is ready the plain art shows. Keep per-copy masks, filters and clip paths out of the world.
 
+- Ajudas com Notas Verdes (2026-12-31, Guilherme's request): shop tab "🛡️ Ajudas". Protection against withering (`PROTECTIONS`: 24h 3, 36h 4, 48h 5 notes) is farm-wide, kept in `GameState.protect` (`from`, `until`); plants not yet withered when it starts don't wither during it and their wither clock restarts when it ends (`witherAt` takes the state as `WitherClock`). Buying while active adds hours; buying after one expired first stores each live plant's clock start in `FarmObject.witherFrom` (tagged with its `plantedAt`). Accelerators (`SPEEDUPS`) move every growing crop forward 6h or every producing animal 12h at once, 4 notes each (`speedUp`).
+- Harvest notifications (2026-12-31): see `docs/avisos.md`. Web Push without a library (`src/lib/webpush.ts`, checked against the RFC 8291 example), scheduled by the database (pg_cron), sent by `/api/sitio-avisos`.
+
 ## Sitemap architecture
 - Derive sitemap paths from router decisions with `src/lib/sitemap.ts`; every route must set `staticData.sitemap`. Why: public pages stay discoverable without manual URL inventories or exposing game saves.
 

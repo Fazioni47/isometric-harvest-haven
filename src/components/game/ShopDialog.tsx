@@ -7,15 +7,18 @@ import {
   CROP_ORDER,
   EXPANSIONS,
   MASTERY_GOALS,
+  PROTECTIONS,
+  SPEEDUPS,
   STRUCTURES,
   STRUCTURE_ORDER,
   formatTime,
   masteryStars,
   type CropId,
   type ShopSection,
+  type SpeedupKind,
   type StructureId,
 } from "@/game/data";
-import { nextExpansion, type GameState } from "@/game/logic";
+import { nextExpansion, protectionLeft, type GameState } from "@/game/logic";
 import { ASSETS } from "@/config/assetsConfig";
 import { SPECIALS, SPECIAL_GROUPS, formatBRL, type Special } from "@/game/specials";
 import { ShopArt } from "./ShopArt";
@@ -25,7 +28,16 @@ import { CoinIcon } from "./icons";
 import { GameClose, HIDE_DEFAULT_CLOSE } from "./GameClose";
 import { platform } from "@/game/platform";
 
-export type ShopTab = "sementes" | ShopSection | "veiculos" | "expansoes" | "especiais";
+export type ShopTab =
+  | "sementes"
+  | ShopSection
+  | "veiculos"
+  | "expansoes"
+  | "ajudas"
+  | "especiais";
+
+/** Ajudas pagas com Notas Verdes: proteção contra murchar (em horas) ou um acelerador. */
+export type HelpPick = { protect: number } | { speed: SpeedupKind };
 
 /** O que a loja precisa saber dos itens especiais (pagos em reais pelo Pix). */
 export interface SpecialsView {
@@ -50,6 +62,7 @@ interface Props {
   onPickSeed: (id: CropId) => void;
   onPickStructure: (id: StructureId) => void;
   onBuyExpansion: () => void;
+  onBuyHelp: (pick: HelpPick) => void;
   specials: SpecialsView;
 }
 
@@ -61,6 +74,7 @@ const TABS: [ShopTab, string][] = [
   ["decoracoes", "Decorações"],
   ["veiculos", "Veículos"],
   ["expansoes", "Expansão"],
+  ["ajudas", "🛡️ Ajudas"],
   ["especiais", "✨ Especiais"],
 ];
 
@@ -228,6 +242,89 @@ function SpecialPreview({ special }: { special: Special }) {
   );
 }
 
+/** Desenho das ajudas: escudo (proteção) ou raio sobre folha ou pata (aceleradores). */
+function HelpArt({ kind }: { kind: "escudo" | SpeedupKind }) {
+  return (
+    <svg viewBox="0 0 64 64" className="size-14 sm:size-16" aria-hidden="true">
+      {kind === "escudo" ? (
+        <>
+          <path
+            d="M32 5 54 13v16c0 15-9 25-22 30C19 54 10 44 10 29V13Z"
+            fill="#3e9a22"
+            stroke="#1f4d0c"
+            strokeWidth="3"
+          />
+          <path d="M32 11 48 17v12c0 11-6 19-16 23Z" fill="#7fd34f" />
+          <path d="m21 31 8 8 15-16" fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : (
+        <>
+          <circle cx="32" cy="34" r="25" fill={kind === "plantas" ? "#8fc24a" : "#e9b36a"} stroke="#5b3f1c" strokeWidth="3" />
+          {kind === "plantas" ? (
+            <path d="M18 46c2-16 12-24 28-26-2 16-12 25-28 26Zm0 0 14-14" fill="#3e9a22" stroke="#1f4d0c" strokeWidth="2.5" strokeLinejoin="round" />
+          ) : (
+            <g fill="#7a4f22">
+              <ellipse cx="32" cy="42" rx="9" ry="7" />
+              <circle cx="20" cy="32" r="4" />
+              <circle cx="27" cy="25" r="4" />
+              <circle cx="37" cy="25" r="4" />
+              <circle cx="44" cy="32" r="4" />
+            </g>
+          )}
+          <path d="M40 2 28 26h9l-6 20 18-28h-10l6-16Z" fill="#ffd23f" stroke="#8a5a00" strokeWidth="2.5" strokeLinejoin="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+const hoursText = (ms: number) => {
+  const h = Math.ceil(ms / 3_600_000);
+  return h <= 1 ? "menos de 1h" : `${h}h`;
+};
+
+function helpCards(state: GameState, onBuy: (pick: HelpPick) => void): Card[] {
+  const left = protectionLeft(state, Date.now());
+  const priced = (cash: number) => ({
+    cost: 0,
+    level: 1,
+    priceLabel: `${cash} Notas Verdes`,
+    ...(state.cash < cash ? { status: `Faltam ${cash - state.cash} notas` } : {}),
+  });
+  const protections: Card[] = PROTECTIONS.map((p) => ({
+    key: `protege${p.hours}`,
+    name: `Proteção ${p.hours}h`,
+    preview: <HelpArt kind="escudo" />,
+    note: (
+      <>
+        <p className="font-semibold">Nenhuma plantação murcha por {p.hours} horas.</p>
+        {left > 0 && (
+          <p className="mt-0.5 font-extrabold text-[#2f6d14]">Ativa: mais {hoursText(left)}. Soma.</p>
+        )}
+      </>
+    ),
+    ...priced(p.cash),
+    action: left > 0 ? "Somar" : "Comprar",
+    onPick: () => onBuy({ protect: p.hours }),
+  }));
+  const speeds: Card[] = (Object.keys(SPEEDUPS) as SpeedupKind[]).map((kind) => ({
+    key: `acelera_${kind}`,
+    name: kind === "plantas" ? "Acelerador de plantações" : "Acelerador de animais",
+    preview: <HelpArt kind={kind} />,
+    note: (
+      <p className="font-semibold">
+        {kind === "plantas"
+          ? `Adianta ${SPEEDUPS.plantas.hours}h em todas as plantações que estão crescendo.`
+          : `Adianta ${SPEEDUPS.animais.hours}h em todos os animais e abrigos.`}
+      </p>
+    ),
+    ...priced(SPEEDUPS[kind].cash),
+    action: "Usar",
+    onPick: () => onBuy({ speed: kind }),
+  }));
+  return [...protections, ...speeds];
+}
+
 function specialCard(special: Special, view: SpecialsView): Card {
   const owned = view.owned.includes(special.id);
   const inUse = owned && view.looks.includes(special.id);
@@ -288,6 +385,7 @@ export function ShopDialog({
   onPickSeed,
   onPickStructure,
   onBuyExpansion,
+  onBuyHelp,
   specials,
 }: Props) {
   const cols = useColumns();
@@ -432,6 +530,8 @@ export function ShopDialog({
         onPick: onBuyExpansion,
       };
     });
+  } else if (tab === "ajudas") {
+    cards = helpCards(state, onBuyHelp);
   } else if (tab === "especiais") {
     groups = SPECIAL_GROUPS.map((g) => g.label);
     const kind = SPECIAL_GROUPS.find((g) => g.label === filter)?.kind;
@@ -455,7 +555,7 @@ export function ShopDialog({
         <DialogDescription className="sr-only">
           {plantMode
             ? "Escolha a semente para plantar neste canteiro."
-            : "Sementes, árvores, animais, construções, decorações, veículos, expansões e itens especiais."}
+            : "Sementes, árvores, animais, construções, decorações, veículos, expansões, ajudas e itens especiais."}
         </DialogDescription>
 
         <div className="flex items-start gap-2">

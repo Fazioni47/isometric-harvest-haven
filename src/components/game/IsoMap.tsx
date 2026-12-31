@@ -403,7 +403,7 @@ export function IsoMap({
       .filter((o) => o.kind !== "plot")
       .sort((a, b) => depthOf(b) - depthOf(a))
       .flatMap((o) => {
-        const base = assetFor(o, now, state.witherSince, state);
+        const base = assetFor(o, now, state, state);
         if (!base) return [];
         const key = (looks.kinds[o.kind]?.art ?? base) as AssetKey;
         const asset = ASSETS[key];

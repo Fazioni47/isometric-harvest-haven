@@ -12,6 +12,9 @@ import {
   BARN_BONUS,
   BOOST_CASH_COST,
   CASH_HOURS_PER_NOTE,
+  PROTECTIONS,
+  SPEEDUPS,
+  type SpeedupKind,
   COMBO_MAX_BONUS,
   COMBO_STEP,
   COMBO_WINDOW_MS,
@@ -119,6 +122,11 @@ export interface FarmObject {
   up?: number;
   /** Estufa do Cruzamento: a planta híbrida que está crescendo dentro dela. */
   cross?: CrossSlot;
+  /**
+   * Proteção contra murchar que já acabou: o relógio de murchar deste plantio (o de `planted`)
+   * começa em `at`. Gravado só quando uma proteção nova substitui uma vencida.
+   */
+  witherFrom?: { at: number; planted: number };
 }
 
 export interface OrderItem {
@@ -186,7 +194,17 @@ export interface GameState {
    * estufa com híbrida) para voltar depois. Saves antigos não têm e começam vazios.
    */
   stored?: FarmObject[];
+  /** Proteção contra murchar comprada com Notas Verdes (vale para a fazenda toda). */
+  protect?: Protection;
 }
+
+export interface Protection {
+  from: number;
+  until: number;
+}
+
+/** O que decide quando uma planta murcha (o estado do jogo serve). */
+export type WitherClock = number | { witherSince: number; protect?: Protection | undefined };
 
 export interface NeighborVisit {
   /** Ajudas guardadas e a hora de onde conta a próxima recarga. */
@@ -540,15 +558,24 @@ export const STAGE_LABELS: Record<1 | 2 | 3 | 4, string> = {
   4: "Pronto para colher",
 };
 
-/** Hora em que a planta pronta murcha se ninguém colher. */
-export function witherAt(obj: FarmObject, witherSince: number): number | null {
+/**
+ * Hora em que a planta pronta murcha se ninguém colher. Uma proteção salva as plantas que ainda
+ * não tinham murchado quando ela começou: para elas a contagem só começa quando ela acaba.
+ */
+export function witherAt(obj: FarmObject, clock: WitherClock): number | null {
   if (!obj.crop || obj.plantedAt === null) return null;
+  const since = typeof clock === "number" ? clock : clock.witherSince;
+  const protect = typeof clock === "number" ? undefined : clock.protect;
   const grow = CROPS[obj.crop].growMs;
-  return Math.max(obj.plantedAt + grow, witherSince) + witherAfterMs(grow);
+  const after = witherAfterMs(grow);
+  const kept = obj.witherFrom?.planted === obj.plantedAt ? obj.witherFrom.at : 0;
+  const start = Math.max(obj.plantedAt + grow, since, kept);
+  if (protect && start + after > protect.from) return Math.max(start, protect.until) + after;
+  return start + after;
 }
 
-export function isWithered(obj: FarmObject, now: number, witherSince: number): boolean {
-  const at = witherAt(obj, witherSince);
+export function isWithered(obj: FarmObject, now: number, clock: WitherClock): boolean {
+  const at = witherAt(obj, clock);
   return at !== null && now >= at;
 }
 
@@ -760,7 +787,7 @@ export function harvest(state: GameState, plotId: string, now: number, roll = 1)
   const plot = find(state, plotId);
   if (!plot || plot.kind !== "plot" || !plot.crop) return fail("Nada para colher aqui.");
   if (cropProgress(plot, now) < 1) return fail("Ainda não está pronto.");
-  if (isWithered(plot, now, state.witherSince))
+  if (isWithered(plot, now, state))
     return fail("Essa planta murchou. Limpe o canteiro com a foice.");
   const def = CROPS[plot.crop];
   const hasBarn = state.objects.some((o) => o.kind === "celeiro");
@@ -1210,7 +1237,7 @@ export function cartHarvest(state: GameState, id: string, now: number, roll = 1)
       o.kind === "plot" &&
       !!o.crop &&
       cropProgress(o, now) >= 1 &&
-      !isWithered(o, now, state.witherSince) &&
+      !isWithered(o, now, state) &&
       gap(rectOf(o), rectOf(cart)) <= 1,
   );
   if (ready.length === 0) return fail("Nenhum canteiro pronto encostado no carrinho.");
@@ -1290,7 +1317,7 @@ export function water(state: GameState, plotId: string, now: number): Result {
 /** Limpa com a foice uma planta que murchou: a terra volta a ser grama e precisa ser arada. */
 export function clearWithered(state: GameState, plotId: string, now: number): Result {
   const plot = find(state, plotId);
-  if (!plot || plot.kind !== "plot" || !isWithered(plot, now, state.witherSince))
+  if (!plot || plot.kind !== "plot" || !isWithered(plot, now, state))
     return fail("Não há planta murcha aqui.");
   return reward({ ...state, objects: state.objects.filter((o) => o.id !== plotId) }, 0, 0);
 }
@@ -1298,7 +1325,7 @@ export function clearWithered(state: GameState, plotId: string, now: number): Re
 /** Revive com Notas Verdes uma planta que murchou: ela volta pronta para colher. */
 export function revive(state: GameState, plotId: string, now: number): Result {
   const plot = find(state, plotId);
-  if (!plot || plot.kind !== "plot" || !plot.crop || !isWithered(plot, now, state.witherSince))
+  if (!plot || plot.kind !== "plot" || !plot.crop || !isWithered(plot, now, state))
     return fail("Não há planta murcha aqui.");
   const price = reviveCost(plot);
   if (state.cash < price) return fail(`Faltam ${price - state.cash} Notas Verdes.`);
@@ -1328,6 +1355,56 @@ export function boost(state: GameState, plotId: string, now: number): Result {
     0,
     0,
   );
+}
+
+export const protectionLeft = (state: GameState, now: number) =>
+  state.protect ? Math.max(0, state.protect.until - now) : 0;
+
+/**
+ * Compra horas de proteção contra murchar. Somam com a que ainda vale; se a anterior já venceu,
+ * cada planta viva guarda quando o relógio dela recomeçou antes de a nova tomar o lugar.
+ */
+export function buyProtection(state: GameState, hours: number, now: number): Result {
+  const offer = PROTECTIONS.find((p) => p.hours === hours);
+  if (!offer) return fail("Essa proteção não existe.");
+  if (state.cash < offer.cash) return fail(`Faltam ${offer.cash - state.cash} Notas Verdes.`);
+  const ms = hours * 3_600_000;
+  const old = state.protect;
+  const active = !!old && old.until > now;
+  const objects =
+    old && !active
+      ? state.objects.map((o) => {
+          const at = witherAt(o, state);
+          if (o.kind !== "plot" || at === null || at <= now || o.plantedAt === null) return o;
+          return { ...o, witherFrom: { at: at - witherAfterMs(CROPS[o.crop!].growMs), planted: o.plantedAt } };
+        })
+      : state.objects;
+  const protect = active ? { from: old.from, until: old.until + ms } : { from: now, until: now + ms };
+  return reward({ ...state, objects, cash: state.cash - offer.cash, protect }, 0, 0);
+}
+
+/** Acelerador: adianta de uma vez as plantações que estão crescendo ou os animais produzindo. */
+export function speedUp(state: GameState, kind: SpeedupKind, now: number): Result {
+  const offer = SPEEDUPS[kind];
+  if (state.cash < offer.cash) return fail(`Faltam ${offer.cash - state.cash} Notas Verdes.`);
+  const ms = offer.hours * 3_600_000;
+  let moved = 0;
+  const objects = state.objects.map((o) => {
+    if (kind === "plantas") {
+      if (o.kind !== "plot" || !o.crop || o.plantedAt === null || cropProgress(o, now) >= 1) return o;
+      moved++;
+      return { ...o, plantedAt: Math.max(o.plantedAt - ms, now - CROPS[o.crop].growMs) };
+    }
+    if (o.kind === "plot" || STRUCTURES[o.kind].tab !== "animais" || o.lastCollect === null) return o;
+    if (!produceOf(o.kind) || produceProgress(o, now) >= 1) return o;
+    moved++;
+    return { ...o, lastCollect: Math.max(o.lastCollect - ms, now - cycleMs(o)) };
+  });
+  if (moved === 0)
+    return fail(
+      kind === "plantas" ? "Nenhuma plantação está crescendo agora." : "Nenhum animal está produzindo agora.",
+    );
+  return { ...reward({ ...state, objects, cash: state.cash - offer.cash }, 0, 0), count: moved } as Result;
 }
 
 export function place(
@@ -1534,7 +1611,7 @@ export function machineTargets(
       if (machine === "trator") return !o;
       if (!o || o.kind !== "plot") return false;
       if (machine === "semeadeira") return !o.crop;
-      return !!o.crop && cropProgress(o, now) >= 1 && !isWithered(o, now, state.witherSince);
+      return !!o.crop && cropProgress(o, now) >= 1 && !isWithered(o, now, state);
     },
   );
 }
@@ -1823,7 +1900,7 @@ export function popBalloon(state: GameState): Result {
 export function countReady(state: GameState, now: number): number {
   return state.objects.filter((o) =>
     o.kind === "plot"
-      ? !!o.crop && cropProgress(o, now) >= 1 && !isWithered(o, now, state.witherSince)
+      ? !!o.crop && cropProgress(o, now) >= 1 && !isWithered(o, now, state)
       : canCollect(state, o, now),
   ).length;
 }
@@ -1836,11 +1913,11 @@ export function safetyNet(
   now = Date.now(),
 ): { state: GameState; gifted: boolean } {
   const growing = state.objects.some(
-    (o) => o.kind === "plot" && o.crop && !isWithered(o, now, state.witherSince),
+    (o) => o.kind === "plot" && o.crop && !isWithered(o, now, state),
   );
   const producer = state.objects.some((o) => o.kind !== "plot" && produceOf(o.kind));
   const emptyPlot = state.objects.some(
-    (o) => o.kind === "plot" && (!o.crop || isWithered(o, now, state.witherSince)),
+    (o) => o.kind === "plot" && (!o.crop || isWithered(o, now, state)),
   );
   const needed = emptyPlot ? CROPS.trigo.cost : CROPS.trigo.cost + PLOW_COST;
   if (growing || producer || state.coins >= needed) return { state, gifted: false };
