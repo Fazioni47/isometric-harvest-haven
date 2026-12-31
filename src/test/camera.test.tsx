@@ -11,7 +11,8 @@ import {
   withinScenery,
   zoomStep,
 } from "@/game/camera";
-import { IsoMap, forestRect, sceneryRect } from "@/components/game/IsoMap";
+import { IsoMap } from "@/components/game/IsoMap";
+import { forestRect, sceneryRect } from "@/game/worldLook";
 import { MATA } from "@/config/sitioArt";
 import { existsSync } from "node:fs";
 import { farmCenter } from "@/game/iso";

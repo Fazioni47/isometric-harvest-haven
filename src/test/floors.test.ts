@@ -62,7 +62,7 @@ describe("lagoa e canteiros emendados", () => {
   });
 
   it("canteiros vizinhos sabem de que lado têm outro canteiro", async () => {
-    const { plotJoins } = await import("@/components/game/IsoMap");
+    const { plotJoins } = await import("@/game/worldLook");
     const j = plotJoins([tile("plot", 2, 2), tile("plot", 3, 2), tile("plot", 2, 3)]);
     expect(j.get("plot-2-2")).toEqual([false, true, true, false]);
     expect(j.get("plot-3-2")).toEqual([false, false, false, true]);
@@ -83,7 +83,9 @@ describe("chão em imagens pequenas (iPhone)", () => {
 
   it("o total de pixels tem teto, mesmo com a fazenda inteira de chão", async () => {
     const { floorPieces, FLOOR_MAX_PIXELS } = await import("@/game/floorPaint");
-    const objs = Array.from({ length: 900 }, (_, i) => tile("piso_pedra", i % 30, Math.floor(i / 30)));
+    const objs = Array.from({ length: 900 }, (_, i) =>
+      tile("piso_pedra", i % 30, Math.floor(i / 30)),
+    );
     const { pieces, scale } = floorPieces(floorShapes(objs));
     let px = 0;
     for (const p of pieces) px += (p.box.x1 - p.box.x0) * scale * ((p.box.y1 - p.box.y0) * scale);

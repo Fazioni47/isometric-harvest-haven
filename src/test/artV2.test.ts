@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ASSETS } from "@/config/assetsConfig";
 import { ART_V2, FRUIT_ART, NEW_ART, NEW_ART_V1 } from "@/config/sitioArt";
-import { footLift } from "@/components/game/IsoMap";
+import { footLift } from "@/game/worldLook";
 
 describe("artes v2 (peças avulsas)", () => {
   it("todo arquivo de arte usado existe, e as antigas continuam guardadas", () => {

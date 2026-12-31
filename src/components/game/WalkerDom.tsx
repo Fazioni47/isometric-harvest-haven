@@ -12,11 +12,13 @@ export function WalkerDom({ walker }: { walker: Walker }) {
       const box = boxRef.current;
       const img = imgRef.current;
       if (box && img) {
-        box.style.left = `${p.x - p.width / 2}px`;
-        box.style.top = `${p.y - p.height}px`;
-        box.style.zIndex = String(p.depth);
+        // Mover com transform não refaz o layout da página a cada quadro (left/top refaziam).
+        box.style.transform = `translate(${p.x - p.width / 2}px, ${p.y - p.height}px)`;
+        const z = String(p.depth);
+        if (box.style.zIndex !== z) box.style.zIndex = z;
         if (!img.src.endsWith(p.url)) img.src = p.url;
-        img.style.transform = p.pose.flip ? "scaleX(-1)" : "";
+        const flip = p.pose.flip ? "scaleX(-1)" : "";
+        if (img.style.transform !== flip) img.style.transform = flip;
       }
       raf = requestAnimationFrame(tick);
     };
@@ -27,7 +29,7 @@ export function WalkerDom({ walker }: { walker: Walker }) {
   return (
     <div
       ref={boxRef}
-      className="pointer-events-none absolute"
+      className="pointer-events-none absolute left-0 top-0"
       style={{ width: first.width, height: first.height }}
     >
       <img

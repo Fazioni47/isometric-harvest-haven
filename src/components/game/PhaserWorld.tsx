@@ -29,8 +29,8 @@ import {
   sceneryH,
   forestRect,
   soilOf,
-  type Ghost,
-} from "./IsoMap";
+} from "@/game/worldLook";
+import type { Ghost } from "./IsoMap";
 
 /**
  * Mapa do Sítio desenhado pelo Phaser (versão de teste em /sitio-beta). Desenha só o mundo:
