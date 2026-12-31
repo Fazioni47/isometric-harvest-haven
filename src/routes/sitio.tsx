@@ -8,8 +8,11 @@ const DESCRIPTION =
 export const Route = createFileRoute("/sitio")({
   staticData: { sitemap: true },
   // ?porta=1: o jogador já passou pela porta do celeiro na capa; abre direto a fazenda.
-  validateSearch: (search: Record<string, unknown>): { porta?: 1 } =>
-    search["porta"] === 1 || search["porta"] === "1" ? { porta: 1 } : {},
+  // ?amigo=CODIGO: link de convite de um amigo; atravessa a capa e o jogo abre a janela dos amigos.
+  validateSearch: (search: Record<string, unknown>): { porta?: 1; amigo?: string } => ({
+    ...(search["porta"] === 1 || search["porta"] === "1" ? { porta: 1 as const } : {}),
+    ...(typeof search["amigo"] === "string" ? { amigo: search["amigo"].slice(0, 12) } : {}),
+  }),
   head: () => ({
     meta: [
       { title: TITLE },
@@ -24,7 +27,7 @@ export const Route = createFileRoute("/sitio")({
 });
 
 function Sitio() {
-  const { porta } = Route.useSearch();
+  const { porta, amigo } = Route.useSearch();
   const navigate = useNavigate();
   return (
     <FarmEntrance
@@ -34,7 +37,7 @@ function Sitio() {
       itemFx
       classicHud
       through={porta === 1}
-      onEnter={() => navigate({ to: "/sitio", search: { porta: 1 } })}
+      onEnter={() => navigate({ to: "/sitio", search: { porta: 1, ...(amigo ? { amigo } : {}) } })}
     />
   );
 }

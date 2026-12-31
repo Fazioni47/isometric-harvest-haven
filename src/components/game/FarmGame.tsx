@@ -41,6 +41,7 @@ import {
   cropProgress,
   cycleMs,
   deliverOrder,
+  helpFriend,
   helpNeighbor,
   houseAnimal,
   releaseAnimal,
@@ -104,6 +105,10 @@ import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
 import { LevelUpBanner } from "./LevelUpBanner";
 import { NeighborView } from "./NeighborView";
 import { FazioniFarmView } from "./FazioniFarmView";
+import { FriendFarmView } from "./FriendFarmView";
+import { FriendsDialog, useAmigos } from "./FriendsDialog";
+import { cloudConfigured, useSession } from "@/lib/cloud";
+import { limpaCodigo } from "@/lib/amigos";
 import { BONECO_ROSTO } from "@/game/fazioniFarm";
 import { ShelterDialog } from "./ShelterDialog";
 import { InventoryDialog } from "./InventoryDialog";
@@ -175,7 +180,8 @@ const center = (id: string) => {
 
 const isMachine = (t: Tool): t is MachineId => t in MACHINES;
 
-type VisitId = "ze" | "fazioni";
+/** "amigo:<id>" é a fazenda de um amigo de verdade (conta com amizade dos dois lados). */
+type VisitId = "ze" | "fazioni" | `amigo:${string}`;
 
 /**
  * Vizinhos da barra de amigos: o Fazioni (fazenda modelo, só para olhar) e o Zé abrem a fazenda;
@@ -239,6 +245,30 @@ export function FarmGame({
   /** Fazenda que está sendo visitada: a do Zé (ajudar) ou a do Fazioni (fazenda modelo). */
   const [visitingId, setVisitingId] = useState<VisitId | null>(null);
   const visiting = visitingId !== null;
+  // Amigos de verdade (2026-12-31): só com conta; a lista vem do banco.
+  const { session } = useSession();
+  const logado = !!session;
+  const amigos = useAmigos(logado);
+  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [convite, setConvite] = useState<string | null>(null);
+  // Link de convite (/sitio?amigo=CODIGO): abre a janela dos amigos com o código no campo.
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    const c = limpaCodigo(url.searchParams.get("amigo") ?? "");
+    if (!c) return;
+    url.searchParams.delete("amigo");
+    window.history.replaceState(window.history.state, "", url);
+    setConvite(c);
+    setFriendsOpen(true);
+  }, []);
+  const amigoVisitado = visitingId?.startsWith("amigo:")
+    ? amigos.amigos.find((a) => `amigo:${a.id}` === visitingId && a.estado === "amigo")
+    : undefined;
+  // Deixou de ser amigo (removeu ou bloqueou) durante a visita: volta para casa.
+  useEffect(() => {
+    if (visitingId?.startsWith("amigo:") && !amigoVisitado) setVisitingId(null);
+  }, [visitingId, amigoVisitado]);
   /** Galinheiro ou Estábulo com a janela de gestão aberta. */
   const [shelterId, setShelterId] = useState<string | null>(null);
   /** Estufa do Cruzamento com a janela aberta. */
@@ -763,6 +793,18 @@ export function FarmGame({
       if (piece && piece.kind !== "plot") sfx.animal(piece.kind);
       else sfx.water();
     }
+    spawnGain(x, y, res.coins, res.xp, !!res.bonus);
+  };
+
+  const helpAmigo = (obj: FarmObject, x: number, y: number) => {
+    if (!amigoVisitado) return;
+    const res = apply((s) => helpFriend(s, amigoVisitado.id, obj, Date.now()));
+    if (!res.ok) return;
+    if (res.bonus) {
+      sfx.levelUp();
+      toast.success(`As 5 ajudas da rodada! Ganhou moedas, XP e 1 Nota Verde.`, { id: "presente" });
+    } else if (obj.kind !== "plot") sfx.animal(obj.kind);
+    else sfx.water();
     spawnGain(x, y, res.coins, res.xp, !!res.bonus);
   };
 
@@ -1369,6 +1411,17 @@ export function FarmGame({
     <main className="jungle-bg fixed inset-0 overflow-hidden">
       {visitingId === "fazioni" ? (
         <FazioniFarmView now={now} engine={engine} />
+      ) : amigoVisitado ? (
+        <FriendFarmView
+          amigo={amigoVisitado}
+          state={state}
+          now={now}
+          onHelp={helpAmigo}
+          onChat={() => {
+            setChatId(amigoVisitado.id);
+            setFriendsOpen(true);
+          }}
+        />
       ) : visitingId === "ze" ? (
         <NeighborView state={state} now={now} onHelp={help} engine={engine} />
       ) : (
@@ -1402,7 +1455,13 @@ export function FarmGame({
         <TopBar
           state={state}
           visiting={visiting}
-          visitName={visitingId === "fazioni" ? "Fazenda do Fazioni" : "Fazenda do Zé"}
+          visitName={
+            amigoVisitado
+              ? `Fazenda de ${amigoVisitado.nome}`
+              : visitingId === "fazioni"
+                ? "Fazenda do Fazioni"
+                : "Fazenda do Zé"
+          }
           fuel={fuelNow(state, now).fuel}
           fuelNextMs={fuelNextIn(state, now)}
           onSettings={() => {
@@ -1491,7 +1550,33 @@ export function FarmGame({
           fuelNextMs={fuelNextIn(state, now)}
           friends={[
             { id: "voce", name: "Você", level: state.level, points: state.xp, art: "casa" },
-            ...FRIENDS,
+            ...FRIENDS.slice(0, 2),
+            ...amigos.amigos
+              .filter((a) => a.estado === "amigo")
+              .map((a) => ({
+                id: `amigo:${a.id}`,
+                name: a.nome,
+                level: a.nivel ?? 1,
+                points: a.xp ?? 0,
+                emoji: "🧑‍🌾",
+                badge: a.naoLidas,
+              })),
+            // Sem banco (versão para portais) não há amigos de verdade.
+            ...(cloudConfigured
+              ? [
+                  {
+                    id: "amigos",
+                    name: "Amigos",
+                    level: 0,
+                    points: 0,
+                    emoji: "➕",
+                    badge:
+                      amigos.amigos.filter((a) => a.estado === "pedido").length +
+                      amigos.amigos.reduce((n, a) => n + a.naoLidas, 0),
+                  },
+                ]
+              : []),
+            ...FRIENDS.slice(2),
           ]}
           missionsOpen={missionsOpen}
           missionsBadge={missionsBadge}
@@ -1529,8 +1614,11 @@ export function FarmGame({
           onFriend={(id) => {
             if (id === "voce") {
               if (visiting) visit(null);
-            } else if (id === "ze" || id === "fazioni") {
-              if (visitingId !== id) visit(id);
+            } else if (id === "ze" || id === "fazioni" || id.startsWith("amigo:")) {
+              if (visitingId !== id) visit(id as VisitId);
+            } else if (id === "amigos") {
+              sfx.open();
+              setFriendsOpen(true);
             } else {
               sfx.click();
               const f = FRIENDS.find((x) => x.id === id);
@@ -1573,6 +1661,22 @@ export function FarmGame({
         }}
       />
       <PixDialog pix={specials.pix} onClose={specials.close} onUse={(id) => switchLook(id, true)} />
+      <FriendsDialog
+        open={friendsOpen}
+        onOpenChange={(o) => {
+          setFriendsOpen(o);
+          if (!o) setChatId(null);
+        }}
+        logado={logado}
+        amigos={amigos}
+        codigoInicial={convite}
+        chatId={chatId}
+        onChat={setChatId}
+        onVisit={(a) => {
+          setFriendsOpen(false);
+          visit(`amigo:${a.id}`);
+        }}
+      />
       <DailyDialog
         open={dailyOpen}
         onOpenChange={setDailyOpen}

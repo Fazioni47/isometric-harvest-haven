@@ -1669,10 +1669,10 @@ export function helpNextIn(state: GameState, now: number): number {
   return h.helps >= HELPS_MAX ? 0 : h.helpsAt + HELP_EVERY_MS - now;
 }
 
-/** Só plantações e animais do Zé aceitam ajuda (regar ou alimentar). */
-export function canHelp(piece: NeighborPiece): boolean {
+/** Só plantações e animais aceitam ajuda (regar ou alimentar), na fazenda do Zé ou de um amigo. */
+export function canHelp(piece: Pick<NeighborPiece, "kind"> & { crop?: CropId | null }): boolean {
   if (piece.kind === "plot") return !!piece.crop;
-  return STRUCTURES[piece.kind].tab === "animais";
+  return STRUCTURES[piece.kind]?.tab === "animais";
 }
 
 /**
@@ -1682,11 +1682,32 @@ export function canHelp(piece: NeighborPiece): boolean {
 export function helpNeighbor(state: GameState, pieceId: string, now: number): Result {
   const piece = NEIGHBOR_FARM.find((p) => p.id === pieceId);
   if (!piece || !canHelp(piece)) return fail("Aqui não precisa de ajuda.");
-  if (state.neighbor.helpedIds.includes(pieceId))
+  return spendHelp(state, pieceId, now);
+}
+
+/** Chave da ajuda num amigo: o id do item não se repete com os do Zé nem entre amigos. */
+export const friendHelpKey = (friendId: string, objId: string) => `${friendId}:${objId}`;
+
+/**
+ * Rega ou alimenta algo na fazenda de um amigo de verdade. Usa as mesmas ajudas e o mesmo bônus
+ * do Zé, e só mexe no jogo de quem ajuda: a fazenda do amigo não muda.
+ */
+export function helpFriend(
+  state: GameState,
+  friendId: string,
+  obj: Pick<FarmObject, "id" | "kind" | "crop">,
+  now: number,
+): Result {
+  if (!canHelp(obj)) return fail("Aqui não precisa de ajuda.");
+  return spendHelp(state, friendHelpKey(friendId, obj.id), now);
+}
+
+function spendHelp(state: GameState, key: string, now: number): Result {
+  if (state.neighbor.helpedIds.includes(key))
     return fail("Você já ajudou aqui. Escolha outra plantação ou animal.");
   const tank = helpsNow(state, now);
   if (tank.helps < 1) return fail("Suas ajudas acabaram. Elas voltam com o tempo.");
-  const helpedIds = [...state.neighbor.helpedIds, pieceId];
+  const helpedIds = [...state.neighbor.helpedIds, key];
   const bonus = helpedIds.length >= HELPS_MAX;
   const left = tank.helps - 1;
   const res = reward(

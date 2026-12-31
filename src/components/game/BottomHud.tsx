@@ -7,9 +7,12 @@ import { MACHINES, MACHINE_ORDER, type MachineId } from "@/game/data";
 /** "store" guarda no baú o item tocado no terreno. */
 export type Tool = "select" | "hoe" | "water" | "shovel" | "move" | "store" | MachineId;
 
-/** Vizinhos da barra de amigos. Só a fazenda do Zé abre por enquanto; os outros são de mentirinha. */
+/**
+ * Cartões da barra de amigos: você, o Fazioni e o Zé, os amigos de verdade ("amigo:<id>"), o botão
+ * "amigos" que abre a janela, e os vizinhos de mentirinha.
+ */
 export interface Friend {
-  id: "voce" | "ze" | string;
+  id: "voce" | "ze" | "amigos" | string;
   name: string;
   level: number;
   points: number;
@@ -17,6 +20,8 @@ export interface Friend {
   /** Desenho que não está no mapa de artes (o rosto do Fazioni). */
   url?: string;
   emoji?: string;
+  /** Bolinha vermelha com o número (mensagens não lidas, pedidos de amizade). */
+  badge?: number;
 }
 
 interface Props {
@@ -228,16 +233,22 @@ export function BottomHud(props: Props) {
         }
       >
         <ul className="flex gap-1 overflow-x-auto sm:gap-1.5" aria-label="Amigos">
-          {friends.map((f, i) => {
+          {friends.map((f) => {
             const here =
               f.id === "voce" ? !visiting : visiting && f.id === (props.visitingId ?? "ze");
             return (
-              <li key={f.id} className={`shrink-0 ${i >= 3 ? "hidden sm:block" : ""}`}>
+              <li key={f.id} className="shrink-0">
                 <button
                   type="button"
                   onClick={() => props.onFriend(f.id)}
-                  title={f.id === "voce" ? "Minha Fazenda" : `Visitar ${f.name}`}
-                  className={`flex w-12 flex-col items-center rounded-lg border-2 px-0.5 py-0.5 sm:w-20 sm:py-1 ${classic ? "bg-gradient-to-b from-[#fffbe8] to-[#f1dfa6] text-[#2f5a12] shadow-[0_2px_0_#b0700f]" : "bg-[#f6e7c1] text-[#3b2610] shadow-[0_2px_0_#8a6232]"} ${here ? "border-accent ring-2 ring-accent" : classic ? "border-[#e0b45a]" : "border-[#b08850]"}`}
+                  title={
+                    f.id === "voce"
+                      ? "Minha Fazenda"
+                      : f.id === "amigos"
+                        ? "Adicionar e conversar com amigos"
+                        : `Visitar ${f.name}`
+                  }
+                  className={`relative flex w-12 flex-col items-center rounded-lg border-2 px-0.5 py-0.5 sm:w-20 sm:py-1 ${classic ? "bg-gradient-to-b from-[#fffbe8] to-[#f1dfa6] text-[#2f5a12] shadow-[0_2px_0_#b0700f]" : "bg-[#f6e7c1] text-[#3b2610] shadow-[0_2px_0_#8a6232]"} ${here ? "border-accent ring-2 ring-accent" : classic ? "border-[#e0b45a]" : "border-[#b08850]"}`}
                 >
                   <span
                     className={`flex size-8 items-center justify-center overflow-hidden rounded-md sm:size-12 ${classic ? "bg-[#fff4cf]" : "bg-[#d9e9a8]"}`}
@@ -260,10 +271,19 @@ export function BottomHud(props: Props) {
                   >
                     {f.name}
                   </span>
-                  <span className="text-[8px] font-bold leading-none sm:text-[10px]">
-                    Nv {f.level}
-                    <span className="hidden sm:inline"> · {fmt(f.points)}</span>
-                  </span>
+                  {f.id === "amigos" ? (
+                    <span className="text-[8px] font-bold leading-none sm:text-[10px]">Chat</span>
+                  ) : (
+                    <span className="text-[8px] font-bold leading-none sm:text-[10px]">
+                      Nv {f.level}
+                      <span className="hidden sm:inline"> · {fmt(f.points)}</span>
+                    </span>
+                  )}
+                  {!!f.badge && (
+                    <span className="absolute right-0 top-0 min-w-4 rounded-full bg-destructive px-1 text-center text-[10px] font-extrabold leading-4 text-white">
+                      {f.badge}
+                    </span>
+                  )}
                 </button>
               </li>
             );

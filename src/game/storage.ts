@@ -129,7 +129,7 @@ function parseSize(raw: unknown, objects: FarmObject[]): number {
   return Math.min(GRID_SIZE, Math.max(START_SIZE, size));
 }
 
-/** Visita ao Zé. Fazendas de antes do vizinho chegam com as 5 ajudas prontas. */
+/** Visitas ao Zé e aos amigos. Fazendas de antes do vizinho chegam com as 5 ajudas prontas. */
 function parseNeighbor(raw: unknown): GameState["neighbor"] {
   const n = (raw ?? {}) as Record<string, unknown>;
   const ids = new Set(NEIGHBOR_FARM.map((p) => p.id));
@@ -137,7 +137,10 @@ function parseNeighbor(raw: unknown): GameState["neighbor"] {
     helps: Math.min(HELPS_MAX, count(n["helps"], HELPS_MAX)),
     helpsAt: num(n["helpsAt"], Date.now()),
     helpedIds: Array.isArray(n["helpedIds"])
-      ? n["helpedIds"].filter((id): id is string => typeof id === "string" && ids.has(id))
+      ? n["helpedIds"].filter(
+          // Ajuda num amigo vem como "amigo:item" (friendHelpKey).
+          (id): id is string => typeof id === "string" && (ids.has(id) || id.includes(":")),
+        )
       : [],
   };
 }
