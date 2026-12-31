@@ -91,7 +91,7 @@ function FuelCounter({
           className="animate-pop absolute left-1/2 top-full z-50 mt-2 w-60 -translate-x-1/2 rounded-2xl border-2 border-wood-dark bg-card px-3 py-2 text-left text-xs font-bold leading-snug text-foreground shadow-lg sm:w-64 sm:text-sm"
         >
           <p className="font-display text-sm font-extrabold sm:text-base">
-            Combustível das máquinas: {fuel} de {max}
+            Combustível das máquinas e da pescaria: {fuel} de {max}
           </p>
           <p className="mt-1">
             {full ? "Tanque cheio." : `Enche sozinho: +1 a cada ${every}s. Próximo em ${secs}s.`}

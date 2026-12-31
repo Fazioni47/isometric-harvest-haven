@@ -47,6 +47,8 @@ import {
   helpNeighbor,
   houseAnimal,
   releaseAnimal,
+  castLine,
+  landFish,
   fuelNextIn,
   fuelNow,
   harvest,
@@ -115,6 +117,7 @@ import { BONECO_ROSTO } from "@/game/fazioniFarm";
 import { ShelterDialog } from "./ShelterDialog";
 import { InventoryDialog } from "./InventoryDialog";
 import { EstufaDialog } from "./EstufaDialog";
+import { PescariaDialog } from "./PescariaDialog";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type HelpPick, type ShopTab } from "./ShopDialog";
@@ -281,6 +284,8 @@ export function FarmGame({
   const [shelterId, setShelterId] = useState<string | null>(null);
   /** Estufa do Cruzamento com a janela aberta. */
   const [estufaId, setEstufaId] = useState<string | null>(null);
+  /** Janela da Pescaria aberta (toque numa Lagoa sem peixe pronto). */
+  const [fishing, setFishing] = useState(false);
   const [missionsOpen, setMissionsOpen] = useState(false);
   const [missionsTab, setMissionsTab] = useState<"missoes" | "pedidos">("missoes");
   useEffect(() => setMissionsOpen(window.innerWidth >= 768), []);
@@ -728,6 +733,10 @@ export function FarmGame({
       } else if (obj.kind === "estufa") {
         sfx.click();
         setEstufaId(obj.id);
+        return;
+      } else if (obj.kind === "lagoa") {
+        sfx.click();
+        setFishing(true);
         return;
       } else if (itemFxOn() && obj.kind === "carrinho_mao") {
         const res = apply((s) => cartHarvest(s, obj.id, t, Math.random()));
@@ -1826,6 +1835,15 @@ export function FarmGame({
           if (estufa) gather(estufa, x, y);
         }}
       />
+      {fishing && (
+        <PescariaDialog
+          state={state}
+          now={now}
+          onClose={() => setFishing(false)}
+          onCast={() => apply((s) => castLine(s, Date.now())).ok}
+          onLand={(fish) => apply((s) => landFish(s, fish))}
+        />
+      )}
       <Floaters items={fx} onDone={removeFx} />
     </main>
   );

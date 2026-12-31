@@ -804,3 +804,18 @@ html.sitio-font [data-sonner-toast] {
   .capa-bicho { transform: scaleX(var(--vira)); }
   .capa-chegada { animation-duration: .2s; animation-delay: 0s; }
 }
+
+/* Pescaria na Lagoa (PescariaDialog): só transform e opacidade, nada roda com a janela fechada. */
+.pesca-boia { animation: pesca-boia 1.6s ease-in-out infinite; }
+.pesca-boia-afunda { animation: pesca-afunda 0.22s ease-in-out infinite alternate; }
+.pesca-onda { transform-box: fill-box; transform-origin: center; animation: pesca-onda 1.4s ease-out infinite; }
+.pesca-ponteiro { animation: pesca-ponteiro 1s linear infinite alternate; will-change: transform; }
+.pesca-salto { animation: pesca-salto 0.5s ease-out both; }
+@keyframes pesca-boia { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2px); } }
+@keyframes pesca-afunda { from { transform: translateY(2px); } to { transform: translateY(7px); } }
+@keyframes pesca-onda { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.6); opacity: 0; } }
+@keyframes pesca-ponteiro { from { transform: translateX(0); } to { transform: translateX(100%); } }
+@keyframes pesca-salto { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .pesca-boia, .pesca-onda, .pesca-salto { animation: none; }
+}

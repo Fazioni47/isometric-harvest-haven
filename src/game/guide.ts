@@ -223,6 +223,17 @@ export const HOW_TO_PLAY: HowToTopic[] = [
     ],
   },
   {
+    id: "pescaria",
+    title: "Pescaria",
+    icon: "🎣",
+    face: "joinha",
+    lines: [
+      "Com uma Lagoa no sítio (loja, Decorações), toque nela para pescar enquanto as plantas crescem.",
+      "Espere a boia afundar e toque na hora. Depois pare o ponteiro no meio da barra: amarelo dá Lambari, verde Tilápia e o dourado do meio, Tucunaré.",
+      "Cada lançada gasta 5 de combustível, que enche sozinho.",
+    ],
+  },
+  {
     id: "animais",
     title: "Animais e construções",
     icon: "🐔",

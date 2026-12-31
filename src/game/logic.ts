@@ -31,6 +31,9 @@ import {
   HELP_XP,
   FUEL_EVERY_MS,
   FUEL_MAX,
+  FISHES,
+  FISH_FUEL,
+  type FishId,
   XP_CURVE,
   fuelMax,
   MACHINES,
@@ -1565,6 +1568,31 @@ export function fuelNow(state: GameState, now: number): { fuel: number; fuelAt: 
   const gained = Math.max(0, Math.floor((now - state.fuelAt) / FUEL_EVERY_MS));
   const fuel = Math.min(max, state.fuel + gained);
   return { fuel, fuelAt: fuel >= max ? now : state.fuelAt + gained * FUEL_EVERY_MS };
+}
+
+/** Pescaria: lançar a linha na Lagoa gasta combustível. */
+export function castLine(state: GameState, now: number): Result {
+  if (!state.objects.some((o) => o.kind === "lagoa"))
+    return fail("Ponha uma Lagoa no sítio (loja, Decorações) para pescar.");
+  const tank = fuelNow(state, now);
+  if (tank.fuel < FISH_FUEL)
+    return fail(
+      `Falta combustível: cada lançada gasta ${FISH_FUEL} e ele enche +1 a cada ${FUEL_EVERY_MS / 1000} segundos.`,
+    );
+  const full = tank.fuel >= fuelMax(state.level);
+  return {
+    ok: true,
+    state: { ...state, fuel: tank.fuel - FISH_FUEL, fuelAt: full ? now : tank.fuelAt },
+    coins: 0,
+    xp: 0,
+    leveledTo: null,
+  };
+}
+
+/** O peixe chegou na margem: paga moedas e XP e conta para o troféu Pescador. */
+export function landFish(state: GameState, fish: FishId): Result {
+  const def = FISHES[fish];
+  return reward(bump(state, "peixe"), def.coins, def.xp);
 }
 
 /** Milissegundos até o próximo litro (0 com o tanque cheio). */
