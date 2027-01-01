@@ -38,12 +38,12 @@ export const BOOST_CASH_COST = 1;
 export const CASH_HOURS_PER_NOTE = 4;
 export const BARN_BONUS = 0.1;
 /**
- * Zerar todos os sítios (31/12/2026): pronto, mas desligado (0) até o Guilherme dizer sim. Com um
- * número maior que 0, toda fazenda salva sem esse `era` vira uma fazenda nova ao abrir (o save
- * antigo fica nas cópias de segurança do aparelho como "recomecar"). Para zerar de novo depois,
- * basta subir o número.
+ * Zerar todos os sítios: ligado em 1 em 01/01/2027, quando o Guilherme pediu "Zerar todas". Toda
+ * fazenda salva sem esse `era` vira uma fazenda nova ao abrir (o save antigo fica nas cópias de
+ * segurança do aparelho como "recomecar"; os da conta estão em sitio-teste/ nos arquivos do
+ * projeto). Para zerar de novo depois, basta subir o número.
  */
-export const RESET_ERA = 0;
+export const RESET_ERA = 1;
 
 /**
  * Proteção contra murchar (pedido do Guilherme, 31/12/2026), paga com Notas Verdes: enquanto
