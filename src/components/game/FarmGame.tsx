@@ -108,6 +108,7 @@ import { trophiesReady } from "@/game/trophies";
 import { TrophyWall } from "./TrophyWall";
 import { ComboMeter } from "./ComboMeter";
 import { DailyDialog } from "./DailyDialog";
+import { AvisoConvite } from "./AvisoConvite";
 import { Floaters, type Fx } from "./Floaters";
 import { IsoMap, type Ghost, type TileClick } from "./IsoMap";
 import { LevelUpBanner } from "./LevelUpBanner";
@@ -1760,6 +1761,21 @@ export function FarmGame({
           visit(`amigo:${a.id}`);
         }}
       />
+      {platform().id === "web" && (
+        <AvisoConvite
+          ready={
+            guideIdx === null &&
+            !visiting &&
+            !dailyOpen &&
+            !shopOpen &&
+            !settingsOpen &&
+            !helpOpen &&
+            !friendsOpen &&
+            !trophiesOpen &&
+            !inventoryOpen
+          }
+        />
+      )}
       <DailyDialog
         open={dailyOpen}
         onOpenChange={setDailyOpen}

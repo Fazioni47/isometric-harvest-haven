@@ -14,3 +14,16 @@ test("next aviso", () => {
   expect(n.body).toBe("Hora de colher: Morango!");
   expect(nextAviso({ ...s, objects: [s.objects[2]!] }, now)).toBe(null);
 });
+
+test("convite para ligar o aviso", async () => {
+  const { shouldInvite, INVITE_AGAIN_MS, INVITE_MAX_NO } = await import("@/lib/avisos");
+  const now = 1_000_000_000_000;
+  expect(shouldInvite("desligado", null, now)).toBe(true);
+  expect(shouldInvite("tela-inicial", null, now)).toBe(true);
+  expect(shouldInvite("ligado", null, now)).toBe(false);
+  expect(shouldInvite("bloqueado", null, now)).toBe(false);
+  expect(shouldInvite("sem-suporte", null, now)).toBe(false);
+  expect(shouldInvite("desligado", { at: now - INVITE_AGAIN_MS + 1, no: 1 }, now)).toBe(false);
+  expect(shouldInvite("desligado", { at: now - INVITE_AGAIN_MS, no: 1 }, now)).toBe(true);
+  expect(shouldInvite("desligado", { at: 0, no: INVITE_MAX_NO }, now)).toBe(false);
+});

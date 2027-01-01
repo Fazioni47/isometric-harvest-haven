@@ -148,3 +148,39 @@ export function scheduleAviso(next: NextAviso | null): void {
     p_body: next?.body ?? "",
   });
 }
+
+// Convite ao abrir o jogo (pedido do Guilherme, 01/01/2027): o navegador só deixa pedir a
+// permissão depois de um toque, então o jogo mostra um convite com o botão que liga na hora.
+// "Agora não" guarda a data: o convite volta depois de 3 dias e para de vez no 3º "Agora não"
+// (continua em Configurações).
+const INVITE_KEY = "sitio-avisos-convite";
+export const INVITE_AGAIN_MS = 3 * 24 * 60 * 60 * 1000;
+export const INVITE_MAX_NO = 3;
+
+export interface InviteMemory {
+  at: number;
+  no: number;
+}
+
+export function shouldInvite(status: AvisoStatus, memory: InviteMemory | null, now: number) {
+  if (status !== "desligado" && status !== "tela-inicial") return false;
+  return !memory || (memory.no < INVITE_MAX_NO && now - memory.at >= INVITE_AGAIN_MS);
+}
+
+export function inviteMemory(): InviteMemory | null {
+  try {
+    const m = JSON.parse(localStorage.getItem(INVITE_KEY) ?? "null") as InviteMemory | null;
+    return m && typeof m.at === "number" && typeof m.no === "number" ? m : null;
+  } catch {
+    return null;
+  }
+}
+
+export function inviteLater(now: number): void {
+  try {
+    const no = (inviteMemory()?.no ?? 0) + 1;
+    localStorage.setItem(INVITE_KEY, JSON.stringify({ at: now, no }));
+  } catch {
+    // sem localStorage o convite só volta na próxima vez que abrir
+  }
+}
