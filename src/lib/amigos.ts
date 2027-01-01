@@ -49,6 +49,7 @@ const ERROS: Record<string, string> = {
   login: "Entre na sua conta para ter amigos.",
   nome_tamanho: "O nome precisa ter de 2 a 16 letras.",
   nome_feio: "Escolha outro nome, sem palavrão.",
+  nome_reservado: "Esse nome é do criador do jogo. Escolha outro.",
   sem_perfil: "Escolha seu nome de fazendeiro primeiro.",
   codigo: "Não achei ninguém com esse código.",
   voce: "Esse é o seu próprio código.",

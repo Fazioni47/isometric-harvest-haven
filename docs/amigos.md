@@ -240,3 +240,17 @@ begin
 end $$;
 ```
 
+
+## Nome reservado "Fazioni" (01/01/2027)
+Pedido do Guilherme: a conta sitiopedevento@gmail.com é a conta do Fazioni (mestre, em
+`admin_users`, perfil "Fazioni"). `sitio_meu_perfil` recusa com `nome_reservado` qualquer nome
+que, sem acentos, espaços e trocando 0/1/3/4 por o/i/e/a, contenha "fazioni", a não ser para
+contas de `admin_users`. Trecho acrescentado depois do teste de palavrão:
+
+```sql
+if regexp_replace(translate(lower(n), 'áàâãäéèêëíìîïóòôõöúùûüç0134', 'aaaaaeeeeiiiiooooouuuucoiea'), '[^a-z]', '', 'g') like '%fazioni%'
+   and not exists (select 1 from admin_users a where a.user_id = eu) then
+  raise exception 'nome_reservado';
+end if;
+```
+Feito direto no banco (fora das migrações do Lovable), como o resto destas funções.
