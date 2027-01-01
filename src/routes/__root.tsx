@@ -15,6 +15,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { InstallTip } from "@/components/InstallTip";
+import { PasswordRecovery } from "@/components/account/PasswordRecovery";
 import { appHead } from "@/lib/pwa";
 import { currentHost } from "@/lib/host";
 import { MAQUETES_HOME, isMaquetesShortcut, pathAllowed, siteForHost } from "@/lib/site";
@@ -160,6 +161,7 @@ function RootComponent() {
       <Outlet />
       <Toaster position="top-center" offset={84} />
       <InstallTip />
+      <PasswordRecovery />
     </QueryClientProvider>
   );
 }

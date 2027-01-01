@@ -5,7 +5,7 @@ import { flushAndClear } from "@/lib/cloudSave";
 import { isAdmin } from "@/lib/admin";
 import type { Site } from "@/lib/site";
 
-type Mode = "entrar" | "criar";
+type Mode = "entrar" | "criar" | "recuperar";
 
 /**
  * Sign in, create an account or sign out, so progress is kept in the player's account.
@@ -102,7 +102,16 @@ export function AccountPanel({
     setError("");
     setNotice("");
     const creds = { email: email.trim(), password };
-    if (mode === "entrar") {
+    if (mode === "recuperar") {
+      const { error: err } = await sb.auth.resetPasswordForEmail(creds.email, {
+        redirectTo: window.location.origin,
+      });
+      if (err) setError(authErrorMessage(err));
+      else
+        setNotice(
+          "Se esse e-mail tiver conta, chega um link em alguns minutos. Olhe também o spam. Abra o link neste aparelho para criar a senha nova.",
+        );
+    } else if (mode === "entrar") {
       const { error: err } = await sb.auth.signInWithPassword(creds);
       if (err) setError(authErrorMessage(err));
       else onSignedIn?.();
@@ -146,7 +155,7 @@ export function AccountPanel({
               key={m}
               type="button"
               role="tab"
-              aria-selected={mode === m}
+              aria-selected={mode === m || (m === "entrar" && mode === "recuperar")}
               onClick={() => switchMode(m)}
             >
               {m === "entrar" ? "Entrar" : "Cadastrar-se"}
@@ -155,13 +164,19 @@ export function AccountPanel({
         </div>
       ) : (
         <h2 className="text-center font-display text-xl font-extrabold text-sky-950">
-          {mode === "entrar" ? "Entre para salvar seu progresso" : "Crie sua conta"}
+          {mode === "entrar"
+            ? "Entre para salvar seu progresso"
+            : mode === "recuperar"
+              ? "Esqueci minha senha"
+              : "Crie sua conta"}
         </h2>
       )}
       <p
         className={`mt-1 text-center font-body text-xs font-bold ${capa ? "mt-2 text-[#6b4423]" : "text-sky-900/75"}`}
       >
-        Com a conta, você continua o jogo em qualquer aparelho.
+        {mode === "recuperar"
+          ? "Mandamos um link para você criar uma senha nova."
+          : "Com a conta, você continua o jogo em qualquer aparelho."}
       </p>
       <form onSubmit={submit} className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-3">
         <label className={`grid gap-1 font-body text-sm font-extrabold ${labelText}`}>
@@ -175,18 +190,20 @@ export function AccountPanel({
             className={field}
           />
         </label>
-        <label className={`grid gap-1 font-body text-sm font-extrabold ${labelText}`}>
-          Senha
-          <input
-            type="password"
-            required
-            minLength={6}
-            autoComplete={mode === "entrar" ? "current-password" : "new-password"}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={field}
-          />
-        </label>
+        {mode !== "recuperar" && (
+          <label className={`grid gap-1 font-body text-sm font-extrabold ${labelText}`}>
+            Senha
+            <input
+              type="password"
+              required
+              minLength={6}
+              autoComplete={mode === "entrar" ? "current-password" : "new-password"}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={field}
+            />
+          </label>
+        )}
         {error && (
           <p role="alert" className="font-body text-sm font-bold text-red-700">
             {error}
@@ -206,16 +223,31 @@ export function AccountPanel({
               : "rounded-2xl bg-green-600 px-5 py-3 font-display text-lg font-extrabold text-white shadow-[0_4px_0_rgba(0,0,0,0.18)] active:translate-y-0.5 disabled:opacity-60"
           }
         >
-          {busy ? "Aguarde…" : mode === "entrar" ? "Entrar" : "Criar conta"}
+          {busy
+            ? "Aguarde…"
+            : mode === "entrar"
+              ? "Entrar"
+              : mode === "recuperar"
+                ? "Mandar o link"
+                : "Criar conta"}
         </button>
       </form>
+      {mode !== "criar" && (
+        <button
+          type="button"
+          onClick={() => switchMode(mode === "entrar" ? "recuperar" : "entrar")}
+          className={`mt-3 w-full text-center font-body text-sm font-extrabold underline ${capa ? "text-[#7a4a22]" : "text-sky-800"}`}
+        >
+          {mode === "entrar" ? "Esqueci minha senha" : "Voltar para Entrar"}
+        </button>
+      )}
       {!capa && (
         <button
           type="button"
-          onClick={() => switchMode(mode === "entrar" ? "criar" : "entrar")}
+          onClick={() => switchMode(mode === "criar" ? "entrar" : "criar")}
           className="mt-3 w-full text-center font-body text-sm font-extrabold text-sky-800 underline"
         >
-          {mode === "entrar" ? "Ainda não tem conta? Criar conta" : "Já tem conta? Entrar"}
+          {mode === "criar" ? "Já tem conta? Entrar" : "Ainda não tem conta? Criar conta"}
         </button>
       )}
     </section>

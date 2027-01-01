@@ -53,7 +53,11 @@ export function authErrorMessage(error: { message?: string } | null | undefined)
   if (m.includes("password") && (m.includes("6") || m.includes("short") || m.includes("weak")))
     return "A senha precisa ter pelo menos 6 caracteres.";
   if (m.includes("email") && m.includes("invalid")) return "Esse e-mail não parece certo.";
-  if (m.includes("rate") || m.includes("too many"))
+  if (m.includes("should be different") || m.includes("same password"))
+    return "Use uma senha diferente da antiga.";
+  if (m.includes("expired") || m.includes("session missing") || m.includes("session_not_found"))
+    return "Esse link expirou. Peça outro em Esqueci minha senha.";
+  if (m.includes("rate") || m.includes("too many") || m.includes("security purposes"))
     return "Muitas tentativas. Espere um pouco e tente de novo.";
   if (m.includes("fetch") || m.includes("network")) return "Sem conexão agora. Tente de novo.";
   return "Não deu certo agora. Tente de novo.";
