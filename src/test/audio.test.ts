@@ -38,7 +38,10 @@ describe("sons do Sítio", () => {
 
   it("os arquivos de som estão na pasta pública", () => {
     const dir = join(process.cwd(), "public/sitio-arte/sons");
-    for (const f of ["musica-1", "musica-2", "ambiente-1", "clique-1", "moeda-1", "corvo-1"]) {
+    const files = ["musica-1", "musica-2", "ambiente-1", "clique-1", "moeda-1", "corvo-1"];
+    const viola = ["viola-nivel", "viola-missao", "viola-dourada", "viola-toada"];
+    const ponteios = ["viola-ponteio-1", "viola-ponteio-2", "viola-ponteio-3"];
+    for (const f of [...files, ...viola, ...ponteios]) {
       expect(existsSync(join(dir, `${f}.mp3`))).toBe(true);
     }
   });

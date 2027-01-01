@@ -1,5 +1,7 @@
 // Sons do Sítio: efeitos gravados (ElevenLabs, em public/sitio-arte/sons) com os sintetizados
 // (Web Audio) de reserva enquanto os arquivos não chegam; música calma e som de fundo da fazenda.
+// A viola caipira (toques de nível, missão e achado dourado, a toada e os ponteios entre as
+// músicas) é sintetizada por scripts/viola/viola.py: veja docs/sons-viola.md.
 // Nada toca antes do primeiro toque na tela (regra dos navegadores).
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -67,9 +69,9 @@ const SAMPLES: Record<string, { files: string[]; gain: number }> = {
   colocar: { files: ["colocar-1"], gain: 0.8 },
   remover: { files: ["remover-1"], gain: 0.7 },
   erro: { files: ["erro-1"], gain: 0.7 },
-  nivel: { files: ["nivel-1"], gain: 0.7 },
-  missao: { files: ["missao-1"], gain: 0.7 },
-  dourada: { files: ["dourada-1"], gain: 0.6 },
+  nivel: { files: ["viola-nivel"], gain: 0.7 },
+  missao: { files: ["viola-missao"], gain: 0.6 },
+  dourada: { files: ["viola-dourada"], gain: 0.55 },
   trator: { files: ["trator-1"], gain: 0.5 },
   foice: { files: ["foice-1", "foice-2", "foice-3"], gain: 0.8 },
   galinha: { files: ["galinha-1", "galinha-2"], gain: 0.6 },
@@ -341,10 +343,12 @@ const MUSIC_KEY = "sitio-musica";
 /** Volumes baixos por padrão: a música fica de fundo, longe dos efeitos. */
 const MUSIC_VOLUME = 0.22;
 const AMBIENT_VOLUME = 0.16;
-const TRACKS = ["musica-1", "musica-2"];
-/** Silêncio entre uma música e outra (como uma pausa para ouvir a fazenda). */
-const GAP_MIN_MS = 90_000;
-const GAP_MAX_MS = 210_000;
+const TRACKS = ["musica-1", "musica-2", "viola-toada"];
+/** Ponteios curtos de viola, baixinhos, que tocam uma vez no meio do silêncio entre as músicas. */
+const PONTEIOS = ["viola-ponteio-1", "viola-ponteio-2", "viola-ponteio-3"];
+/** Silêncio entre uma música e o ponteio, e entre o ponteio e a próxima música. */
+const GAP_MIN_MS = 45_000;
+const GAP_MAX_MS = 105_000;
 /** A primeira música começa pouco depois do primeiro toque. */
 const FIRST_DELAY_MS = 8_000;
 
@@ -356,6 +360,9 @@ let ambientBuffer: AudioBuffer | null = null;
 let player: HTMLAudioElement | null = null;
 let nextTimer: number | null = null;
 let lastTrack = -1;
+let lastPonteio = -1;
+/** O que o player está tocando agora: uma música ou um ponteio. */
+let playingPonteio = false;
 let started = false;
 
 function readMusicPref(): boolean {
@@ -445,10 +452,22 @@ function playTrack(): void {
     );
     player.addEventListener("error", () => scheduleNext(GAP_MAX_MS));
   }
-  let i = Math.floor(Math.random() * TRACKS.length);
-  if (i === lastTrack && TRACKS.length > 1) i = (i + 1) % TRACKS.length;
-  lastTrack = i;
-  player.src = `${SOUND_BASE}${TRACKS[i]}.mp3`;
+  // Depois de uma música vem um ponteio de viola; depois do ponteio, a próxima música.
+  const ponteio = lastTrack >= 0 && !playingPonteio;
+  playingPonteio = ponteio;
+  let name: string;
+  if (ponteio) {
+    let p = Math.floor(Math.random() * PONTEIOS.length);
+    if (p === lastPonteio) p = (p + 1) % PONTEIOS.length;
+    lastPonteio = p;
+    name = PONTEIOS[p]!;
+  } else {
+    let i = Math.floor(Math.random() * TRACKS.length);
+    if (i === lastTrack && TRACKS.length > 1) i = (i + 1) % TRACKS.length;
+    lastTrack = i;
+    name = TRACKS[i]!;
+  }
+  player.src = `${SOUND_BASE}${name}.mp3`;
   if (musicGain) musicGain.gain.value = MUSIC_VOLUME;
   void player.play().catch(() => scheduleNext(GAP_MIN_MS));
 }
