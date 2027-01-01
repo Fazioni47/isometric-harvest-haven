@@ -96,10 +96,11 @@ export function TrophyWall({ state, open, onOpenChange, onClaim }: Props) {
           Mural de Troféus
         </DialogTitle>
         <DialogDescription className="text-center text-xs font-bold text-[#f1dcae]">
-          {gold} de {TROPHIES.length} no ouro. Toque num troféu para ver a tarefa.
+          {gold} de {TROPHIES.length} no ouro. Toque num troféu para ver a tarefa. Os que brilham têm
+          prêmio: um toque e é seu.
         </DialogDescription>
 
-        {sel && <TrophyDetail state={state} t={sel} onClaim={onClaim} />}
+        {sel && <TrophyDetail state={state} t={sel} />}
 
         <div className="mt-1 space-y-1">
           {rows.map((row, r) => (
@@ -112,13 +113,22 @@ export function TrophyWall({ state, open, onOpenChange, onClaim }: Props) {
                     <button
                       key={t.id}
                       type="button"
-                      onClick={() => setPicked(t.id)}
-                      aria-label={`${t.name}${got ? `: ${TIER_NAMES[got - 1]}` : ""}${ready ? ", prêmio para resgatar" : ""}`}
-                      className={`relative flex aspect-square items-end justify-center rounded-xl border-2 p-0.5 ${picked === t.id ? "bg-white/15" : ""} ${TIER_RING[got]}`}
+                      onClick={() => {
+                        setPicked(t.id);
+                        if (ready) onClaim(t.id);
+                      }}
+                      aria-label={`${t.name}${got ? `: ${TIER_NAMES[got - 1]}` : ""}${ready ? ", toque para pegar o prêmio" : ""}`}
+                      className={`relative flex aspect-square items-end justify-center rounded-xl border-2 p-0.5 ${ready ? "border-[#ffe066] bg-[#ffe066]/30" : `${TIER_RING[got]} ${picked === t.id ? "bg-white/15" : ""}`}`}
                     >
-                      <TrophyArt id={t.id} tier={got} className="size-full" />
+                      <TrophyArt
+                        id={t.id}
+                        tier={got}
+                        className={`size-full ${ready ? "animate-ready" : ""}`}
+                      />
                       {ready && (
-                        <span className="absolute right-0 top-0 size-3 animate-pulse rounded-full border-2 border-white bg-destructive" />
+                        <span className="absolute -top-1.5 left-1/2 -translate-x-1/2 animate-pulse rounded-full border-2 border-white bg-destructive px-1.5 font-display text-[10px] font-black leading-4 text-white">
+                          Pegar
+                        </span>
                       )}
                     </button>
                   );
@@ -138,15 +148,7 @@ export function TrophyWall({ state, open, onOpenChange, onClaim }: Props) {
   );
 }
 
-function TrophyDetail({
-  state,
-  t,
-  onClaim,
-}: {
-  state: GameState;
-  t: TrophyDef;
-  onClaim: (id: string) => void;
-}) {
+function TrophyDetail({ state, t }: { state: GameState; t: TrophyDef }) {
   const got = trophyClaimed(state, t.id);
   const reached = trophyTier(state, t);
   const value = trophyValue(state, t.metric);
@@ -159,7 +161,11 @@ function TrophyDetail({
       <div className="min-w-0 flex-1">
         <div className="font-display text-base font-black leading-tight">{t.name}</div>
         <div className="text-xs font-bold">
-          {got >= 3 ? "Completo no ouro!" : t.text.replaceAll("{n}", fmt(goal))}
+          {got >= 3
+            ? "Completo no ouro!"
+            : reached > got
+              ? "Prêmio pronto: toque no troféu de novo para pegar."
+              : t.text.replaceAll("{n}", fmt(goal))}
         </div>
         {got < 3 && (
           <div className="mt-1 h-2 overflow-hidden rounded-full bg-[#e2c88f]">
@@ -183,15 +189,6 @@ function TrophyDetail({
           )}
         </div>
       </div>
-      {reached > got && (
-        <button
-          type="button"
-          onClick={() => onClaim(t.id)}
-          className="glossy shrink-0 rounded-lg border-2 border-ink/40 bg-primary px-2 py-1 font-display text-xs font-extrabold text-primary-foreground"
-        >
-          Resgatar
-        </button>
-      )}
     </div>
   );
 }
