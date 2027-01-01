@@ -5,10 +5,9 @@
 import { CROPS, STRUCTURES } from "@/game/data";
 import { produceOf } from "@/game/fx";
 import { cycleMs, type GameState } from "@/game/logic";
+import { VAPID_PUBLIC } from "./webpush";
 
-/** Chave pública VAPID (a privada fica no cofre do banco). */
-export const VAPID_PUBLIC =
-  "BHcCBYoaRBQkTgzlQCCc970rQnJ1GludXOpJDE1GWRQxSXwXbWKHG0liKecK4OlhKjM7GAqEMwnUVMCpQzM3UMg";
+export { VAPID_PUBLIC };
 
 const ENDPOINT_KEY = "sitio-avisos";
 

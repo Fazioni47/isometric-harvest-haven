@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { encrypt, unb64u, b64u, vapidAuth } from "@/lib/webpush";
+import { encrypt, unb64u, b64u, vapidAuth, keyIsOurs } from "@/lib/webpush";
 test("RFC 8291 example", async () => {
   const out = await encrypt(
     { p256dh: "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4", auth: "BTBZMqHH6r4Tts7J_aSIgg" },
@@ -18,4 +18,23 @@ test("vapid signature verifies", async () => {
   const ok = await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, pair.publicKey, unb64u(c!), new TextEncoder().encode(`${a}.${b}`));
   expect(ok).toBe(true);
   expect(JSON.parse(new TextDecoder().decode(unb64u(b!))).aud).toBe("https://web.push.apple.com");
+});
+
+test("the push route only takes the Sítio's own key", async () => {
+  const gen = async () => {
+    const pair = (await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"])) as CryptoKeyPair;
+    const jwk = await crypto.subtle.exportKey("jwk", pair.privateKey);
+    const pub = b64u(new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey)));
+    return { jwk, pub };
+  };
+  const ours = await gen();
+  const other = await gen();
+  expect(await keyIsOurs(ours.jwk, ours.pub)).toBe(true);
+  // someone else's key pair
+  expect(await keyIsOurs(other.jwk, ours.pub)).toBe(false);
+  // our public part with a private part that doesn't belong to it
+  expect(await keyIsOurs({ ...ours.jwk, d: other.jwk.d! }, ours.pub)).toBe(false);
+  expect(await keyIsOurs({ x: ours.jwk.x!, y: ours.jwk.y! }, ours.pub)).toBe(false);
+  // the default is the real Sítio key: a made-up key is refused
+  expect(await keyIsOurs(other.jwk)).toBe(false);
 });

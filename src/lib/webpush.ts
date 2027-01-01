@@ -137,6 +137,44 @@ export async function vapidAuth(endpoint: string, key: JsonWebKey, now = Date.no
   return `vapid t=${head}.${body}.${b64u(sig)}, k=${b64u(pub)}`;
 }
 
+/** Chave pública VAPID do Sítio (a privada fica só no cofre do banco). */
+export const VAPID_PUBLIC =
+  "BHcCBYoaRBQkTgzlQCCc970rQnJ1GludXOpJDE1GWRQxSXwXbWKHG0liKecK4OlhKjM7GAqEMwnUVMCpQzM3UMg";
+
+/**
+ * A chave que chegou é a do Sítio? A parte pública tem de ser `VAPID_PUBLIC` e a privada tem de
+ * assinar algo que a pública confere. Sem isso qualquer pessoa usaria a rota de avisos para
+ * mandar pedidos aos serviços de push com a própria chave.
+ */
+export async function keyIsOurs(key: JsonWebKey, publicKey = VAPID_PUBLIC): Promise<boolean> {
+  try {
+    if (key.kty !== undefined && key.kty !== "EC") return false;
+    if (!key.d || !key.x || !key.y) return false;
+    const pub = unb64u(publicKey);
+    if (pub.length !== 65 || pub[0] !== 4) return false;
+    if (b64u(pub.slice(1, 33)) !== key.x || b64u(pub.slice(33, 65)) !== key.y) return false;
+    const signer = await subtle().importKey(
+      "jwk",
+      { kty: "EC", crv: "P-256", x: key.x, y: key.y, d: key.d },
+      { name: "ECDSA", namedCurve: "P-256" },
+      false,
+      ["sign"],
+    );
+    const checker = await subtle().importKey(
+      "raw",
+      pub,
+      { name: "ECDSA", namedCurve: "P-256" },
+      false,
+      ["verify"],
+    );
+    const probe = enc.encode("sitio-avisos");
+    const sig = await subtle().sign({ name: "ECDSA", hash: "SHA-256" }, signer, probe);
+    return await subtle().verify({ name: "ECDSA", hash: "SHA-256" }, checker, sig, probe);
+  } catch {
+    return false;
+  }
+}
+
 /** Só os serviços de push dos navegadores (evita o servidor virar mensageiro de qualquer endereço). */
 export const PUSH_HOST =
   /^https:\/\/(fcm\.googleapis\.com|[a-z0-9.-]+\.push\.apple\.com|updates\.push\.services\.mozilla\.com|[a-z0-9.-]+\.notify\.windows\.com)\//;

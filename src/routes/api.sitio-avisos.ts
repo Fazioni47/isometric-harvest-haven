@@ -27,7 +27,9 @@ export const Route = createFileRoute("/api/sitio-avisos")({
         const key = input.key;
         if (!key?.d || !key.x || !key.y || !Array.isArray(input.avisos))
           return new Response("faltam dados", { status: 400 });
-        const { sendPush, PUSH_HOST } = await import("@/lib/webpush");
+        const { sendPush, PUSH_HOST, keyIsOurs } = await import("@/lib/webpush");
+        // Só o banco do Sítio, que guarda a chave privada, pode pedir envios.
+        if (!(await keyIsOurs(key))) return new Response("chave errada", { status: 403 });
         const avisos: Aviso[] = input.avisos
           .slice(0, 200)
           .map((a) => a as Record<string, unknown>)
