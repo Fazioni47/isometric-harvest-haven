@@ -60,6 +60,15 @@ describe("casas dos bichos", () => {
     expect(STRUCTURES.galinheiro.level).toBe(1);
   });
 
+  it("na loja, casas dos bichos e a colmeia ficam em Construções; em Animais, só bichos", () => {
+    const shelf = (id: keyof typeof STRUCTURES) => STRUCTURES[id].shop ?? STRUCTURES[id].tab;
+    for (const house of Object.keys(HOUSES))
+      expect(shelf(house as keyof typeof STRUCTURES), house).toBe("construcoes");
+    expect(shelf("colmeia")).toBe("construcoes");
+    for (const def of Object.values(STRUCTURES))
+      if (shelf(def.id) === "animais") expect(HOUSE_OF[def.id], def.id).toBeDefined();
+  });
+
   it("sem casa não compra o bicho; com casa compra até encher", () => {
     let s = rich();
     const no = place(s, "coelho", 5, 5, 0);

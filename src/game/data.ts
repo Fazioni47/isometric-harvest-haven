@@ -618,7 +618,10 @@ export interface StructureDef {
   level: number;
   w: number;
   h: number;
+  /** Tipo do item para as regras do jogo (bichos contam como "animais"). */
   tab: ShopSection;
+  /** Aba da loja, quando não é a do tipo: o Galinheiro e a Colmeia contam como bichos, mas ficam em Construções. */
+  shop?: ShopSection;
   asset: AssetKey;
   produce?: ProduceDef;
   /** Item do visual antigo: some da loja, e o que estiver salvo vira o equivalente novo. */
@@ -722,6 +725,7 @@ const BASE_STRUCTURES: Record<BaseStructureId, StructureDef> = {
     w: 2,
     h: 2,
     tab: "animais",
+    shop: "construcoes",
     asset: "galinheiro",
     produce: { everyMs: 120_000, coins: 70, xp: 12, label: "Ovos", readyAsset: "galinheiro_ovos" },
   },
@@ -895,7 +899,7 @@ const NEW_STRUCTURES: StructureDef[] = [
   animal("galinha_dourada", "Galinha Dourada", "Ovos dourados", 380, 3, 95, 20, 55),
   animal("peru", "Peru", "Ovos", 400, 3, 100, 20, 65),
   animal("ovelha_negra", "Ovelha Negra", "Novelos de lã", 420, 3, 105, 22, 60),
-  animal("colmeia", "Colmeia", "Potes de mel", 450, 3, 115, 22, 70),
+  { ...animal("colmeia", "Colmeia", "Potes de mel", 450, 3, 115, 22, 70), shop: "construcoes" },
   animal("porco_preto", "Porco Preto", "Petiscos", 480, 3, 120, 24, 65),
   animal("vaca_marrom", "Vaca Marrom", "Baldes de leite", 600, 4, 155, 30, 80),
   animal("avestruz", "Avestruz", "Ovos gigantes", 0, 4, 600, 70, 72 * 3600),

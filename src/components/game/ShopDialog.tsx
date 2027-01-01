@@ -109,10 +109,10 @@ const CROP_GROUPS: Record<string, CropId[]> = {
   ],
 };
 const ANIMAL_GROUPS: Record<string, (id: StructureId) => boolean> = {
-  Aves: (id) => /galinha|pato|ganso|peru|avestruz|pavao|galinheiro/.test(id),
+  Aves: (id) => /galinha|pato|ganso|peru|avestruz|pavao/.test(id),
   Gado: (id) => /vaca|porco|ovelha|cabra|bufalo|lhama/.test(id),
   Cavalos: (id) => /cavalo|potrinho/.test(id),
-  Outros: (id) => /coelho|cachorro|gato|colmeia/.test(id),
+  Outros: (id) => /coelho|cachorro|gato/.test(id),
 };
 
 interface Card {
@@ -448,7 +448,10 @@ export function ShopDialog({
 
   const listed = (which: ShopSection) =>
     STRUCTURE_ORDER.filter(
-      (id) => STRUCTURES[id].tab === which && !STRUCTURES[id].hidden && !VEHICLES.includes(id),
+      (id) =>
+        (STRUCTURES[id].shop ?? STRUCTURES[id].tab) === which &&
+        !STRUCTURES[id].hidden &&
+        !VEHICLES.includes(id),
     );
 
   const next = nextExpansion(state);

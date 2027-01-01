@@ -210,7 +210,7 @@ const FRIENDS: Friend[] = [
   { id: "lia", name: "Lia", level: 5, points: 1_260, emoji: "👧" },
 ];
 
-/** Bicho ou abrigo de bichos (aba Animais da loja). */
+/** Bicho, Galinheiro ou Colmeia. */
 function isAnimal(obj: FarmObject): boolean {
   return obj.kind !== "plot" && STRUCTURES[obj.kind]?.tab === "animais";
 }
