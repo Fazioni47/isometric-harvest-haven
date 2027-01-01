@@ -206,6 +206,8 @@ export async function paintFloor(
   const scale = Math.floor(rawScale * 4) / 4;
   const kindAt = new Map<string, string>();
   for (const o of objects) kindAt.set(`${o.col},${o.row}`, o.kind);
+  // O terreiro ocupa quadrados sem objeto próprio: entra na chave pelo que foi pintado.
+  for (const t of shapes.tiles) kindAt.set(`${t.col},${t.row}`, t.kind);
   const keys = pieces.map((p) => {
     const [col, row] = p.key
       .slice(p.key.indexOf(":") + 1)

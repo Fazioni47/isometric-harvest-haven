@@ -5,9 +5,10 @@
  * a borda de cada quadrado depende dos vizinhos.
  */
 import { tileTop } from "./iso";
+import { STRUCTURES } from "./data";
 import type { FarmObject, ObjKind } from "./logic";
 
-export type FloorKind = "caminho_terra" | "piso_pedra" | "lagoa";
+export type FloorKind = "caminho_terra" | "piso_pedra" | "lagoa" | "terreiro";
 
 export const FLOOR_STYLE: Record<
   FloorKind,
@@ -35,16 +36,30 @@ export const FLOOR_STYLE: Record<
     edgeWidth: 2.6,
     depth: 3.8,
   },
+  // Terreiro (01/01/2027): chão pisado debaixo de cada construção, com a mesma beirada de grama
+  // dos caminhos, para a casa, o curral e o galinheiro nascerem do chão e não parecerem colados.
+  terreiro: {
+    texture: "/sitio-arte/v2/chao/terreiro.webp",
+    edge: "#5a3e1c",
+    edgeAlpha: 0.22,
+    edgeWidth: 2.6,
+    depth: 5,
+  },
 };
+
+/** Construções ganham terreiro (o chão pisado) debaixo delas. */
+export const hasYard = (kind: ObjKind): boolean =>
+  kind !== "plot" && STRUCTURES[kind as keyof typeof STRUCTURES]?.tab === "construcoes";
 
 /**
  * Peças que contam como vizinho do mesmo tipo (não fazem borda entre si). A ponte fica por cima
  * da água: a lagoa corre por baixo dela.
  */
-const FAMILY: Record<FloorKind, ReadonlySet<ObjKind>> = {
+const FAMILY: Record<FloorKind, ReadonlySet<string>> = {
   caminho_terra: new Set(["caminho_terra"]),
   piso_pedra: new Set(["piso_pedra"]),
   lagoa: new Set(["lagoa", "ponte"]),
+  terreiro: new Set(["terreiro"]),
 };
 
 /** Lado da textura em pontos no "chão visto de cima" e quantos quadrados ela cobre. */
@@ -52,7 +67,8 @@ export const FLOOR_TEX_PX = 384;
 export const FLOOR_TEX_TILES = 3;
 
 /** Peças pintadas no chão (não têm figura própria no mapa). A ponte continua com a figura. */
-export const isFloor = (kind: ObjKind): kind is FloorKind => kind in FLOOR_STYLE;
+export const isFloor = (kind: ObjKind): kind is FloorKind =>
+  kind in FLOOR_STYLE && (kind as string) !== "terreiro";
 
 type Pt = { x: number; y: number };
 
@@ -99,10 +115,23 @@ const hash = (a: number, b: number) => {
 };
 
 export function floorShapes(objects: FarmObject[]): FloorShapes {
-  const kindAt = new Map<string, ObjKind>();
+  const kindAt = new Map<string, string>();
   for (const o of objects) kindAt.set(`${o.col},${o.row}`, o.kind);
   const at = new Map<string, FloorKind>();
   for (const o of objects) if (isFloor(o.kind)) at.set(`${o.col},${o.row}`, o.kind);
+  // Terreiro em todos os quadrados que a construção ocupa (onde não há outro chão).
+  for (const o of objects) {
+    if (!hasYard(o.kind)) continue;
+    const def = STRUCTURES[o.kind as keyof typeof STRUCTURES];
+    for (let dc = 0; dc < def.w; dc++) {
+      for (let dr = 0; dr < def.h; dr++) {
+        const k = `${o.col + dc},${o.row + dr}`;
+        if (at.has(k)) continue;
+        at.set(k, "terreiro");
+        kindAt.set(k, "terreiro");
+      }
+    }
+  }
   // A ponte encostada numa lagoa ganha água por baixo (sem borda: a figura dela cobre o quadrado).
   const bridges = new Set<string>();
   for (const o of objects) {

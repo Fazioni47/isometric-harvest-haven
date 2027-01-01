@@ -2,7 +2,7 @@ import { memo, useMemo, type ReactNode } from "react";
 import { ASSETS, type AssetKey } from "@/config/assetsConfig";
 import { MATA } from "@/config/sitioArt";
 import { ANIMAL_PRODUCTION } from "@/game/data";
-import { isFloor } from "@/game/floors";
+import { hasYard, isFloor } from "@/game/floors";
 import { HH, HW, TILE_W, WORLD_H, WORLD_W, diamondPoints, farmCenter, tileTop } from "@/game/iso";
 import { isWithered, needsWater, sizeOf, type FarmObject, type GameState } from "@/game/logic";
 import type { Looks } from "@/game/specials";
@@ -651,11 +651,11 @@ export const WorldDom = memo(function WorldDom({
   const sorted = useMemo(() => [...objects].sort((a, b) => depthOf(a) - depthOf(b)), [objects]);
   // Caminhos e pisos vão pintados no chão (FloorLayer), emendados entre vizinhos.
   const floorSig = objects
-    .filter((o) => isFloor(o.kind) || o.kind === "ponte")
+    .filter((o) => isFloor(o.kind) || o.kind === "ponte" || hasYard(o.kind))
     .map((o) => `${o.kind}${o.col},${o.row}`)
     .join("|");
   const floors = useMemo(
-    () => objects.filter((o) => isFloor(o.kind) || o.kind === "ponte"),
+    () => objects.filter((o) => isFloor(o.kind) || o.kind === "ponte" || hasYard(o.kind)),
     // Só muda quando algum pedaço de chão muda, não a cada colheita.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [floorSig],

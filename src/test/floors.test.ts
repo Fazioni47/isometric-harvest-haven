@@ -92,3 +92,20 @@ describe("chão em imagens pequenas (iPhone)", () => {
     expect(px).toBeLessThanOrEqual(FLOOR_MAX_PIXELS * 1.001);
   });
 });
+
+describe("terreiro debaixo das construções", () => {
+  it("cada quadrado da construção ganha chão pisado, e bicho ou enfeite não", async () => {
+    const { floorShapes: shapes } = await import("@/game/floors");
+    const { STRUCTURES } = await import("@/game/data");
+    const kind = (Object.keys(STRUCTURES) as (keyof typeof STRUCTURES)[]).find(
+      (k) => STRUCTURES[k].tab === "construcoes",
+    )!;
+    const def = STRUCTURES[kind];
+    const s = shapes([
+      { id: "c", kind, col: 3, row: 3, flip: false } as never,
+      { id: "v", kind: "vaca", col: 9, row: 9, flip: false } as never,
+    ]);
+    expect(s.tiles.filter((t) => t.kind === "terreiro")).toHaveLength(def.w * def.h);
+    expect(s.tiles.some((t) => t.col === 9)).toBe(false);
+  });
+});
