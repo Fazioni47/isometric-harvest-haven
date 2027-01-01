@@ -236,28 +236,6 @@ def dourada() -> np.ndarray:
     return finish(s.render(0.5), 0.2, -10)
 
 
-def ponteio(variant: int) -> np.ndarray:
-    """Ponteio de viola para tocar de vez em quando no silêncio entre as músicas (como de longe)."""
-    s = Score(76)
-    progs = [["E", "A", "B7", "E"], ["E", "C#m", "A", "B7", "E"], ["A", "E", "B7", "E"]]
-    prog = progs[variant]
-    beat = 0.0
-    for ch in prog:
-        notes = CHORDS[ch]
-        b1, b2 = BASS[ch]
-        s.note(beat, b1, 0.7, 3.0, 2.6, 0.55)
-        pattern = [notes[2], notes[3], notes[4], notes[3]] if variant != 1 else [notes[4], notes[3], notes[2], notes[3]]
-        for k, m in enumerate(pattern):
-            s.note(beat + 0.5 + k * 0.5, m, 0.55, 2.2, 2.2, 0.65)
-        s.note(beat + 2.0, b2, 0.6, 2.5, 2.4, 0.55)
-        for k, m in enumerate(pattern[::-1]):
-            s.note(beat + 2.5 + k * 0.5, m, 0.5, 2.2, 2.2, 0.65)
-        beat += 4
-    s.strum(beat, CHORDS[prog[-1]], 0.45, ring=4.0)
-    s.duo(beat, 76 if variant != 2 else 71, 0.6, 4.0)
-    return finish(s.render(1.0), 0.3, -12)
-
-
 def toada() -> np.ndarray:
     """Música de fundo: toada de viola original em Mi maior (introdução, A, B, A e final)."""
     bpm = 84
@@ -349,6 +327,4 @@ if __name__ == "__main__":
     write_wav(f"{out}/viola-nivel.wav", nivel())
     write_wav(f"{out}/viola-missao.wav", missao())
     write_wav(f"{out}/viola-dourada.wav", dourada())
-    for v in range(3):
-        write_wav(f"{out}/viola-ponteio-{v + 1}.wav", ponteio(v))
     write_wav(f"{out}/viola-toada.wav", toada())

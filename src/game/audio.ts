@@ -1,7 +1,7 @@
 // Sons do Sítio: efeitos gravados (ElevenLabs, em public/sitio-arte/sons) com os sintetizados
 // (Web Audio) de reserva enquanto os arquivos não chegam; música calma e som de fundo da fazenda.
-// A viola caipira (toques de nível, missão e achado dourado, a toada e os ponteios entre as
-// músicas) é sintetizada por scripts/viola/viola.py: veja docs/sons-viola.md.
+// A viola caipira (toques de nível, missão e achado dourado e a toada) é sintetizada por
+// scripts/viola/viola.py: veja docs/sons-viola.md.
 // Nada toca antes do primeiro toque na tela (regra dos navegadores).
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -343,14 +343,21 @@ const MUSIC_KEY = "sitio-musica";
 /** Volumes baixos por padrão: a música fica de fundo, longe dos efeitos. */
 const MUSIC_VOLUME = 0.22;
 const AMBIENT_VOLUME = 0.16;
+/**
+ * Como no Minecraft: de vez em quando uma música sorteada (nunca a mesma seguida) entra devagar,
+ * toca, some devagar, e fica um bom silêncio só com o som de fundo da fazenda até a próxima.
+ */
 const TRACKS = ["musica-1", "musica-2", "viola-toada"];
-/** Ponteios curtos de viola, baixinhos, que tocam uma vez no meio do silêncio entre as músicas. */
-const PONTEIOS = ["viola-ponteio-1", "viola-ponteio-2", "viola-ponteio-3"];
-/** Silêncio entre uma música e o ponteio, e entre o ponteio e a próxima música. */
-const GAP_MIN_MS = 45_000;
-const GAP_MAX_MS = 105_000;
-/** A primeira música começa pouco depois do primeiro toque. */
-const FIRST_DELAY_MS = 8_000;
+/** Silêncio entre uma música e a próxima: de 2 a 5 minutos. */
+const GAP_MIN_MS = 120_000;
+const GAP_MAX_MS = 300_000;
+/** A primeira música começa pouco depois do primeiro toque (e logo depois de ligar a música). */
+const FIRST_DELAY_MS = 10_000;
+/** Segundos para a música entrar e para sumir no fim. */
+const FADE_IN_S = 4;
+const FADE_OUT_S = 6;
+/** Os mp3 terminam com ~1 s de silêncio: o sumiço começa antes dele. */
+const TAIL_S = 1;
 
 let musicOn = readMusicPref();
 let musicGain: GainNode | null = null;
@@ -360,9 +367,7 @@ let ambientBuffer: AudioBuffer | null = null;
 let player: HTMLAudioElement | null = null;
 let nextTimer: number | null = null;
 let lastTrack = -1;
-let lastPonteio = -1;
-/** O que o player está tocando agora: uma música ou um ponteio. */
-let playingPonteio = false;
+let fadingOut = false;
 let started = false;
 
 function readMusicPref(): boolean {
@@ -441,7 +446,7 @@ function playTrack(): void {
     // Passa pela Web Audio para o volume funcionar também no iPhone.
     try {
       musicGain = ac.createGain();
-      musicGain.gain.value = MUSIC_VOLUME;
+      musicGain.gain.value = 0;
       ac.createMediaElementSource(player).connect(musicGain).connect(ac.destination);
     } catch {
       musicGain = null;
@@ -451,24 +456,29 @@ function playTrack(): void {
       scheduleNext(GAP_MIN_MS + Math.random() * (GAP_MAX_MS - GAP_MIN_MS)),
     );
     player.addEventListener("error", () => scheduleNext(GAP_MAX_MS));
+    // Perto do fim, a música some devagar.
+    player.addEventListener("timeupdate", () => {
+      const p = player!;
+      if (fadingOut || !musicGain || !Number.isFinite(p.duration)) return;
+      if (p.duration - p.currentTime <= FADE_OUT_S + TAIL_S) {
+        fadingOut = true;
+        fade(musicGain, 0, FADE_OUT_S);
+      }
+    });
   }
-  // Depois de uma música vem um ponteio de viola; depois do ponteio, a próxima música.
-  const ponteio = lastTrack >= 0 && !playingPonteio;
-  playingPonteio = ponteio;
-  let name: string;
-  if (ponteio) {
-    let p = Math.floor(Math.random() * PONTEIOS.length);
-    if (p === lastPonteio) p = (p + 1) % PONTEIOS.length;
-    lastPonteio = p;
-    name = PONTEIOS[p]!;
-  } else {
-    let i = Math.floor(Math.random() * TRACKS.length);
-    if (i === lastTrack && TRACKS.length > 1) i = (i + 1) % TRACKS.length;
-    lastTrack = i;
-    name = TRACKS[i]!;
+  // Sorteia entre as músicas, sem repetir a última.
+  let i = Math.floor(Math.random() * TRACKS.length);
+  if (i === lastTrack && TRACKS.length > 1) i = (i + 1) % TRACKS.length;
+  lastTrack = i;
+  player.src = `${SOUND_BASE}${TRACKS[i]}.mp3`;
+  fadingOut = false;
+  if (musicGain) {
+    // A música entra devagar.
+    const t = ac.currentTime;
+    musicGain.gain.cancelScheduledValues(t);
+    musicGain.gain.setValueAtTime(0, t);
+    musicGain.gain.linearRampToValueAtTime(MUSIC_VOLUME, t + FADE_IN_S);
   }
-  player.src = `${SOUND_BASE}${name}.mp3`;
-  if (musicGain) musicGain.gain.value = MUSIC_VOLUME;
   void player.play().catch(() => scheduleNext(GAP_MIN_MS));
 }
 
@@ -482,7 +492,7 @@ function startLoops(): void {
     void player.play().catch(() => undefined);
     return;
   }
-  scheduleNext(lastTrack < 0 ? FIRST_DELAY_MS : GAP_MIN_MS / 3);
+  scheduleNext(FIRST_DELAY_MS);
 }
 
 function stopLoops(): void {
