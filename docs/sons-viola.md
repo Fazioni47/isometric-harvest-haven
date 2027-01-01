@@ -25,7 +25,7 @@ vídeos de divulgação e em portais de jogos.
 | viola-nivel.mp3 | subir de nível, medalha, nível de construção | 3,3 s | 27 KB |
 | viola-missao.mp3 | missão e encomenda cumpridas | 3,0 s | 25 KB |
 | viola-dourada.mp3 | colheita dourada, ovo de ouro, peixe raro | 2,7 s | 23 KB |
-| viola-toada.mp3 | 3ª música de fundo (chave Música), sorteada com as outras duas | 85 s | 850 KB, só quando toca |
+| viola-toada.mp3 | 3ª música de fundo (chave Música), sorteada com as outras duas | 99 s | 967 KB, só quando toca |
 
 Os três toques curtos seguem a chave Efeitos e carregam junto com os outros efeitos; a toada segue a
 chave Música e só baixa quando vai tocar. A música toca como no Minecraft (pedido do Guilherme,
@@ -40,7 +40,10 @@ python3 -m pip install numpy scipy
 python3 -I scripts/viola/viola.py /tmp/viola      # gera os WAVs
 cd /tmp/viola
 for f in nivel missao dourada; do ffmpeg -y -i viola-$f.wav -ac 1 -c:a libmp3lame -b:a 64k viola-$f.mp3; done
-ffmpeg -y -i viola-toada.wav -af "acompressor=threshold=-20dB:ratio=2.5:attack=8:release=150:makeup=2.5,alimiter=limit=0.9:level=false" -ac 1 -c:a libmp3lame -b:a 80k viola-toada.mp3
+# toada: loudnorm em duas passadas (I=-22, LRA=5, TP=-4) e depois, como as outras músicas:
+ffmpeg -y -i toada-normalizada.mp3 -af "lowpass=f=5500,treble=g=-3:f=4000,acompressor=threshold=-26dB:ratio=3:attack=20:release=300:makeup=1,alimiter=limit=0.5:attack=5:release=80:level=false" -ac 1 -c:a libmp3lame -b:a 80k viola-toada.mp3
 ```
 
 O sorteio do script tem semente fixa, então o mesmo script gera sempre os mesmos sons.
+
+01/01/2027 (noite): a toada ficou mais calma a pedido dele (72 bpm, só dedilhado, menos brilho, volume com teto); veja docs/sons.md.

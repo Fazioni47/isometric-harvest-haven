@@ -42,6 +42,26 @@ function context(): AudioContext | null {
   return ctx;
 }
 
+let master: AudioNode | null = null;
+/** Saída de todos os sons: um limitador que segura o volume somado abaixo de um teto. */
+function out(ac: AudioContext): AudioNode {
+  if (!master) {
+    try {
+      const lim = ac.createDynamicsCompressor();
+      lim.threshold.value = -12;
+      lim.knee.value = 6;
+      lim.ratio.value = 12;
+      lim.attack.value = 0.005;
+      lim.release.value = 0.25;
+      lim.connect(ac.destination);
+      master = lim;
+    } catch {
+      master = ac.destination;
+    }
+  }
+  return master;
+}
+
 function audio(): AudioContext | null {
   if (muted || forced) return null;
   const ac = context();
@@ -58,32 +78,32 @@ const SFX_VOLUME = 0.45;
 
 /** Cada efeito: arquivos (um é sorteado a cada vez) e volume próprio. */
 const SAMPLES: Record<string, { files: string[]; gain: number }> = {
-  clique: { files: ["clique-1"], gain: 0.6 },
-  abrir: { files: ["abrir-1"], gain: 0.6 },
-  arar: { files: ["arar-1", "arar-2"], gain: 0.8 },
-  plantar: { files: ["plantar-1"], gain: 0.8 },
-  regar: { files: ["regar-1"], gain: 0.7 },
-  colher: { files: ["colher-1", "colher-2", "colher-3"], gain: 0.8 },
-  moeda: { files: ["moeda-1"], gain: 0.55 },
-  comprar: { files: ["comprar-1"], gain: 0.7 },
-  colocar: { files: ["colocar-1"], gain: 0.8 },
-  remover: { files: ["remover-1"], gain: 0.7 },
-  erro: { files: ["erro-1"], gain: 0.7 },
-  nivel: { files: ["viola-nivel"], gain: 0.7 },
-  missao: { files: ["viola-missao"], gain: 0.6 },
-  dourada: { files: ["viola-dourada"], gain: 0.55 },
-  trator: { files: ["trator-1"], gain: 0.5 },
-  foice: { files: ["foice-1", "foice-2", "foice-3"], gain: 0.8 },
+  clique: { files: ["clique-1", "clique-2", "clique-3"], gain: 0.45 },
+  abrir: { files: ["abrir-1", "abrir-2"], gain: 0.5 },
+  arar: { files: ["arar-1", "arar-2", "arar-3"], gain: 0.7 },
+  plantar: { files: ["plantar-1"], gain: 0.7 },
+  regar: { files: ["regar-1", "regar-2", "regar-3"], gain: 0.6 },
+  colher: { files: ["colher-1", "colher-2"], gain: 0.75 },
+  moeda: { files: ["moeda-1"], gain: 0.5 },
+  comprar: { files: ["comprar-1", "comprar-2"], gain: 0.6 },
+  colocar: { files: ["colocar-1"], gain: 0.7 },
+  remover: { files: ["remover-1", "remover-2"], gain: 0.6 },
+  erro: { files: ["erro-1", "erro-2"], gain: 0.55 },
+  nivel: { files: ["viola-nivel"], gain: 0.75 },
+  missao: { files: ["viola-missao"], gain: 0.7 },
+  dourada: { files: ["viola-dourada"], gain: 0.65 },
+  trator: { files: ["trator-1", "trator-2", "trator-3"], gain: 0.5 },
+  foice: { files: ["foice-1", "foice-2", "foice-3"], gain: 0.7 },
   galinha: { files: ["galinha-1", "galinha-2"], gain: 0.6 },
   vaca: { files: ["vaca-1", "vaca-2"], gain: 0.6 },
   porco: { files: ["porco-1", "porco-2"], gain: 0.6 },
   ovelha: { files: ["ovelha-1", "ovelha-2"], gain: 0.6 },
   cavalo: { files: ["cavalo-1", "cavalo-2"], gain: 0.6 },
-  cachorro: { files: ["cachorro-1", "cachorro-2"], gain: 0.6 },
+  cachorro: { files: ["cachorro-1", "cachorro-2"], gain: 0.55 },
   gato: { files: ["gato-1", "gato-2"], gain: 0.6 },
-  abelhas: { files: ["abelhas-1"], gain: 0.5 },
+  abelhas: { files: ["abelhas-1", "abelhas-2"], gain: 0.45 },
   pato: { files: ["pato-1", "pato-2"], gain: 0.6 },
-  corvo: { files: ["corvo-1", "corvo-2"], gain: 0.55 },
+  corvo: { files: ["corvo-1", "corvo-2"], gain: 0.5 },
 };
 
 const buffers = new Map<string, AudioBuffer>();
@@ -136,8 +156,9 @@ function sample(name: string, rate = 1): boolean {
   src.playbackRate.value = rate;
   const g = ac.createGain();
   g.gain.value = def.gain * SFX_VOLUME;
-  src.connect(g).connect(ac.destination);
+  src.connect(g).connect(out(ac));
   src.start();
+  duckMusic(ac);
   return true;
 }
 
@@ -160,7 +181,7 @@ function tone(
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gain, t + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(g).connect(ac.destination);
+  osc.connect(g).connect(out(ac));
   osc.start(t);
   osc.stop(t + dur + 0.03);
 }
@@ -180,7 +201,7 @@ function noise(delay: number, dur: number, gain: number, cutoff: number): void {
   filter.frequency.value = cutoff;
   const g = ac.createGain();
   g.gain.value = gain;
-  src.connect(filter).connect(g).connect(ac.destination);
+  src.connect(filter).connect(g).connect(out(ac));
   src.start(t);
 }
 
@@ -403,11 +424,24 @@ function fade(g: GainNode | null, to: number, secs = 1.5): void {
   g.gain.linearRampToValueAtTime(to, t + secs);
 }
 
+/** A música abaixa um pouco quando toca um efeito, para a ação ficar clara, e volta devagar. */
+const DUCK = 0.6;
+let duckGain: GainNode | null = null;
+function duckMusic(ac: AudioContext): void {
+  if (!duckGain) return;
+  const t = ac.currentTime;
+  const g = duckGain.gain;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.setTargetAtTime(DUCK, t, 0.03);
+  g.setTargetAtTime(1, t + 0.35, 0.4);
+}
+
 function startAmbient(ac: AudioContext): void {
   if (!ambientGain) {
     ambientGain = ac.createGain();
     ambientGain.gain.value = 0;
-    ambientGain.connect(ac.destination);
+    ambientGain.connect(out(ac));
   }
   const play = (buffer: AudioBuffer) => {
     if (ambientSrc || !musicOn) return;
@@ -447,7 +481,8 @@ function playTrack(): void {
     try {
       musicGain = ac.createGain();
       musicGain.gain.value = 0;
-      ac.createMediaElementSource(player).connect(musicGain).connect(ac.destination);
+      duckGain = ac.createGain();
+      ac.createMediaElementSource(player).connect(musicGain).connect(duckGain).connect(out(ac));
     } catch {
       musicGain = null;
       player.volume = MUSIC_VOLUME;

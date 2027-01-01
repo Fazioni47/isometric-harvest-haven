@@ -77,7 +77,7 @@ def course_for(m: int) -> int:
     return best
 
 
-def pluck(m: int, dur: float, vel: float = 0.8, t60: float = 2.2, bright: float = 0.7) -> np.ndarray:
+def pluck(m: int, dur: float, vel: float = 0.8, t60: float = 2.2, bright: float = 0.55) -> np.ndarray:
     """Um par de cordas da viola tocado junto (nota m)."""
     c = course_for(m)
     octave = COURSES[c][1] and m < 57
@@ -153,19 +153,19 @@ class Score:
         self.spb = 60.0 / bpm
         self.events: list[tuple[float, int, float, float, float, float]] = []
 
-    def note(self, beat, m, vel=0.75, ring=2.0, t60=2.0, bright=0.7):
+    def note(self, beat, m, vel=0.75, ring=2.0, t60=2.0, bright=0.5):
         self.events.append((beat * self.spb, m, vel, ring, t60, bright))
 
     def duo(self, beat, m, vel=0.75, ring=2.0):
         """Melodia com a segunda voz uma terça abaixo."""
         jit = RNG.uniform(0.0, 0.012)
         self.note(beat, m, vel, ring)
-        self.events.append((beat * self.spb + jit, third_below(m), vel * 0.8, ring, 2.0, 0.65))
+        self.events.append((beat * self.spb + jit, third_below(m), vel * 0.75, ring, 2.0, 0.45))
 
     def strum(self, beat, notes, vel=0.5, down=True, spread=0.014, ring=2.4):
         order = notes if down else list(reversed(notes))
         for i, m in enumerate(order):
-            self.events.append((beat * self.spb + i * spread, m, vel * (0.85 + 0.15 * (i == len(order) - 1)), ring, 2.4, 0.6))
+            self.events.append((beat * self.spb + i * spread, m, vel * (0.85 + 0.15 * (i == len(order) - 1)), ring, 2.4, 0.45))
 
     def render(self, tail: float = 2.5) -> np.ndarray:
         end = max(t + ring for t, _, _, ring, _, _ in self.events) + tail
@@ -187,8 +187,12 @@ CHORDS = {
 BASS = {"E": (52, 47), "A": (57, 52), "B7": (47, 54), "C#m": (49, 56)}
 
 
-def finish(x: np.ndarray, wet: float, peak_db: float) -> np.ndarray:
+def finish(x: np.ndarray, wet: float, peak_db: float, soft: bool = False) -> np.ndarray:
     x = body(x)
+    if soft:
+        # Música de fundo: agudo mais macio, como violão de nylon ao longe.
+        x = peak_eq(x, 4500, -3, 0.7)
+        x = peak_eq(x, 9000, -6, 0.7)
     x = room(x, wet)
     # Corta o silêncio do fim.
     env = np.abs(x)
@@ -237,8 +241,9 @@ def dourada() -> np.ndarray:
 
 
 def toada() -> np.ndarray:
-    """Música de fundo: toada de viola original em Mi maior (introdução, A, B, A e final)."""
-    bpm = 84
+    """Música de fundo: toada de viola original em Mi maior (introdução, A, B, A e final).
+    Calma como nos jogos de fazendinha: 72 bpm, dedilhado macio, sem rasqueado, dinâmica estreita."""
+    bpm = 72
     s = Score(bpm)
     bar = 0
 
@@ -246,11 +251,11 @@ def toada() -> np.ndarray:
         notes = CHORDS[ch]
         b1, b2 = BASS[ch]
         base = b * 4
-        s.note(base, b1, 0.68, 2.6, 2.6, 0.55)
-        s.note(base + 2, b2, 0.6, 2.6, 2.6, 0.55)
+        s.note(base, b1, 0.55, 2.6, 2.6, 0.4)
+        s.note(base + 2, b2, 0.5, 2.6, 2.6, 0.4)
         if busy:
             for k, m in enumerate([notes[2], notes[3], notes[2], notes[3]]):
-                s.note(base + 0.5 + k, m, vel * 0.75, 1.6, 1.8, 0.6)
+                s.note(base + 0.5 + k, m, vel * 0.6, 1.6, 1.8, 0.4)
         else:
             s.strum(base + 1, notes[2:], vel * 0.8, spread=0.018, ring=1.6)
             s.strum(base + 3, notes[2:], vel * 0.7, down=False, spread=0.018, ring=1.6)
@@ -260,10 +265,10 @@ def toada() -> np.ndarray:
         notes = CHORDS[ch]
         base = bar * 4
         b1, b2 = BASS[ch]
-        s.note(base, b1, 0.7, 3.0, 2.6, 0.55)
+        s.note(base, b1, 0.55, 3.0, 2.6, 0.4)
         for k, m in enumerate([notes[2], notes[3], notes[4], notes[3], notes[2], notes[3], notes[4]]):
-            s.note(base + 0.5 + k * 0.5, m, 0.5, 2.0, 2.2, 0.65)
-        s.note(base + 2, b2, 0.55, 2.6, 2.6, 0.55)
+            s.note(base + 0.5 + k * 0.5, m, 0.42, 2.0, 2.2, 0.45)
+        s.note(base + 2, b2, 0.45, 2.6, 2.6, 0.4)
         bar += 1
 
     # Tema A (melodia em terças). Cada compasso: acorde e (tempo, nota).
@@ -298,18 +303,18 @@ def toada() -> np.ndarray:
                 s.duo(bar * 4 + t, m, vel, max(1.2, (nxt - t) * s.spb + 0.8))
             bar += 1
 
-    play(theme_a, True, 0.78)
-    play(theme_b, False, 0.82)
-    play(ending_a, True, 0.74)
+    play(theme_a, True, 0.6)
+    play(theme_b, True, 0.62)
+    play(ending_a, True, 0.58)
 
     # Final: arpejo que desce e o acorde de Mi batido devagar.
     base = bar * 4
-    s.note(base, 52, 0.7, 4.0, 3.0, 0.55)
+    s.note(base, 52, 0.55, 4.0, 3.0, 0.4)
     for k, m in enumerate([76, 71, 68, 64, 59, 56]):
-        s.note(base + 0.5 + k * 0.5, m, 0.55, 3.0, 2.6, 0.65)
-    s.strum(base + 4, CHORDS["E"], 0.5, spread=0.03, ring=5.0)
-    s.duo(base + 4, 76, 0.6, 5.0)
-    return finish(s.render(1.5), 0.22, -3)
+        s.note(base + 0.5 + k * 0.5, m, 0.45, 3.0, 2.6, 0.45)
+    s.strum(base + 4, CHORDS["E"], 0.35, spread=0.06, ring=5.0)
+    s.duo(base + 4, 76, 0.45, 5.0)
+    return finish(s.render(1.5), 0.3, -3, soft=True)
 
 
 def write_wav(path: str, x: np.ndarray) -> None:

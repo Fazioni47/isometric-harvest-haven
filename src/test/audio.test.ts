@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { animalSample, isMusicOn, setMusicOn, sfx, startSoundtrack } from "@/game/audio";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 describe("sons do Sítio", () => {
@@ -34,6 +34,16 @@ describe("sons do Sítio", () => {
     expect(localStorage.getItem("sitio-musica")).toBe("0");
     setMusicOn(true);
     stop();
+  });
+
+  it("todo som citado em audio.ts existe na pasta pública", () => {
+    const code = readFileSync(join(process.cwd(), "src/game/audio.ts"), "utf8");
+    const names = new Set(code.match(/"(?:[a-z]+-\d|viola-[a-z]+|musica-\d|ambiente-\d)"/g) ?? []);
+    expect(names.size).toBeGreaterThan(40);
+    for (const n of names) {
+      const f = n.slice(1, -1);
+      expect(existsSync(join(process.cwd(), "public/sitio-arte/sons", `${f}.mp3`)), f).toBe(true);
+    }
   });
 
   it("os arquivos de som estão na pasta pública", () => {
