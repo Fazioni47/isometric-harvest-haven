@@ -2,12 +2,13 @@
 import subprocess, sys, numpy as np
 RAW, OUT = sys.argv[1], sys.argv[2]
 PICK = {
- 'clique':[1,2,3],'abrir':[1,2],'arar':[1,2,3],'plantar':[1],'regar':[1,2,3],'colher':[1,2,3],
- 'moeda':[1],'comprar':[1,3],'colocar':[1],'remover':[1,2,3],'erro':[2,3],'trator':[1,2,3],
+ 'clique':[1,2,3],'abrir':[1,2],'arar':[1,2,3],'plantar':[1],'regar':[1,2,3],'colher':[2,3],
+ 'moeda':[1],'comprar':[1,3],'colocar':[1],'remover':[1,3],'erro':[2,3],'trator':[1,2,3],
  'foice':[1,2,3],'galinha':[1,2],'vaca':[1,2],'porco':[1,2],'ovelha':[1,2],'cavalo':[1,2],
  'cachorro':[1,2],'gato':[1,2],'abelhas':[1,2],'pato':[1,2],'corvo':[1,2],
+ 'nivel':[1,3],'missao':[1,2],'dourada':[1],
 }
-BRIGHT = {'moeda':8000,'comprar':8000}  # corta mais agudo nos metálicos
+BRIGHT = {'moeda':8000,'comprar':8000,'dourada':8000}  # corta mais agudo nos metálicos
 TARGET = -20.0  # máximo de 300 ms (dB RMS)
 PEAK = -3.0
 def load(p):

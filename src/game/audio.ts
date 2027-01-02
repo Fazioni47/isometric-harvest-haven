@@ -1,7 +1,5 @@
 // Sons do Sítio: efeitos gravados (ElevenLabs, em public/sitio-arte/sons) com os sintetizados
 // (Web Audio) de reserva enquanto os arquivos não chegam; música calma e som de fundo da fazenda.
-// A viola caipira (toques de nível, missão e achado dourado e a toada) é sintetizada por
-// scripts/viola/viola.py: veja docs/sons-viola.md.
 // Nada toca antes do primeiro toque na tela (regra dos navegadores).
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -89,9 +87,9 @@ const SAMPLES: Record<string, { files: string[]; gain: number }> = {
   colocar: { files: ["colocar-1"], gain: 0.7 },
   remover: { files: ["remover-1", "remover-2"], gain: 0.6 },
   erro: { files: ["erro-1", "erro-2"], gain: 0.55 },
-  nivel: { files: ["viola-nivel"], gain: 0.75 },
-  missao: { files: ["viola-missao"], gain: 0.7 },
-  dourada: { files: ["viola-dourada"], gain: 0.65 },
+  nivel: { files: ["nivel-1", "nivel-2"], gain: 0.7 },
+  missao: { files: ["missao-1", "missao-2"], gain: 0.65 },
+  dourada: { files: ["dourada-1"], gain: 0.6 },
   trator: { files: ["trator-1", "trator-2", "trator-3"], gain: 0.5 },
   foice: { files: ["foice-1", "foice-2", "foice-3"], gain: 0.7 },
   galinha: { files: ["galinha-1", "galinha-2"], gain: 0.6 },
@@ -368,7 +366,7 @@ const AMBIENT_VOLUME = 0.16;
  * Como no Minecraft: de vez em quando uma música sorteada (nunca a mesma seguida) entra devagar,
  * toca, some devagar, e fica um bom silêncio só com o som de fundo da fazenda até a próxima.
  */
-const TRACKS = ["musica-1", "musica-2", "viola-toada"];
+const TRACKS = ["musica-1", "musica-2"];
 /** Silêncio entre uma música e a próxima: de 2 a 5 minutos. */
 const GAP_MIN_MS = 120_000;
 const GAP_MAX_MS = 300_000;

@@ -38,8 +38,8 @@ describe("sons do Sítio", () => {
 
   it("todo som citado em audio.ts existe na pasta pública", () => {
     const code = readFileSync(join(process.cwd(), "src/game/audio.ts"), "utf8");
-    const names = new Set(code.match(/"(?:[a-z]+-\d|viola-[a-z]+|musica-\d|ambiente-\d)"/g) ?? []);
-    expect(names.size).toBeGreaterThan(40);
+    const names = new Set(code.match(/"[a-z]+-\d"/g) ?? []);
+    expect(names.size).toBeGreaterThan(50);
     for (const n of names) {
       const f = n.slice(1, -1);
       expect(existsSync(join(process.cwd(), "public/sitio-arte/sons", `${f}.mp3`)), f).toBe(true);
@@ -49,8 +49,7 @@ describe("sons do Sítio", () => {
   it("os arquivos de som estão na pasta pública", () => {
     const dir = join(process.cwd(), "public/sitio-arte/sons");
     const files = ["musica-1", "musica-2", "ambiente-1", "clique-1", "moeda-1", "corvo-1"];
-    const viola = ["viola-nivel", "viola-missao", "viola-dourada", "viola-toada"];
-    for (const f of [...files, ...viola]) {
+    for (const f of [...files, "nivel-1", "missao-1", "dourada-1"]) {
       expect(existsSync(join(dir, `${f}.mp3`))).toBe(true);
     }
   });

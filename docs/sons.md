@@ -24,12 +24,13 @@ passar de um teto, e cada ação com o seu som, para o jogo responder ao toque.
   e o agudo acima de 7 kHz (8 kHz nos metálicos), iguala todos no mesmo volume (máximo de 300 ms em
   -20 dB RMS, pico até -3 dBFS) e grava mp3 mono 64k. Tomadas quase mudas ou só de estalo ficaram de
   fora. 51 arquivos, 464 KB.
-- **Música com teto.** As duas músicas antigas e a toada de viola passaram por normalização de
+- **Música com teto.** As duas músicas passaram por normalização de
   loudness (-22 LUFS, faixa dinâmica 5 LU), compressor leve e limitador: o volume de 300 ms fica
-  entre cerca de -34 e -22 dB nas três, sem pico acima de -11 dBFS. A música 2 tinha faixa de 13 LU
+  entre cerca de -34 e -22 dB nas duas, sem pico acima de -11 dBFS. A música 2 tinha faixa de 13 LU
   (sustos de volume) e agora tem 5.
-- **Viola mais macia.** Toada refeita a 72 bpm (antes 84), só dedilhado (sem rasqueado), cordas menos
-  metálicas e agudo cortado acima de ~5 kHz; brilho médio caiu de ~5.500 Hz para ~2.000 Hz.
+- **Viola feita no código: tirada.** Ele ouviu e não gostou (02/01). A toada e os toques de viola
+  saíram; subir de nível, missão e achado dourado voltaram aos originais do ElevenLabs, tratados
+  como os outros efeitos.
 - **No jogo** (`src/game/audio.ts`): todo som passa por um limitador de saída (teto para a soma de
   música, efeitos e ambiente) e a música abaixa para 60% quando toca um efeito, voltando em ~1 s.
 
