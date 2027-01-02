@@ -1902,6 +1902,21 @@ export function FarmGame({
         onUpgrade={() => {
           if (upgradeId && apply((s) => upgrade(s, upgradeId, Date.now())).ok) sfx.place();
         }}
+        onGoTo={(kind) => {
+          // Atalho de "Necessidades para evoluir": abre a construção que falta (a de maior
+          // nível) ou, se ainda não existe no sítio, a aba da loja onde ela é vendida.
+          const have = state.objects
+            .filter((o) => o.kind === kind)
+            .sort((a, b) => levelOf(b) - levelOf(a))[0];
+          if (have) {
+            sfx.open();
+            setUpgradeId(have.id);
+          } else {
+            setUpgradeId(null);
+            const def = STRUCTURES[kind];
+            openShop(def.shop ?? def.tab, null);
+          }
+        }}
         onFinish={() => {
           if (upgradeId && apply((s) => finishWork(s, upgradeId, Date.now())).ok) {
             sfx.levelUp();

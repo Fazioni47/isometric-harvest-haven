@@ -11,6 +11,7 @@ import {
   levelOf,
   nextLevel,
   upgradeBlock,
+  upgradeNeeds,
 } from "@/game/levels";
 import {
   createInitialState,
@@ -142,6 +143,31 @@ describe("níveis das construções", () => {
     s = evolve(evolve(s, silo), silo);
     s = evolve(s, id);
     expect(levelOf(objOf(s, id))).toBe(4);
+  });
+
+  it("a lista de necessidades mostra o que falta e bate com o que o jogo aceita", () => {
+    let s = ok(place(rich(1), "moinho", 0, 0, 0));
+    const id = idOf(s, "moinho");
+    const faltam = (st: GameState) =>
+      upgradeNeeds(st, objOf(st, id), 0)
+        .filter((n) => !n.ok)
+        .map((n) => n.id);
+    expect(faltam(s)).toEqual(["celeiro"]);
+    expect(upgradeNeeds(s, objOf(s, id), 0).find((n) => n.id === "celeiro")).toMatchObject({
+      label: "Celeiro no nível 2",
+      have: "o seu está no nível 1",
+      goTo: "celeiro",
+    });
+    expect(upgrade(s, id, 0).ok).toBe(false);
+    s = { ...s, objects: s.objects.map((o) => (o.kind === "celeiro" ? barn(MAX_LEVEL - 1) : o)) };
+    expect(faltam(s)).toEqual([]);
+    s = evolve(evolve(s, id), id);
+    expect(faltam(s)).toEqual(["outra"]);
+    expect(upgradeNeeds(s, objOf(s, id), 0).find((n) => n.id === "outra")!.have).toBe(
+      "você ainda não tem Silo",
+    );
+    expect(faltam({ ...s, coins: 0, level: 1 })).toEqual(["nivel", "outra", "moedas"]);
+    expect(upgradeNeeds(s, { ...objOf(s, id), obra: 10 }, 0)).toEqual([]);
   });
 
   it("só 2 obras ao mesmo tempo", () => {

@@ -134,6 +134,76 @@ export function upgradeBlock(state: GameState, obj: FarmObject, now: number): st
   return null;
 }
 
+/** Um requisito da próxima evolução, para a lista "Necessidades para evoluir". */
+export interface UpgradeNeed {
+  id: "nivel" | "celeiro" | "outra" | "moedas" | "construtor";
+  /** O que é pedido, ex.: "Celeiro no nível 2". */
+  label: string;
+  /** Como está agora, ex.: "o seu está no nível 1". */
+  have: string;
+  ok: boolean;
+  /** Construção que falta evoluir ou construir (para o atalho da janela). */
+  goTo?: LeveledKind;
+}
+
+/**
+ * Tudo o que a próxima evolução pede, cumprido ou não (02/01/2027, pedido do Guilherme: a janela
+ * do Poço só dizia "Evolua o Celeiro..." e sumia com o botão, e ele achou que não dava para
+ * evoluir). Vazia se não há próximo nível ou a obra está em andamento. Tudo ok = `upgrade` aceita.
+ */
+export function upgradeNeeds(state: GameState, obj: FarmObject, now: number): UpgradeNeed[] {
+  const next = nextLevel(obj);
+  if (!next || obj.kind === "plot" || (obj.obra !== undefined && obj.obra > now)) return [];
+  const built = (kind: LeveledKind, name: string): string => {
+    const best = bestLevel(state, kind);
+    return best === 0 ? `você ainda não tem ${name}` : `o seu está no nível ${best}`;
+  };
+  const needs: UpgradeNeed[] = [
+    {
+      id: "nivel",
+      label: `Você no nível ${next.needs}`,
+      have: `você está no nível ${state.level}`,
+      ok: state.level >= next.needs,
+    },
+  ];
+  if (obj.kind !== "celeiro") {
+    needs.push({
+      id: "celeiro",
+      label: `Celeiro no nível ${next.level}`,
+      have: built("celeiro", "Celeiro"),
+      ok: bestLevel(state, "celeiro") >= next.level,
+      goTo: "celeiro",
+    });
+  }
+  if (next.requires) {
+    const [kind, lvl] = next.requires;
+    const name = STRUCTURES[kind].name;
+    needs.push({
+      id: "outra",
+      label: `${name} no nível ${lvl}`,
+      have: built(kind, name),
+      ok: bestLevel(state, kind) >= lvl,
+      goTo: kind,
+    });
+  }
+  const free = BUILDERS - worksOn(state, now);
+  needs.push(
+    {
+      id: "moedas",
+      label: `${next.cost.toLocaleString("pt-BR")} moedas`,
+      have: `você tem ${state.coins.toLocaleString("pt-BR")}`,
+      ok: state.coins >= next.cost,
+    },
+    {
+      id: "construtor",
+      label: "1 construtor livre",
+      have: `${Math.max(0, free)} de ${BUILDERS} livres`,
+      ok: free > 0,
+    },
+  );
+  return needs;
+}
+
 /** Notas Verdes para terminar a obra na hora: 1 a cada 4 horas que faltam, no mínimo 1. */
 export function finishWorkCost(obj: Pick<FarmObject, "obra">, now: number): number {
   if (obj.obra === undefined) return 0;
