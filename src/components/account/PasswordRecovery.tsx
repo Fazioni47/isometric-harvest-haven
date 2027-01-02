@@ -70,9 +70,9 @@ export function PasswordRecovery() {
       role="dialog"
       aria-modal="true"
       aria-labelledby="nova-senha-titulo"
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/55 px-5"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/55 px-5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-[calc(env(safe-area-inset-top)+0.75rem)]"
     >
-      <div className="w-full max-w-sm rounded-3xl bg-[#fff8e6] p-5 text-center shadow-xl">
+      <div className="max-h-full w-full max-w-sm overflow-y-auto overscroll-contain rounded-3xl bg-[#fff8e6] p-5 text-center shadow-xl">
         <h2 id="nova-senha-titulo" className="font-display text-2xl font-extrabold text-[#5b3417]">
           {phase.kind === "pronto" ? "Senha trocada!" : "Crie uma senha nova"}
         </h2>

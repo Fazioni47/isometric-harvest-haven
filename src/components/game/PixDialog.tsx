@@ -45,7 +45,7 @@ export function PixDialog({ pix, onClose, onUse }: Props) {
   return (
     <Dialog open={pix.step !== "idle"} onOpenChange={(o) => !o && onClose()}>
       <DialogContent
-        className={`w-[calc(100vw-1.5rem)] max-w-sm rounded-3xl border-[5px] border-[#4e2f12] bg-[#fdf3d8] p-4 text-center text-[#3b2610] ${HIDE_DEFAULT_CLOSE}`}
+        className={`max-w-sm rounded-3xl border-[5px] border-[#4e2f12] bg-[#fdf3d8] p-4 text-center text-[#3b2610] ${HIDE_DEFAULT_CLOSE}`}
       >
         <GameClose className="absolute right-3 top-3 z-10" />
         <DialogTitle className="font-display text-xl font-black">

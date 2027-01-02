@@ -23,7 +23,7 @@ export function HowToPlayDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         data-testid="como-jogar"
-        className={`max-h-[92dvh] w-[calc(100vw-1rem)] max-w-xl overflow-y-auto rounded-3xl border-[5px] border-[#a85b0c] bg-gradient-to-b from-[#fff6d8] to-[#f6dfa0] p-3 pt-4 shadow-2xl sm:p-5 ${HIDE_DEFAULT_CLOSE}`}
+        className={`max-w-xl overflow-y-auto rounded-3xl border-[5px] border-[#a85b0c] bg-gradient-to-b from-[#fff6d8] to-[#f6dfa0] p-3 pt-4 shadow-2xl sm:p-5 ${HIDE_DEFAULT_CLOSE}`}
       >
         <GameClose className="absolute right-3 top-3 z-10" />
         <DialogTitle className="pr-12 font-display text-2xl font-black text-[#5a3410]">

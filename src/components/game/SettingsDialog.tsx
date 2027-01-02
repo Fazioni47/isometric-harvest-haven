@@ -105,7 +105,7 @@ export function SettingsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`max-h-[90dvh] max-w-md overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card ${HIDE_DEFAULT_CLOSE}`}
+        className={`max-w-md overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card ${HIDE_DEFAULT_CLOSE}`}
       >
         <GameClose className="absolute right-3 top-3 z-10" />
         <DialogHeader>

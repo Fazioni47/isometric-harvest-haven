@@ -89,7 +89,7 @@ export function TrophyWall({ state, open, onOpenChange, onClaim }: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`max-h-[92dvh] w-[calc(100vw-1rem)] max-w-xl overflow-y-auto rounded-3xl border-[5px] border-[#4e2f12] bg-[#5b3a1c] p-2 pt-3 shadow-2xl sm:p-4 ${HIDE_DEFAULT_CLOSE}`}
+        className={`max-w-xl overflow-y-auto rounded-3xl border-[5px] border-[#4e2f12] bg-[#5b3a1c] p-2 pt-3 shadow-2xl sm:p-4 ${HIDE_DEFAULT_CLOSE}`}
       >
         <GameClose className="absolute right-3 top-3 z-10" />
         <DialogTitle className="text-center font-display text-xl font-black text-[#fdf3d8] [text-shadow:0_2px_0_#000]">

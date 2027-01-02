@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "../styles.css";
 import { FarmGame } from "@/components/game/FarmGame";
-import { Toaster } from "@/components/ui/sonner";
+import { GAME_TOASTS, Toaster } from "@/components/ui/sonner";
 import { setForcedMute } from "@/game/audio";
 import { setPlatform } from "@/game/platform";
 import { currentLanguage, pickLanguage, setLanguage, startTranslator, type Lang } from "./i18n";
@@ -117,7 +117,7 @@ async function boot() {
       <div className="fixed inset-0 overflow-hidden bg-[#6c893b]">
         <FarmGame engine="phaser" itemFx classicHud />
       </div>
-      <Toaster position="top-center" offset={84} />
+      <Toaster {...GAME_TOASTS} />
     </StrictMode>,
   );
 

@@ -573,6 +573,21 @@ html.sitio-font [data-sonner-toast] {
 }
 
 /*
+ * Janelas (DialogContent, classe .janela): cabem na área segura do iPhone. No app instalado a
+ * página começa por baixo do relógio; janela alta (90% da tela) ou centrada na tela inteira
+ * ficava com o topo e o X atrás do relógio, e sem margem encostava nas bordas (01/01/2027).
+ * Fora das camadas do Tailwind de propósito: vale por cima do max-h/w de cada janela. O conteúdo
+ * longo rola por dentro da janela.
+ */
+.janela {
+  top: calc(50% + (env(safe-area-inset-top) - env(safe-area-inset-bottom)) / 2);
+  width: calc(100vw - 1rem - env(safe-area-inset-left) - env(safe-area-inset-right));
+  max-height: calc(100dvh - 1.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/*
  * Capa do Sítio Pé de Vento (SitioCover): céu, celeiro com portas que abrem, cerca com os bichos
  * e o login. Ao entrar, as portas abrem (.75 s), o palco cresce para dentro da porta e a luz do
  * celeiro (.capa-brilho) toma a tela; a fazenda começa com a mesma luz se apagando (.capa-chegada).

@@ -6,6 +6,7 @@ import type { GameState } from "@/game/logic";
 import { CashIcon, CoinIcon } from "./icons";
 import { HUD_ART } from "./hudArt";
 import { GUIDE_HEAD } from "./fazioniGuideArt";
+import { KeepOnScreen } from "./KeepOnScreen";
 
 interface Props {
   state: GameState;
@@ -85,28 +86,31 @@ function FuelCounter({
         )}
       </button>
       {open && (
-        <div
-          role="dialog"
-          aria-label="Combustível das máquinas"
-          className="animate-pop absolute left-1/2 top-full z-50 mt-2 w-60 -translate-x-1/2 rounded-2xl border-2 border-wood-dark bg-card px-3 py-2 text-left text-xs font-bold leading-snug text-foreground shadow-lg sm:w-64 sm:text-sm"
-        >
-          <p className="font-display text-sm font-extrabold sm:text-base">
-            Combustível das máquinas e da pescaria: {fuel} de {max}
-          </p>
-          <p className="mt-1">
-            {full ? "Tanque cheio." : `Enche sozinho: +1 a cada ${every}s. Próximo em ${secs}s.`}
-          </p>
-          <p className="mt-1">Subir de nível enche o tanque e aumenta ele em 2.</p>
-          {itemFxOn() && (
-            <p className="mt-1">
-              Também ganha: presente da Cerejeira em Flor e o veículo Trator, que às vezes acha
-              combustível ao arar.
+        // No iPhone o contador fica à direita do painel: o balão é empurrado para dentro da tela.
+        <KeepOnScreen className="absolute left-1/2 top-full z-50 mt-2 w-60 -translate-x-1/2 sm:w-64">
+          <div
+            role="dialog"
+            aria-label="Combustível das máquinas"
+            className="animate-pop rounded-2xl border-2 border-wood-dark bg-card px-3 py-2 text-left text-xs font-bold leading-snug text-foreground shadow-lg sm:text-sm"
+          >
+            <p className="font-display text-sm font-extrabold sm:text-base">
+              Combustível das máquinas e da pescaria: {fuel} de {max}
             </p>
-          )}
-          <p className="mt-1 text-muted-foreground">
-            Gasta 1 por uso do Trator, da Semeadeira e da Colheitadeira.
-          </p>
-        </div>
+            <p className="mt-1">
+              {full ? "Tanque cheio." : `Enche sozinho: +1 a cada ${every}s. Próximo em ${secs}s.`}
+            </p>
+            <p className="mt-1">Subir de nível enche o tanque e aumenta ele em 2.</p>
+            {itemFxOn() && (
+              <p className="mt-1">
+                Também ganha: presente da Cerejeira em Flor e o veículo Trator, que às vezes acha
+                combustível ao arar.
+              </p>
+            )}
+            <p className="mt-1 text-muted-foreground">
+              Gasta 1 por uso do Trator, da Semeadeira e da Colheitadeira.
+            </p>
+          </div>
+        </KeepOnScreen>
       )}
     </div>
   );

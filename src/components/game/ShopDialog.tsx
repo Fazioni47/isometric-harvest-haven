@@ -553,7 +553,7 @@ export function ShopDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`max-h-[92dvh] w-[calc(100vw-1rem)] max-w-4xl grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden rounded-3xl ${HIDE_DEFAULT_CLOSE} border-[5px] border-[#4e2f12] p-2.5 pt-3 shadow-2xl sm:p-4 [background:repeating-linear-gradient(0deg,#9a6232_0px,#9a6232_34px,#86532a_34px,#86532a_36px),#9a6232]`}
+        className={`max-w-4xl grid-cols-[minmax(0,1fr)] overflow-y-auto overflow-x-hidden rounded-3xl ${HIDE_DEFAULT_CLOSE} border-[5px] border-[#4e2f12] p-2.5 pt-3 shadow-2xl sm:p-4 [background:repeating-linear-gradient(0deg,#9a6232_0px,#9a6232_34px,#86532a_34px,#86532a_36px),#9a6232]`}
       >
         <DialogTitle className="sr-only">Loja do Sítio</DialogTitle>
         <DialogDescription className="sr-only">

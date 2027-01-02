@@ -43,6 +43,7 @@ import { NO_LOOKS, type Looks } from "@/game/specials";
 import type { Walker } from "@/game/fazioniFarm";
 import { Sprite } from "./Sprite";
 import { WorldDom } from "./WorldDom";
+import { KeepOnScreen } from "./KeepOnScreen";
 
 /** Mapa desenhado pelo Phaser (só na versão de teste); carregado só quando usado. */
 const PhaserWorld = lazy(() => import("./PhaserWorld"));
@@ -787,7 +788,10 @@ export function IsoMap({
           className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full pb-2"
           style={bubblePos}
         >
-          <div className={pinnedId ? "pointer-events-auto" : ""}>{bubbleNode}</div>
+          {/* Fica dentro da tela e abaixo do painel do dinheiro, mesmo com o objeto na beirada. */}
+          <KeepOnScreen minTop={48} className={pinnedId ? "pointer-events-auto" : ""}>
+            {bubbleNode}
+          </KeepOnScreen>
         </div>
       )}
 

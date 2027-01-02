@@ -73,7 +73,7 @@ export function MissionsPanel({
         </button>
       </div>
       {open && (
-        <div className="pointer-events-auto mt-1.5 max-h-[calc(100dvh-260px)] overflow-y-auto rounded-2xl border-2 border-wood-dark bg-card p-2 shadow-lg">
+        <div className="pointer-events-auto mt-1.5 max-h-[calc(100dvh_-_264px_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom))] overflow-y-auto overscroll-contain rounded-2xl border-2 border-wood-dark bg-card p-2 shadow-lg">
           <div role="tablist" className="mb-1.5 grid grid-cols-2 gap-1">
             {(
               [

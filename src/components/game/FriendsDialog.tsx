@@ -91,7 +91,7 @@ export function FriendsDialog(props: Props) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className={`max-h-[90dvh] max-w-md overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card p-4 pt-10 sm:p-6 sm:pt-12 ${HIDE_DEFAULT_CLOSE}`}
+        className={`max-w-md overflow-y-auto rounded-3xl border-4 border-wood-dark bg-card p-4 pt-10 sm:p-6 sm:pt-12 ${HIDE_DEFAULT_CLOSE}`}
       >
         <GameClose className="absolute right-3 top-3 z-10" />
         <div className="awning" aria-hidden="true" />

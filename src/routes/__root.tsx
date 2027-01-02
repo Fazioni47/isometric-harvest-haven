@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   redirect,
   HeadContent,
   Scripts,
@@ -13,7 +14,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { Toaster } from "@/components/ui/sonner";
+import { GAME_TOASTS, PAGE_TOASTS, Toaster } from "@/components/ui/sonner";
 import { InstallTip } from "@/components/InstallTip";
 import { PasswordRecovery } from "@/components/account/PasswordRecovery";
 import { appHead } from "@/lib/pwa";
@@ -154,12 +155,13 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const inGame = useLocation({ select: (l) => /^\/(sitio|beta)/.test(l.pathname) });
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
-      <Toaster position="top-center" offset={84} />
+      <Toaster {...(inGame ? GAME_TOASTS : PAGE_TOASTS)} />
       <InstallTip />
       <PasswordRecovery />
     </QueryClientProvider>
