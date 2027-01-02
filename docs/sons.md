@@ -38,3 +38,11 @@ passar de um teto, e cada ação com o seu som, para o jogo responder ao toque.
 
 Efeitos: `SFX_VOLUME` 0,45 x ganho de cada efeito (0,45 a 0,75). Música: `MUSIC_VOLUME` 0,22, entra
 em 4 s e some em 6 s. Ambiente: 0,16.
+
+## Viola do ElevenLabs (02/01/2027)
+
+Com o sim dele ("pode fazer a música no ElevenLabs com o restante"): uma faixa só, sem refazer,
+eleven_music_v2_5, 22 s, instrumental, viola caipira solo dedilhada, calma e espaçada, em Mi maior,
+~70 bpm, para ficar por baixo do som da fazenda. Custou 330 créditos (estimativa era 550). Flow
+"Sítio Pé de Vento - sons", nó u8LXxDDwfieMWuXf2cXe. Nivelada como as outras músicas
+(`viola-1.mp3`, 254 KB) e sorteada junto com elas; por ser curta, some nos últimos ~3 s.

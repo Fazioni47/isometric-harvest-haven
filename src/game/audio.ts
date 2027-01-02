@@ -366,7 +366,7 @@ const AMBIENT_VOLUME = 0.16;
  * Como no Minecraft: de vez em quando uma música sorteada (nunca a mesma seguida) entra devagar,
  * toca, some devagar, e fica um bom silêncio só com o som de fundo da fazenda até a próxima.
  */
-const TRACKS = ["musica-1", "musica-2"];
+const TRACKS = ["musica-1", "musica-2", "viola-1"];
 /** Silêncio entre uma música e a próxima: de 2 a 5 minutos. */
 const GAP_MIN_MS = 120_000;
 const GAP_MAX_MS = 300_000;
@@ -493,9 +493,11 @@ function playTrack(): void {
     player.addEventListener("timeupdate", () => {
       const p = player!;
       if (fadingOut || !musicGain || !Number.isFinite(p.duration)) return;
-      if (p.duration - p.currentTime <= FADE_OUT_S + TAIL_S) {
+      // Música curta (a viola tem 22 s) some mais rápido, para não perder metade dela.
+      const secs = Math.min(FADE_OUT_S, p.duration * 0.15);
+      if (p.duration - p.currentTime <= secs + TAIL_S) {
         fadingOut = true;
-        fade(musicGain, 0, FADE_OUT_S);
+        fade(musicGain, 0, secs);
       }
     });
   }
