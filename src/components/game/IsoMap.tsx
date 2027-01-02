@@ -490,6 +490,9 @@ export function IsoMap({
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    // Botões dentro do mundo (como a placa Pescar) recebem o próprio clique: prender o ponteiro
+    // no mapa mandaria o clique do mouse para o mapa, e a placa não abriria no computador.
+    if ((e.target as HTMLElement).closest("button")) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     // Tocar de novo segura o mapa que ainda deslizava.
