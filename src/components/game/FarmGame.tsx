@@ -123,6 +123,7 @@ import { ShelterDialog } from "./ShelterDialog";
 import { InventoryDialog } from "./InventoryDialog";
 import { EstufaDialog } from "./EstufaDialog";
 import { PescariaDialog } from "./PescariaDialog";
+import type { PescaTema } from "./PescariaFundo";
 import { MissionsPanel } from "./MissionsPanel";
 import { SettingsDialog } from "./SettingsDialog";
 import { ShopDialog, type HelpPick, type ShopTab } from "./ShopDialog";
@@ -1888,7 +1889,8 @@ export function FarmGame({
           state={state}
           now={now}
           onClose={() => setFishing(false)}
-          onCast={() => apply((s) => castLine(s, Date.now())).ok}
+          tema={(activeLooks(state.looks, specials.owned).theme?.id as PescaTema) ?? "normal"}
+          onCast={(baits) => apply((s) => castLine(s, Date.now(), baits)).ok}
           onLand={(fish) => apply((s) => landFish(s, fish))}
         />
       )}

@@ -37,6 +37,8 @@ import {
   FISHES,
   FISH_FIRST_XP,
   FISH_FUEL,
+  baitCost,
+  type BaitId,
   type FishId,
   XP_CURVE,
   fuelMax,
@@ -1632,18 +1634,32 @@ export function fuelNow(state: GameState, now: number): { fuel: number; fuelAt: 
   return { fuel, fuelAt: fuel >= max ? now : state.fuelAt + gained * FUEL_EVERY_MS };
 }
 
-/** Pescaria: lançar a linha no laguinho do fundo gasta combustível. */
-export function castLine(state: GameState, now: number): Result {
+/**
+ * Pescaria: lançar a linha no laguinho do fundo gasta combustível, e as iscas escolhidas na barra
+ * são pagas na hora (moedas ou Notas Verdes).
+ */
+export function castLine(state: GameState, now: number, baits: readonly BaitId[] = []): Result {
   const tank = fuelNow(state, now);
   if (tank.fuel < FISH_FUEL)
     return fail(
       `Falta combustível: cada lançada gasta ${FISH_FUEL} e ele enche +1 a cada ${FUEL_EVERY_MS / 1000} segundos.`,
     );
+  const cost = baitCost(baits);
+  if (state.coins < cost.coins)
+    return fail(`Faltam ${cost.coins - state.coins} moedas para as iscas.`);
+  if (state.cash < cost.cash)
+    return fail(`Faltam ${cost.cash - state.cash} Notas Verdes para a ceva.`);
   const full = tank.fuel >= fuelMax(state.level);
   return {
     ok: true,
-    state: { ...state, fuel: tank.fuel - FISH_FUEL, fuelAt: full ? now : tank.fuelAt },
-    coins: 0,
+    state: {
+      ...state,
+      coins: state.coins - cost.coins,
+      cash: state.cash - cost.cash,
+      fuel: tank.fuel - FISH_FUEL,
+      fuelAt: full ? now : tank.fuelAt,
+    },
+    coins: -cost.coins,
     xp: 0,
     leveledTo: null,
   };

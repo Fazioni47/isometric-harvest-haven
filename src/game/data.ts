@@ -181,7 +181,7 @@ export const FISH_FUEL = 5;
 /** Primeira vez que um peixe entra no álbum. */
 export const FISH_FIRST_XP = 10;
 export type FishId = "lambari" | "tilapia" | "tucunare" | "bagre" | "traira" | "pintado";
-/** 1 = faixa amarela, 2 = verde, 3 = meio dourado. */
+/** Fundura onde o peixe nada: 1 raso, 2 meio, 3 fundo (o maior). */
 export type FishTier = 1 | 2 | 3;
 export interface FishDef {
   id: FishId;
@@ -218,22 +218,58 @@ export const FISH_ORDER: FishId[] = [
 ];
 /** Noite no relógio do aparelho: das 18h às 6h. */
 export const isFishNight = (hour: number) => hour >= 18 || hour < 6;
+/** O peixe de cada fundura (1 raso, 2 meio, 3 fundo), pelo período do dia. */
+export function fishOf(tier: FishTier, night: boolean): FishId {
+  return FISH_ORDER.find((id) => FISHES[id].tier === tier && FISHES[id].night === night)!;
+}
+
 /**
- * Onde o ponteiro parou na barra (0 a 1): distância do meio até 0,05 é ouro, 0,15 verde e
- * 0,35 amarela; fora disso o peixe escapa.
+ * Pescaria de lado (01/01/2027, pedido do Guilherme com um jogo de referência): o anzol sobe e
+ * desce sozinho e o jogador toca quando ele passa num peixe. Cada lançada dá FISH_TRIES chances.
+ * As iscas da barra de baixo são compradas na hora da lançada e valem só para ela; nada é
+ * sorteado: cada uma faz sempre a mesma coisa.
  */
-export function tierForStop(pos: number): FishTier | null {
-  const d = Math.abs(pos - 0.5);
-  if (d <= 0.05) return 3;
-  if (d <= 0.15) return 2;
-  if (d <= 0.35) return 1;
-  return null;
+export const FISH_TRIES = 3;
+export type BaitId = "minhoca" | "anzol" | "ceva";
+export interface BaitDef {
+  id: BaitId;
+  name: string;
+  desc: string;
+  coins: number;
+  cash: number;
 }
-export function fishForStop(pos: number, night: boolean): FishId | null {
-  const tier = tierForStop(pos);
-  if (!tier) return null;
-  return FISH_ORDER.find((id) => FISHES[id].tier === tier && FISHES[id].night === night) ?? null;
-}
+export const BAITS: Record<BaitId, BaitDef> = {
+  minhoca: {
+    id: "minhoca",
+    name: "Minhoca",
+    desc: "Os peixes nadam mais devagar nesta lançada.",
+    coins: 2,
+    cash: 0,
+  },
+  anzol: {
+    id: "anzol",
+    name: "Anzol extra",
+    desc: "Mais 2 chances de fisgar nesta lançada.",
+    coins: 3,
+    cash: 0,
+  },
+  ceva: {
+    id: "ceva",
+    name: "Ceva",
+    desc: "Mais 3 peixões no fundo nesta lançada.",
+    coins: 0,
+    cash: 1,
+  },
+};
+export const BAIT_ORDER: BaitId[] = ["minhoca", "anzol", "ceva"];
+/** Com minhoca, cada peixe leva este tanto a mais de tempo para cruzar o lago. */
+export const BAIT_SLOW = 1.6;
+export const baitCost = (baits: readonly BaitId[]) => ({
+  coins: baits.reduce((n, b) => n + BAITS[b].coins, 0),
+  cash: baits.reduce((n, b) => n + BAITS[b].cash, 0),
+});
+export const fishTries = (baits: readonly BaitId[]) =>
+  FISH_TRIES + (baits.includes("anzol") ? 2 : 0);
 
 export type MachineId = "trator" | "semeadeira" | "colheitadeira";
 export interface MachineDef {

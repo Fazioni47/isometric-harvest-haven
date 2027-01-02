@@ -229,7 +229,8 @@ export const HOW_TO_PLAY: HowToTopic[] = [
     face: "joinha",
     lines: [
       "Toque no laguinho com a placa Pescar, lá no fundo do sítio, para pescar enquanto as plantas crescem.",
-      "Espere a boia afundar e toque na hora. Depois pare o ponteiro no meio da barra: amarelo dá um peixe pequeno, verde um médio e o dourado do meio, o maior.",
+      "O anzol sobe e desce sozinho: toque quando ele passar num peixe. No raso nadam os pequenos, no meio os médios e no fundo, mais rápidos, os maiores. Cada lançada dá 3 chances.",
+      "Na barra de baixo dá para levar isca: Minhoca deixa os peixes mais lentos, Anzol extra dá mais 2 chances e Ceva traz mais peixões para o fundo.",
       "De dia saem lambari, tilápia e tucunaré; à noite, bagre, traíra e pintado. Complete o álbum com os seis!",
       "Cada lançada gasta 5 de combustível, que enche sozinho.",
     ],
